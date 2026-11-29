@@ -1,7 +1,7 @@
 // Fuego.js
 // Los tiles de fuego escupen bolas al azar por sus caras libres. Una bola rebota, pierde el impulso rápido y, cuando
 // queda quieta sobre algo, se convierte en una llama que se apaga sola.
-import { BANDO, CONFIG } from '../config.js';
+import { BANDO, CONFIG, PROFUNDIDAD } from '../config.js';
 
 const REBOTE_BOLA = 0.45;
 const FRENO_BOLA = 50;           // Rozamiento horizontal (px/s²), para que termine quieta
@@ -79,7 +79,7 @@ export function crearBolaCeleste(escena, duenio, x, y, vx, vy) {
 }
 
 export function encenderLlama(escena, x, piso) {
-  const llama = escena.llamas.create(x, piso - 8, 'llama');
+  const llama = escena.llamas.create(x, piso - 8, 'llama').setDepth(PROFUNDIDAD.PELIGROS);
   llama.body.setSize(12, 12);
   llama.body.setOffset(2, 4);
   llama.play('llama');

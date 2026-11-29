@@ -4,6 +4,7 @@
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
     {"eval": "(prueba.sinEnemigos(), prueba.sinItems(), prueba.proteger(1), prueba.proteger(2), true)"},
+    {"eval": "(async () => { (await import('./config.js')).FISICA.katanaFallo.activa = false; return true; })()", "nombre": "sin el castigo por fallar (acá se tira al aire a propósito)"},
     {"hasta": "prueba.listo(1) && prueba.listo(2)", "timeout": 4000, "nombre": "los dos en el piso"},
 
     {"down": "ArrowUp"},

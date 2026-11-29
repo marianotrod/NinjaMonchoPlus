@@ -1,28 +1,52 @@
 {
-  "descripcion": "Caer de muy alto (aterrizaje pesado) y boulder: saltar justo rueda, casi justo aterriza bien; nivel 2 dispara enemigos",
+  "descripcion": "Caer de muy alto: saltar justo al tocar el piso aterriza bien (o rueda con el boulder), sin apretar es un aterrizaje rápido, guardar el salto demasiado temprano castiga; rebote alto sobre un enemigo; nivel 2 del boulder dispara enemigos",
   "query": "?debug&nivel=1",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
     {"wait": 2000, "eval": "(prueba.sinEnemigos(), prueba.sinItems(), prueba.ponerTiempo(90), prueba.proteger(1), true)"},
-    {"eval": "(window.s = window.game.scene.getScene('NinjaMonchoScene'), window.j = s.jugador, window.saltarCuando = (y) => { const fn = () => { if (j.y > y) { j.ultimoSalto = s.time.now; s.events.off('update', fn); } }; s.events.on('update', fn); }, true)"},
+    {"eval": "(window.s = window.game.scene.getScene('NinjaMonchoScene'), window.j = s.jugador, window.saltarCuando = (y) => { const fn = () => { if (j.y > y) { j.ultimoSalto = s.time.now; s.events.off('update', fn); } }; s.events.on('update', fn); }, window.medirAterrizaje = () => { window.inicioAt = null; window.finAt = null; const fn = () => { if (j.estado === 'aterrizando' && inicioAt === null) inicioAt = s.time.now; if (inicioAt !== null && j.estado !== 'aterrizando' && finAt === null) { finAt = s.time.now; s.events.off('update', fn); } }; s.events.on('update', fn); }, true)"},
 
     {"eval": "(prueba.ponerJugador(1, 200, 150), true)"},
     {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "cae de poco"},
     {"verificar": "de poca altura aterriza normal", "eval": "({ estado: prueba.jugador(1).estado })", "espera": {"estado": "libre"}},
 
-    {"eval": "(prueba.ponerJugador(1, 200, 20), true)"},
+    {"eval": "(medirAterrizaje(), prueba.ponerJugador(1, 200, 20), true)"},
     {"hasta": "prueba.jugador(1).estado === 'aterrizando'", "timeout": 2000, "nombre": "cae de 2/3 de pantalla"},
-    {"verificar": "de muy alto aterriza pesado: un momento sin control", "eval": "({ estado: prueba.jugador(1).estado, vx: prueba.jugador(1).vx })", "espera": {"estado": "aterrizando", "vx": 0}},
-    {"hasta": "prueba.jugador(1).estado === 'libre'", "timeout": 800, "nombre": "recupera el control"},
+    {"verificar": "de muy alto, sin apretar: aterrizaje rápido, un instante sin control", "eval": "({ estado: prueba.jugador(1).estado, vx: prueba.jugador(1).vx })", "espera": {"estado": "aterrizando", "vx": 0}},
+    {"hasta": "finAt !== null", "timeout": 800, "nombre": "recupera el control"},
+    {"verificar": "el aterrizaje rápido dura poco (CAIDA_ALTA.aterrizajeRapido)", "eval": "({ dura: finAt - inicioAt })", "espera": {"dura": {"max": 260}}},
 
-    {"eval": "(prueba.darHabilidades(1, ['boulder'], 1), prueba.ponerJugador(1, 200, 20), saltarCuando(160), true)"},
-    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "cae con el boulder, saltando un poco antes"},
+    {"eval": "(prueba.ponerJugador(1, 200, 20), saltarCuando(235), true)"},
+    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "salta justo antes de tocar el piso (sin boulder)"},
     {"wait": 30},
-    {"verificar": "con el boulder, saltar casi justo aterriza bien: ni pesado ni rodando", "eval": "({ estado: prueba.jugador(1).estado })", "espera": {"estado": "libre"}},
+    {"verificar": "saltar justo: aterriza bien, sin perder el control", "eval": "({ estado: prueba.jugador(1).estado })", "espera": {"estado": "libre"}},
 
-    {"eval": "(prueba.crearEnemigo('demonio_caminante', 290, 264), s.enemigos.getChildren().forEach(e => { e.setVelocityX(-60); e.setFlipX(true); }), prueba.mirar(1, 1), prueba.ponerJugador(1, 200, 20), saltarCuando(250), true)"},
+    {"eval": "(prueba.ponerJugador(1, 200, 20), true)"},
+    {"hasta": "prueba.jugador(1).estado === 'aterrizando'", "timeout": 2000, "nombre": "cae sin apretar"},
+    {"press": "KeyZ", "delay": 30},
+    {"verificar": "apretar saltar enseguida de tocar el piso corrige el aterrizaje (y ese salto no salta)", "eval": "({ estado: prueba.jugador(1).estado, enPiso: prueba.jugador(1).enPiso })", "espera": {"estado": "libre", "enPiso": true}},
+    {"wait": 300},
+
+    {"eval": "(medirAterrizaje(), prueba.ponerJugador(1, 200, 20), saltarCuando(110), true)"},
+    {"hasta": "prueba.jugador(1).estado === 'aterrizando'", "timeout": 2000, "nombre": "guardó el salto demasiado temprano"},
+    {"hasta": "finAt !== null", "timeout": 1200, "nombre": "recupera el control"},
+    {"verificar": "guardar el salto y no rebotar en nada castiga: más que el aterrizaje rápido", "eval": "({ dura: finAt - inicioAt })", "espera": {"dura": {"min": 240, "max": 700}}},
+
+    {"verificar": "pisar sin apretar: pisotón normal", "eval": "({ vy: prueba.pisotear(1, false) })", "espera": {"vy": -380}},
+    {"wait": 300},
+    {"verificar": "pisar con el salto apretado justo antes: rebote alto (FISICA.rebote.factor)", "eval": "({ vy: prueba.pisotear(1, true) })", "espera": {"vy": -475}},
+    {"wait": 300},
+    {"eval": "(prueba.pisotear(1, false), true)"},
+    {"wait": 60},
+    {"press": "KeyZ", "delay": 30},
+    {"verificar": "pisar y apretar saltar enseguida: también rebote alto", "eval": "({ alto: prueba.jugador(1).vy < -420 })", "espera": {"alto": true}},
+    {"wait": 900},
+    {"eval": "(prueba.sinEnemigos(), prueba.proteger(1), true)"},
+    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "vuelve al piso"},
+
+    {"eval": "(prueba.darHabilidades(1, ['boulder'], 1), prueba.crearEnemigo('demonio_caminante', 290, 264), s.enemigos.getChildren().forEach(e => { e.setVelocityX(-60); e.setFlipX(true); }), prueba.mirar(1, 1), prueba.ponerJugador(1, 200, 20), saltarCuando(250), true)"},
     {"hasta": "prueba.jugador(1).estado === 'rodando'", "timeout": 2000, "nombre": "salta justo al tocar el piso"},
-    {"verificar": "saltar justo al tocar el piso desde muy alto: rueda hacia adelante, intocable", "eval": "({ vx: prueba.jugador(1).vx, invulnerable: prueba.jugador(1).invulnerable })", "espera": {"vx": {"min": 200}, "invulnerable": true}},
+    {"verificar": "con el boulder, saltar justo al tocar el piso desde muy alto: rueda hacia adelante, intocable", "eval": "({ vx: prueba.jugador(1).vx, invulnerable: prueba.jugador(1).invulnerable })", "espera": {"vx": {"min": 200}, "invulnerable": true}},
     {"hasta": "prueba.enemigo(0).aturdido", "timeout": 800, "nombre": "el rodar alcanza al demonio"},
     {"verificar": "rodando golpea lo que toca (en Recolección lo aturde)", "eval": "({ aturdido: prueba.enemigo(0).aturdido, muerto: prueba.enemigo(0).muerto, ninja: prueba.jugador(1).aturdido })", "espera": {"aturdido": true, "muerto": false, "ninja": false}},
     {"hasta": "prueba.jugador(1).estado === 'libre'", "timeout": 1000, "nombre": "termina de rodar"},
@@ -41,7 +65,7 @@
     {"eval": "(async () => { const { CONFIG } = await import('./config.js'); CONFIG.CAIDA_ALTA.activa = false; j.habilidades.boulder = 0; prueba.ponerJugador(1, 200, 20); return true; })()"},
     {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "cae de muy alto con la mecánica apagada"},
     {"wait": 30},
-    {"verificar": "con CAIDA_ALTA.activa en false no hay aterrizaje pesado", "eval": "({ estado: prueba.jugador(1).estado })", "espera": {"estado": "libre"}},
+    {"verificar": "con CAIDA_ALTA.activa en false no hay aterrizaje", "eval": "({ estado: prueba.jugador(1).estado })", "espera": {"estado": "libre"}},
     {"eval": "(async () => { const { CONFIG } = await import('./config.js'); CONFIG.CAIDA_ALTA.activa = true; return true; })()"}
   ]
 }

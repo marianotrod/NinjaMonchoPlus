@@ -116,7 +116,7 @@ function registrarFuego(scene, grilla, c, f) {
 
 // Gimnasio: pone (o saca, con VACIO) un tile de cualquier tipo durante el nivel, con su bloque y su dibujo.
 // Las caras del fuego dependen de las celdas vecinas: se vuelven a calcular todas.
-const DIBUJO_DE = { [LOGICA.SOLIDO]: 74, [LOGICA.PASARELA]: 41, [LOGICA.TRAMPA]: TILES.TRAMPA, [LOGICA.FUEGO]: TILES.FUEGO };
+const DIBUJO_DE = { [LOGICA.SOLIDO]: 47, [LOGICA.PASARELA]: 9, [LOGICA.TRAMPA]: TILES.TRAMPA, [LOGICA.FUEGO]: TILES.FUEGO };  // 47 roca, 9 pasarela de hielo
 export function pintarCelda(scene, c, f, tipo) {
   if (!scene.logica[f] || scene.logica[f][c] === undefined || scene.logica[f][c] === tipo) return false;
   const clave = `${c},${f}`;

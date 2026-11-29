@@ -3,7 +3,7 @@
 //   embestida: avisa titilando, carga en línea recta y queda mareado al chocar la pared (recibe daño doble).
 //   salto:     salta hacia el jugador y al caer larga ondas de fuego por el piso.
 //   rafaga:    dispara abanicos de bolas de fuego apuntadas al jugador.
-import { BANDO } from '../config.js';
+import { BANDO, PROFUNDIDAD } from '../config.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { EVENTOS } from '../datos/Eventos.js';
 
@@ -36,7 +36,7 @@ export default class Jefe extends Phaser.Physics.Arcade.Sprite {
     this.contadorRafagas = 0;
     this.estrellas = [];
 
-    this.setDepth(20);
+    this.setDepth(PROFUNDIDAD.JEFE);
     this.setCollideWorldBounds(true);
     this.body.setSize(this.width * 0.8, this.height * 0.85).setOffset(this.width * 0.1, this.height * 0.15);
 
@@ -165,7 +165,7 @@ export default class Jefe extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(-this.direccion * 60, -150);
     this.scene.cameras.main.shake(250, 0.01);
     Sonido.ruido(this.scene, 0.3, 0.3);
-    this.estrellas = [0, 1, 2].map(() => this.scene.add.image(this.x, this.y, 'estrella').setDepth(21));
+    this.estrellas = [0, 1, 2].map(() => this.scene.add.image(this.x, this.y, 'estrella').setDepth(PROFUNDIDAD.JEFE + 1));
 
     this.programar(1600, () => {
       this.mareado = false;

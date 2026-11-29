@@ -29,7 +29,8 @@ Hace falta un servidor estático (los módulos ES no cargan desde `file://`):
 - Reglas de juego: se consulta `this.reglas` (tabla de `reglas/Fases.js`), no `this.fase`. Todo golpe pasa por `resolverGolpe` (`reglas/Resolvedor.js`).
   Los proyectiles viven en un solo grupo (`this.proyectiles`), cada uno con `bando` y `duenio`.
 - Tiles de `MapTileSet.png`: 512 px de ancho (32 columnas); crece hacia abajo y no cambia de ancho. Los bloques con nombre
-  de la paleta del editor están en `public/assets/tiles/MapTileSet.json` (`secciones`: nombre, desde, hasta). Los índices especiales están en `TILES` (`config.js`). Los cuadros del fuego se animan solos desde el 91 hasta el primer tile vacío.
+  de la paleta del editor están en `public/assets/tiles/MapTileSet.json` (`secciones`: nombre y rectángulo col, fila, ancho, alto). Los especiales (relleno magenta, trampa, piedra y los 4 cuadros del fuego) están en la última fila, desde el 1504
+  (`TILES` en `config.js`): reacomodar el resto de la hoja no los mueve. Respaldo de la hoja anterior en `public/assets/sin_usar/`.
 - `public/niveles/`: un JSON por nivel más `indice.json`. Capas: `fondo`, `skin`, `bordes` (opcional: encima del skin, tiles con
   transparencia para contornos irregulares; solo se escribe si tiene algo), `logica` y `objetos`. Todo el dibujo va detrás de Moncho. `public/assets/`: `musica/`, `sonidos/`, `sprites/` (hojas de cuadros),
   `tiles/` (`MapTileSet.png`), `fondos/`, `graficos/` (sueltos), `pergaminos/`; `sin_usar/` no se carga. `Docs/`: GDD, GDD técnico, lore, `Roadmap.md` y `Bitacora.md`.

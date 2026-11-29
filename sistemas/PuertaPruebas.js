@@ -130,9 +130,10 @@ export function instalarPuertaPruebas(game) {
       return true;
     },
     // Pisa al enemigo que tenga debajo; con salto, como si hubiera apretado saltar justo a tiempo
+    // conSalto: como si hubiera apretado saltar justo antes (el rebote alto, FISICA.rebote)
     pisotear(n = 1, conSalto = false) {
       const j = jugador(n);
-      if (conSalto) j.bufferSaltoTimer = juego().time.now + 200;
+      if (conSalto) j.ultimoSalto = juego().time.now - 50;
       j.hacerPisoton();
       return Math.round(j.body.velocity.y);
     },

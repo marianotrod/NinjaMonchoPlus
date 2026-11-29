@@ -94,25 +94,6 @@ export default class BootScene extends Phaser.Scene {
     }
   }
 
-  // Los cuadros de un tile animado siguen en la hoja hasta el primer tile vacío o el final de su fila
-  ultimoCuadroDelTile(inicio) {
-    const textura = this.textures.get('MapTileSet');
-    const columnas = textura.getSourceImage().width / 16;
-    const finFila = (Math.floor(inicio / columnas) + 1) * columnas;
-    const total = Math.min(textura.frameTotal - 1, finFila); // frameTotal cuenta el cuadro __BASE de Phaser
-    const vacio = (cuadro) => {
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          if (this.textures.getPixelAlpha(x, y, 'MapTileSet', cuadro) > 0) return false;
-        }
-      }
-      return true;
-    };
-    let ultimo = inicio;
-    while (ultimo + 1 < total && !vacio(ultimo + 1)) ultimo++;
-    return ultimo;
-  }
-
   crearAnimaciones() {
     [...GRAFICOS_ANIMADOS, ...GRAFICOS_ANIMADOS_24].forEach(clave => this.anims.create({
       key: clave, frames: this.anims.generateFrameNumbers(clave), frameRate: 10, repeat: -1
@@ -123,7 +104,7 @@ export default class BootScene extends Phaser.Scene {
     }));
     this.anims.create({
       key: 'tile-fuego', frameRate: 8, repeat: -1,
-      frames: this.anims.generateFrameNumbers('MapTileSet', { start: TILES.FUEGO, end: this.ultimoCuadroDelTile(TILES.FUEGO) })
+      frames: this.anims.generateFrameNumbers('MapTileSet', { start: TILES.FUEGO, end: TILES.FUEGO + TILES.CUADROS_FUEGO - 1 })
     });
 
     crearAnimaciones(this.anims);  // Las de Moncho y las de los enemigos con hoja de cuadros (datos/Animaciones.js)

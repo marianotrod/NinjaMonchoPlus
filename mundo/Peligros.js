@@ -7,12 +7,12 @@
 // (un ítem que frena o se pisa), pierde las dos y vuelve a su capa.
 // El aura es graficos/aura.png (blanca: se tiñe acá). Colores en COLORES_PELIGRO; se apagan en FISICA.auraPeligro y estelaPeligro.
 // El brillo (FISICA.brilloPeligro) es un contorno que sigue la forma del dibujo, cuadro a cuadro: no hay que dibujarlo.
-import { BANDO, COLORES_PELIGRO, FISICA } from '../config.js';
+import { BANDO, COLORES_PELIGRO, FISICA, PROFUNDIDAD } from '../config.js';
 import { itemLanzado } from '../reglas/Resolvedor.js';
 
 // Capas de dibujo: el peligro va arriba de su aura y su estela, y las tres arriba del fondo y del mapa
-const CAPA_RASTRO = 3;
-const CAPA_PELIGRO = 4;
+const CAPA_RASTRO = PROFUNDIDAD.RASTRO_PELIGRO;  // Lo que vuela y daña va delante de Moncho
+const CAPA_PELIGRO = PROFUNDIDAD.PELIGROS;
 
 // bando: el de quien lo lanzó
 export function colorDePeligro(escena, bando) {

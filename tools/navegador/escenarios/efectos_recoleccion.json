@@ -29,8 +29,10 @@
     {"verificar": "con el parry que recarga, hacerle parry a un proyectil puede sumar un tiro", "eval": "(Math.random = azarReal, prueba.jugador(1).municion === 8 && prueba.proyectiles().enemigos === 0)"},
 
 
-    {"verificar": "sin el pergamino, saltar al pisar no cambia el rebote", "eval": "prueba.pisotear(1, true) === -380"},
-    {"verificar": "con el pergamino, saltar justo al pisar lleva más alto", "eval": "(prueba.tomarEfecto(1, 'saltoPisoton'), prueba.pisotear(1, true)) === -520"},
+    {"verificar": "pisar sin apretar: rebote normal", "eval": "prueba.pisotear(1, false) === -380"},
+    {"wait": 300},
+    {"verificar": "sin el pergamino, saltar al pisar da el rebote alto (FISICA.rebote.factor)", "eval": "prueba.pisotear(1, true) === -475"},
+    {"verificar": "con el pergamino, saltar justo al pisar lleva todavía más alto", "eval": "(prueba.tomarEfecto(1, 'saltoPisoton'), prueba.pisotear(1, true)) === -520"},
     {"wait": 900},
 
     {"eval": "(prueba.tomarEfecto(1, 'pisarEnfurece'), prueba.crearEnemigo('demonio_caminante', 200, 264), prueba.quitarProteccion(1), prueba.ponerJugador(1, 200, 236, 0, 250), true)"},

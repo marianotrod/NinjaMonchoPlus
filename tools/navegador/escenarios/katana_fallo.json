@@ -1,0 +1,35 @@
+{
+  "descripcion": "Katana: fallar (no tocar nada) agrega una pausa antes del próximo ataque; pegar no; se puede apagar",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), S.enemigosCongelados = true, true)"},
+    {"hasta": "prueba.jugador(1).enPiso && !prueba.jugador(1).apareciendo", "timeout": 4000, "nombre": "Moncho aterrizó"},
+    {"eval": "(prueba.proteger(1), prueba.ponerJugador(1, 200, 240), prueba.mirar(1, 1), true)"},
+    {"eval": "(async () => { const { Sonido } = await import('./sistemas/Sonido.js'); window.fallos = 0; const original = Sonido.silbido; Sonido.silbido = (...a) => { if (a[1] === 420) window.fallos++; return original.apply(Sonido, a); }; return true; })()"},
+    {"wait": 400},
+
+    {"press": "KeyX", "delay": 30},
+    {"wait": 400},
+    {"press": "KeyX", "delay": 30},
+    {"verificar": "falló el golpe: suena el fallo y a los 400 ms (pasado el cooldown normal) todavía no puede atacar", "eval": "({ katana: !!S.jugador.katana, castigo: S.jugador.castigoKatana, sonido: window.fallos })", "espera": {"katana": false, "castigo": 250, "sonido": 1}},
+    {"wait": 250},
+    {"press": "KeyX", "delay": 30},
+    {"verificar": "pasada la pausa del castigo, ataca", "eval": "({ katana: !!S.jugador.katana })", "espera": {"katana": true}},
+    {"wait": 700},
+
+    {"eval": "(prueba.gimnasio.cambiar('FISICA.katanaFallo.activa', false), true)"},
+    {"press": "KeyX", "delay": 30},
+    {"wait": 400},
+    {"press": "KeyX", "delay": 30},
+    {"verificar": "con el castigo apagado, a los 400 ms ya ataca de nuevo", "eval": "({ katana: !!S.jugador.katana })", "espera": {"katana": true}},
+    {"eval": "(prueba.gimnasio.cambiar('FISICA.katanaFallo.activa', true), true)"},
+    {"wait": 700},
+
+    {"eval": "(() => { const e = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)]; e.body.moves = false; e.body.reset(S.jugador.x + 22, S.jugador.y); window.fallosAntes = window.fallos; return true; })()"},
+    {"press": "KeyX", "delay": 30},
+    {"wait": 400},
+    {"press": "KeyX", "delay": 30},
+    {"verificar": "si el golpe pega, no hay castigo: a los 400 ms ataca de nuevo", "eval": "({ katana: !!S.jugador.katana, castigo: S.jugador.castigoKatana || 0, sinSonidoDeFallo: window.fallos === fallosAntes })", "espera": {"katana": true, "castigo": 0, "sinSonidoDeFallo": true}}
+  ]
+}

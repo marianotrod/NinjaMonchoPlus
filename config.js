@@ -61,12 +61,17 @@ export const MUNDO = {
   vidaProyectil: 4000  // Con wrap los proyectiles no salen nunca de la pantalla: duran esto como máximo (ms)
 };
 
+// Orden de dibujo, de atrás hacia adelante: tiles (CargadorNivel: -3 a -1) → ítems (0) → Moncho → enemigos y jefe → todo
+// lo que daña → efectos, textos y fantasma (70 y más). Moncho queda detrás de enemigos y peligros; lo demás, detrás de Moncho.
+export const PROFUNDIDAD = { NINJA: 10, ENEMIGOS: 30, JEFE: 32, RASTRO_PELIGRO: 33, PELIGROS: 34 };
+
 // Tipos de la capa "logica" de los niveles
 export const LOGICA = { VACIO: 0, SOLIDO: 1, PASARELA: 2, TRAMPA: 3, FUEGO: 4 };
 
-// Tiles con significado propio en MapTileSet.png. El fuego es el último: sus cuadros se animan solos desde este
-// hasta el primer tile vacío, así que para agregar uno alcanza con dibujarlo a continuación.
-export const TILES = { TRAMPA: 90, FUEGO: 91, PIEDRA: 100 };
+// Tiles con significado propio en MapTileSet.png: están en la fila de especiales, al final de la hoja, para que reacomodar
+// el resto no los mueva. RELLENO es un color liso (magenta) para lo que falta pintar. El fuego se anima en CUADROS_FUEGO
+// cuadros seguidos desde FUEGO.
+export const TILES = { RELLENO: 1504, TRAMPA: 1505, PIEDRA: 1506, FUEGO: 1507, CUADROS_FUEGO: 4 };
 
 export const CONFIG = {
   VIDAS_INICIALES: 3,          // Por jugador: las vidas no se comparten
@@ -166,15 +171,22 @@ export const CONFIG = {
   INTERVALO_DEMONIOS: 2000,
 
   // Caer de muy alto: se mide la altura caída (sigue sumando si se cae por un hueco y se vuelve a entrar por arriba).
-  // Al tocar el piso desde esa altura el ninja aterriza pesado y pierde un poco de tiempo sin control.
-  // Con el boulder, saltar justo antes de tocar el piso lo hace rodar; apenas antes, aterriza sin castigo.
+  // Al tocar el piso desde esa altura: apretar saltar justo al tocarlo (ventanaAntes ms antes o ventanaDespues ms después)
+  // aterriza bien, sin perder tiempo; con el boulder y el tiempo más justo (ventanaBoulder), rueda. Sin apretar, un
+  // aterrizaje rápido (aterrizajeRapido ms sin control). Si apretó antes de la ventana (guardó el salto esperando rebotar
+  // sobre algo y no había nada), castigo: de castigoMin a castigoMax ms, más cuanto más temprano apretó (hasta salto
+  // guardado: bufferMaximo). En la caída peligrosa, con el piso o algo cerca, saltar guarda el salto y no gasta el doble salto.
   // Para sacar la mecánica entera: activa: false (el boulder deja de tener cuándo activarse).
   CAIDA_ALTA: {
     activa: true,
     altura: 190,                // 2/3 de la pantalla (px)
-    castigo: 400,               // Tiempo sin control al aterrizar pesado (ms)
-    ventanaPerfecta: 100,       // Boulder: saltar en estos últimos ms antes de tocar el piso → rueda
-    ventanaCasi: 250,           // Boulder: saltar en estos → aterriza sin castigo, sin rodar
+    ventanaAntes: 120,
+    ventanaDespues: 120,
+    ventanaBoulder: 100,        // Dentro de la ventana, a esta distancia del contacto (antes o después) rueda
+    aterrizajeRapido: 150,
+    bufferMaximo: 500,
+    castigoMin: 250,
+    castigoMax: 600,
     // Aviso al empezar la caída peligrosa (cuando empieza el pataleo): un tono que sube. desde/hasta en Hz, duracion en s
     sonido: { activo: true, desde: 300, hasta: 900, duracion: 0.15, volumen: 0.1 }
   },
@@ -219,7 +231,10 @@ export const FISICA = {
   empujePared: 200,
   gravedadSaltoPared: 0.6,      // Después de un salto de pared, mientras sube, la gravedad es esta fracción: más flotón y lento
   pisoton: -380,
-  pisotonSaltado: -520,         // Con el pergamino: saltar justo al pisar lleva más alto
+  pisotonSaltado: -520,         // Con el pergamino "salto de pisotón": el rebote llega al menos a esto
+  // Rebote: caer sobre algo (enemigo, jefe, ítem, el compañero...) con el salto apretado hasta 'ventanaAntes' ms antes, o
+  // apretándolo hasta 'ventanaDespues' ms después, sube 'factor' veces más que el rebote normal (premia la puntería)
+  rebote: { ventanaAntes: 250, ventanaDespues: 150, factor: 1.25 },
   trampolin: -420,              // Rebote sobre la cabeza del compañero
   caidaRapida: 480,
 
@@ -262,6 +277,9 @@ export const FISICA = {
 
   katanaDuracion: 230,
   katanaCooldown: 320,
+  // Castigo por fallar: si el golpe termina sin tocar nada, el próximo ataque espera 'pausa' ms más que el cooldown
+  // (no cuenta el katanazo del dash). activa: false para sacarlo. sonido: un tono corto que baja al terminar el golpe fallado
+  katanaFallo: { activa: true, pausa: 250, sonido: true },
   katanaExtra: 16,              // Pergaminos: lo que suma la katana hacia adelante o hacia arriba (px)
   // Atracción del golpe: al atacar de costado, si un enemigo o jefe queda adelante a no más de 'distancia' px del alcance
   // de la katana, Moncho se acerca solo en 'duracion' ms (en el piso y en el aire), para no fallar por poco

@@ -444,25 +444,41 @@ async function prepararPaleta() {
     for (let y = 0; y < T && vacio; y++) for (let x = 0; x < T; x++) if (datos[((y0 + y) * lienzo.width + x0 + x) * 4 + 3]) { vacio = false; break; }
     if (vacio) paleta.vacios.add(n);
   }
-  let secciones = [];
-  try { secciones = (await fetch('../../public/assets/tiles/MapTileSet.json', { cache: 'no-store' }).then(r => r.json())).secciones || []; } catch (e) {}
-  if (!secciones.length) for (let d = 0; d < total; d += 128) secciones.push({ nombre: `Tiles ${d}-${Math.min(total, d + 128) - 1}`, desde: d, hasta: Math.min(total, d + 128) - 1 });
-  // Si hay tiles con dibujo después del último bloque (se agregaron a la hoja y no al .json), van en uno más
-  const ultimo = Math.max(...secciones.map(s => s.hasta));
-  let ultimoConDibujo = total - 1;
-  while (ultimoConDibujo > ultimo && paleta.vacios.has(ultimoConDibujo)) ultimoConDibujo--;
-  if (ultimoConDibujo > ultimo) secciones.push({ nombre: 'Otros', desde: ultimo + 1, hasta: ultimoConDibujo });
+  let crudas = [];
+  try { crudas = (await fetch('../../public/assets/tiles/MapTileSet.json', { cache: 'no-store' }).then(r => r.json())).secciones || []; } catch (e) {}
+  if (!crudas.length) for (let d = 0; d < total; d += 128) crudas.push({ nombre: `Tiles ${d}-${Math.min(total, d + 128) - 1}`, desde: d, hasta: Math.min(total, d + 128) - 1 });
+  const secciones = crudas.map(s => seccionNormalizada(s, cols));
+  // Lo que tiene dibujo y no entra en ningún bloque (se agregó a la hoja y no al .json) va en uno más
+  const sueltos = [];
+  for (let n = 0; n < total; n++) if (!paleta.vacios.has(n) && !secciones.some(s => s.incluye(n))) sueltos.push(n);
+  if (sueltos.length) secciones.push(seccionNormalizada({ nombre: 'Otros', lista: sueltos }, cols));
   paleta.secciones = secciones;
   if (!Array.isArray(paleta.abiertas)) paleta.abiertas = secciones.map(s => s.nombre);
 }
 
-const seccionDeTile = (frame) => paleta.secciones.find(s => frame >= s.desde && frame <= s.hasta);
+// Un bloque de la paleta puede ser un rectángulo de la hoja (col, fila, ancho, alto), un rango de números (desde, hasta)
+// o una lista suelta. Siempre queda con el rectángulo que se muestra "como en la hoja", qué tiles incluye y en qué orden.
+function seccionNormalizada(s, cols) {
+  if (s.ancho !== undefined) {
+    const tiles = [];
+    for (let f = s.fila; f < s.fila + s.alto; f++) for (let c = s.col; c < s.col + s.ancho; c++) tiles.push(f * cols + c);
+    const dentro = (n) => { const f = Math.floor(n / cols), c = n % cols; return f >= s.fila && f < s.fila + s.alto && c >= s.col && c < s.col + s.ancho; };
+    return { nombre: s.nombre, col0: s.col, fila0: s.fila, ancho: s.ancho, alto: s.alto, tiles, incluye: dentro, etiqueta: `${s.ancho}×${s.alto}` };
+  }
+  const tiles = s.lista || Array.from({ length: s.hasta - s.desde + 1 }, (_, i) => s.desde + i);
+  const conjunto = new Set(tiles);
+  const fila0 = Math.floor(tiles[0] / cols), filaFin = Math.floor(tiles[tiles.length - 1] / cols);
+  return { nombre: s.nombre, col0: 0, fila0, ancho: cols, alto: filaFin - fila0 + 1, tiles, incluye: (n) => conjunto.has(n),
+    etiqueta: s.lista ? `${tiles.length} tiles` : `${s.desde}-${s.hasta}` };
+}
+
+const seccionDeTile = (frame) => paleta.secciones.find(s => s.incluye(frame));
 
 // Un bloque: los tiles de la sección en filas del ancho que entra en el panel
 function lienzoDeSeccion(seccion, anchoPanel) {
   const lado = T * paleta.zoom;
   const tiles = [];
-  for (let n = seccion.desde; n <= seccion.hasta; n++) if (!paleta.ocultarVacios || !paleta.vacios.has(n)) tiles.push(n);
+  seccion.tiles.forEach(n => { if (!paleta.ocultarVacios || !paleta.vacios.has(n)) tiles.push(n); });
   const porFila = Math.max(1, Math.floor(anchoPanel / lado));
   const lienzo = document.createElement('canvas');
   lienzo.className = 'tiles-seccion';
@@ -515,10 +531,11 @@ function copiarDeHoja(col1, fila1, col2, fila2) {
 // Clic elige un tile; arrastrar (o clic con Copiar bloque) copia el rectángulo.
 function lienzoHojaDeSeccion(seccion) {
   const cols = columnasTileset(), lado = T * paleta.zoom;
-  const fila0 = Math.floor(seccion.desde / cols), filas = Math.floor(seccion.hasta / cols) - fila0 + 1;
+  const { col0, fila0, ancho, alto: filas } = seccion;
+  const numero = (c, f) => (fila0 + f) * cols + col0 + c;
   const lienzo = document.createElement('canvas');
   lienzo.className = 'tiles-seccion hoja';
-  lienzo.width = cols * lado;
+  lienzo.width = ancho * lado;
   lienzo.height = filas * lado;
   const pincel = lienzo.getContext('2d');
   pincel.imageSmoothingEnabled = false;
@@ -526,17 +543,17 @@ function lienzoHojaDeSeccion(seccion) {
   const pintar = () => {
     pincel.fillStyle = '#000';
     pincel.fillRect(0, 0, lienzo.width, lienzo.height);
-    for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++) {
-      const n = (fila0 + f) * cols + c;
-      pincel.globalAlpha = n < seccion.desde || n > seccion.hasta ? 0.3 : 1;
+    for (let f = 0; f < filas; f++) for (let c = 0; c < ancho; c++) {
+      const n = numero(c, f);
+      pincel.globalAlpha = seccion.incluye(n) ? 1 : 0.3;
       dibujarTile(pincel, n, c * lado, f * lado, lado);
     }
     pincel.globalAlpha = 1;
-    const elegido = estado.tile - fila0 * cols;
-    if (elegido >= 0 && elegido < filas * cols) {
+    const ec = (estado.tile % cols) - col0, ef = Math.floor(estado.tile / cols) - fila0;
+    if (ec >= 0 && ec < ancho && ef >= 0 && ef < filas) {
       pincel.strokeStyle = '#fbbf24';
       pincel.lineWidth = 2;
-      pincel.strokeRect((elegido % cols) * lado + 1, Math.floor(elegido / cols) * lado + 1, lado - 2, lado - 2);
+      pincel.strokeRect(ec * lado + 1, ef * lado + 1, lado - 2, lado - 2);
     }
     if (seleccion) {
       const [c1, c2] = [Math.min(seleccion.c1, seleccion.c2), Math.max(seleccion.c1, seleccion.c2)];
@@ -546,7 +563,7 @@ function lienzoHojaDeSeccion(seccion) {
       pincel.strokeRect(c1 * lado + 1, f1 * lado + 1, (c2 - c1 + 1) * lado - 2, (f2 - f1 + 1) * lado - 2);
     }
   };
-  const celda = (evento) => ({ c: Math.min(cols - 1, Math.max(0, Math.floor(evento.offsetX / lado))), f: Math.min(filas - 1, Math.max(0, Math.floor(evento.offsetY / lado))) });
+  const celda = (evento) => ({ c: Math.min(ancho - 1, Math.max(0, Math.floor(evento.offsetX / lado))), f: Math.min(filas - 1, Math.max(0, Math.floor(evento.offsetY / lado))) });
   lienzo.addEventListener('mousedown', (evento) => {
     if (evento.button !== 0) return;
     const { c, f } = celda(evento);
@@ -555,7 +572,7 @@ function lienzoHojaDeSeccion(seccion) {
   });
   lienzo.addEventListener('mousemove', (evento) => {
     const { c, f } = celda(evento);
-    lienzo.title = `Tile ${(fila0 + f) * cols + c}`;
+    lienzo.title = `Tile ${numero(c, f)}`;
     if (!seleccion || !(evento.buttons & 1)) return;
     seleccion.c2 = c;
     seleccion.f2 = f;
@@ -567,12 +584,12 @@ function lienzoHojaDeSeccion(seccion) {
     seleccion = null;
     const unSolo = c1 === c2 && f1 === f2;
     if (unSolo && estado.herramienta !== 'copiar') {
-      const n = (fila0 + f1) * cols + c1;
+      const n = numero(c1, f1);
       if (!paleta.vacios.has(n)) elegirTile(n);
       dibujarPaleta();
       return;
     }
-    copiarDeHoja(c1, fila0 + f1, c2, fila0 + f2);
+    copiarDeHoja(col0 + c1, fila0 + f1, col0 + c2, fila0 + f2);
   };
   lienzo.addEventListener('mouseup', soltar);
   lienzo.addEventListener('mouseleave', (evento) => { if (seleccion && (evento.buttons & 1)) soltar(); else { seleccion = null; pintar(); } });
@@ -646,7 +663,7 @@ function paletaDeTiles() {
     const titulo = document.createElement('summary');
     titulo.textContent = `${seccion.nombre} `;
     const rango = document.createElement('small');
-    rango.textContent = `${seccion.desde}-${seccion.hasta}`;
+    rango.textContent = seccion.etiqueta;
     titulo.append(rango);
     bloque.append(titulo);
     const lienzoDe = () => (vistaHoja() ? lienzoHojaDeSeccion(seccion) : lienzoDeSeccion(seccion, ancho));

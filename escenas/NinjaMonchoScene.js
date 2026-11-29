@@ -8,7 +8,7 @@ import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, t
 import { bordeVerticalOpuesto, costadoLibre, wrapear } from '../mundo/Mundo.js';
 import { actualizarFuego, crearBola, crearBolaCeleste } from '../mundo/Fuego.js';
 import { actualizarRescate, objetosSueltos, prepararRescate } from '../mundo/Rescate.js';
-import { ARRANQUE_DEBUG, BANDO, COLORES, CONFIG, DEBUG, FISICA, LOGICA, MUNDO, PAD, TECLAS, TILES } from '../config.js';
+import { ARRANQUE_DEBUG, BANDO, COLORES, CONFIG, DEBUG, FISICA, LOGICA, MUNDO, PAD, PROFUNDIDAD, TECLAS, TILES } from '../config.js';
 import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel } from '../reglas/Partida.js';
 import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Pergaminos.js';
 import { efectoPorId } from '../datos/Pergaminos.js';
@@ -904,7 +904,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       // Venía cayendo y en el paso anterior sus pies estaban por encima de la cabeza del otro
       const piesAntes = arriba.body.prev.y + arriba.body.height;
       if (arriba.body.velocity.y > 40 && piesAntes <= abajo.body.prev.y + 4) {
-        arriba.setVelocityY(FISICA.trampolin * arriba.factorSalto);
+        if (!arriba.caerSobreEntidad(FISICA.trampolin)) arriba.setVelocityY(FISICA.trampolin * arriba.factorSalto);
         arriba.saltoExtraDisponible = arriba.tieneHabilidad('dobleSalto');
         arriba.dashDisponible = true;
         arriba.saltoCortable = false;
@@ -1129,6 +1129,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // espera: cuándo explota sola (la bomba especial). alTocar: false para que solo explote sola (o con un proyectil).
   soltarPeligro(tipo, x = Phaser.Math.Between(32, 480), y = -8, { espera = CONFIG.ESPERA_BOMBA_ESPECIAL, alTocar = true } = {}) {
     const peligro = this.peligros.create(x, y, tipo);
+    peligro.setDepth(PROFUNDIDAD.PELIGROS);
     peligro.setBounce(0.3);
     peligro.body.setSize(12, 10).setOffset(2, 6);
     peligro.explotaAlTocar = alTocar;
@@ -1363,6 +1364,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     const xAleatoria = Phaser.Math.Between(32, 480);
 
     const demonio = new Enemigo(this, xAleatoria, -8, config);
+    demonio.setDepth(PROFUNDIDAD.ENEMIGOS);
     this.enemigos.add(demonio);
 
     demonio.setCollideWorldBounds(true);
@@ -1641,6 +1643,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     if (!this.esFaseJugable()) return null;
     const proyectil = this.proyectiles.create(x, y, textura);
     proyectil.bando = BANDO.DEMONIOS;
+    proyectil.setDepth(PROFUNDIDAD.PELIGROS);
     proyectil.body.setAllowGravity(gravedad);
     if (gravedad) proyectil.body.setGravityY(gravedadY);
     proyectil.body.setCircle(3, (proyectil.width - 6) / 2, (proyectil.height - 6) / 2);
@@ -1655,6 +1658,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   crearOnda(x, yPiso, vx) {
     const onda = this.proyectiles.create(x, yPiso - 5, 'onda');
     onda.bando = BANDO.DEMONIOS;
+    onda.setDepth(PROFUNDIDAD.PELIGROS);
     onda.setVelocity(vx, 0);
     onda.setFlipX(vx < 0);
     onda.atraviesaBloques = true;
@@ -1745,6 +1749,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
         return;
       }
     }
+    // Cayendo encima de un ítem: con el salto justo, rebota (lo agarra igual)
+    if (jugador.body.velocity.y > 40 && jugador.body.prev.y + jugador.body.height <= item.body.prev.y + 4) jugador.caerSobreEntidad(FISICA.pisoton);
     this.recolectarItem(jugador, item);
   }
 

@@ -132,6 +132,7 @@ const ASIGNADAS = [
   ['trampolin', 'Trampolín humano (caer sobre el compañero)', 'NinjaMonchoScene', [a('snd-salto', 1.2, 1.3)]],
   ['entra_jugador2', 'Entra el jugador 2 a mitad de partida', 'NinjaMonchoScene', [a('snd-salto', 1)]],
   ['katana', 'Golpe de katana', 'Ninja.js atacar', [r(0.06, 0.12)]],
+  ['katana_fallo', 'Katana al aire (no tocó nada: castigo)', 'Ninja.js atacar', [{ t: 's', desde: 420, hasta: 160, d: 0.09, v: 0.07, tipo: 'triangle' }]],
   ['sin_municion', 'Intentar tirar sin arma o sin munición', 'Ninja.js', [b(140, 0.08, 0.08)]],
   ['lanzar_shuriken', 'Lanzar shuriken', 'Armas.js', [a('snd-shuriken', 0.4)]],
   ['lanzar_bumeran', 'Lanzar bumerán', 'Armas.js', [a('snd-shuriken', 0.3, 0.7)]],
@@ -297,10 +298,26 @@ const CLAVE = 'ninja-asignacion-sonidos';
 let datos = { elecciones: {}, nuevas: [] };
 try { datos = Object.assign(datos, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch (e) {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} pintarBiblio(); pintarBotoneras(); };
+// Paneo sugerido (Bitácora 2026-11-29): lo que pasa en un lugar de la pantalla. Viene marcado salvo que se haya cambiado.
+const PANEO_SUGERIDO = new Set([
+  // Peligros: avisan de dónde vienen
+  'demonio_aparece', 'esqueleto_lanza', 'samurai_ataca', 'volador_explota', 'proyectil_enemigo', 'explosion', 'lanzar_bola_fuego',
+  'fantasma_aparece', 'fantasma_enojado', 'jefe_embestida', 'jefe_pared', 'jefe_aterriza', 'jefe_dispara', 'jefe_golpeado',
+  'llave_suelta', 'rescate',
+  // Moncho (con 2 jugadores, cada uno sabe que fue suyo)
+  'salto', 'doble_salto', 'salto_pared', 'trepar', 'agarrarse_pared', 'dash', 'katana', 'katana_fallo', 'katana_choca', 'aturdir_katana',
+  'lanzar_shuriken', 'lanzar_bumeran', 'lanzar_bomba', 'sin_municion', 'aterrizaje', 'aterrizaje_justo', 'aterrizaje_pesado',
+  'rodar', 'aviso_caida_alta', 'pisoton', 'pisar_demonio', 'pisar_proyectil', 'pisar_fantasma', 'trampolin', 'parry',
+  'golpe_recibido', 'quemarse', 'muerte', 'caida_vacio', 'reaparecer', 'entra_jugador2',
+  // Donde pasa la acción
+  'matar_demonio', 'aturdir_demonio', 'moneda', 'talisman', 'agarrar_arma', 'agarrar_llave', 'tomar_carta'
+]);
+
 const eleccion = (id) => {
   const e = datos.elecciones[id] || (datos.elecciones[id] = { sonido: '', volumen: 1, nota: '' });
   if (!e.siguientes) e.siguientes = [];  // Más sonidos después del primero: arman una frase
   if (!e.pausas) e.pausas = [];  // Pausa (ms) antes de cada uno de los siguientes
+  if (e.paneo === undefined) e.paneo = PANEO_SUGERIDO.has(id);
   return e;
 };
 const velocidadHoy = (actual) => (actual || []).find(p => p.t === 'a')?.rate || 1;

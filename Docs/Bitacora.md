@@ -5,6 +5,53 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-11-29 - Mariano y Claude: ideas de jefes y sala, y hoja de tiles nueva
+
+- Ideas de Mariano (anotadas en el Roadmap):
+  - Jefes (5.2): tipo con su mecánica principal + 3 características + 1 más por pergamino negativo. Pool de más de 3
+    minibosses: en cada partida salen 3, y un solo jefe final.
+  - Sala de pergaminos: íconos en piedra con las características de los jefes, para anticiparlos y armar el build (5.16);
+    Mariano hará una muestra. Una estatua de Moncho que se va formando con los niveles, solo estética (5.17).
+  - Pergamino negativo que le suma una característica a un jefe, con límite de veces (5.18).
+- Hoja de tiles nueva de Mariano (escenas compuestas: mar, atardecer, cuevas, cerezos, cielos...): `MapTileSet.png` es ahora
+  `NuevoMapTileSet.png` (que queda intacto) más una **fila de especiales al final**, desde el 1504: relleno magenta, trampa,
+  piedra y los 4 cuadros del fuego (`TILES` en `config.js`; el fuego ya no depende de un tile vacío al lado). Así se puede
+  reacomodar el resto de la hoja sin romper el código. La hoja anterior y sus bloques quedaron en `public/assets/sin_usar/`.
+- Mapas: lo que apuntaba a un tile que quedó vacío pasó al relleno magenta (para ver qué falta repintar), y las celdas de
+  trampa y fuego tienen su tile de especiales (423 celdas en 44 mapas). El resto queda como estaba hasta que Mariano repinte.
+- Bloques de la paleta como rectángulos en `MapTileSet.json` (col, fila, ancho, alto), porque las escenas están lado a lado.
+  17 bloques; lo que no entra en ninguno aparece en "Otros".
+- Sonido, sugerencia de paneo (Claude, para cuando se conecten los sonidos; las claves son las del formulario `tools/sonidos/`).
+  Criterio: panear lo que tiene un lugar en la pantalla, y suave (que lo del borde no quede mudo de un lado, tope de ±0,6).
+  - **Sí, lo que más ayuda** (avisa de dónde viene el peligro): demonio_aparece, esqueleto_lanza, samurai_ataca,
+    volador_explota, proyectil_enemigo, explosion, lanzar_bola_fuego (desde el tile), fantasma_aparece, fantasma_enojado,
+    jefe_embestida, jefe_pared, jefe_aterriza, jefe_dispara, jefe_golpeado, llave_suelta, rescate.
+  - **Sí, los de Moncho** (sobre todo con 2 jugadores, para saber quién fue): salto, doble_salto, salto_pared, trepar,
+    agarrarse_pared, dash, katana, katana_choca, aturdir_katana, lanzar_shuriken, lanzar_bumeran, lanzar_bomba, sin_municion,
+    aterrizaje, aterrizaje_justo, aterrizaje_pesado, rodar, aviso_caida_alta, pisoton, pisar_demonio, pisar_proyectil,
+    pisar_fantasma, trampolin, parry, golpe_recibido, quemarse, muerte, caida_vacio, reaparecer, entra_jugador2.
+  - **Sí, donde pasa:** matar_demonio, aturdir_demonio, moneda, talisman, agarrar_arma, agarrar_llave, tomar_carta (la carta
+    está en un lugar de la sala).
+  - **No** (no tienen lugar, o son de todos): menús y pausa, carteles, paneles de bonos y sus conteos, reloj (alarma_reloj,
+    alarma_urgente, tiempo_agotado), cuenta_sala, fin_recoleccion, inicio_nivel, inicio_caceria, nivel_completado, golpe_final
+    (la cámara va al centro), jefe_aparece, jefe_muere, ganar, game_over, perder_vida, vida_extra, records, credito.
+  En el formulario los sugeridos (53) vienen con paneo marcado, salvo que se haya cambiado a mano (`PANEO_SUGERIDO`).
+- Katana que falla (`FISICA.katanaFallo`: activa, pausa 250 ms, sonido): si el golpe termina sin tocar nada, el próximo
+  ataque espera 250 ms más que el cooldown, y al terminar suena un tono corto que baja (acción `katana_fallo` en el
+  laboratorio de sonidos). No cuenta el katanazo del dash. Se calibra en el gimnasio. Escenario `katana_fallo`.
+- Orden de dibujo (`PROFUNDIDAD` en `config.js`): tiles → ítems → Moncho (10) → enemigos (30) y jefe (32) → todo lo que daña
+  (proyectiles enemigos, ondas, bolas de fuego, llamas, minas y bombas: 34) → efectos, textos y fantasma. Antes los enemigos
+  empataban con las monedas (0) y una moneda nueva podía tapar a un esqueleto.
+- Aterrizaje nuevo (`CONFIG.CAIDA_ALTA`, `FISICA.rebote`), acordado con Mariano:
+  - Caída alta: saltar justo al tocar el piso (120 ms antes o después) aterriza bien sin perder tiempo; con el boulder y
+    ±100 ms, rueda. Sin apretar, aterrizaje rápido (150 ms); apretar enseguida lo corrige. Si guardó el salto antes de la
+    ventana (esperando rebotar) y cayó al piso, castigo de 250 a 600 ms según lo temprano.
+  - Rebote en cualquier caída: caer sobre algo (enemigo, jefe, ítem, el compañero) con el salto apretado hasta 250 ms antes,
+    o hasta 150 ms después, rebota 1,25 veces más alto. El pergamino "salto de pisotón" lo lleva a -520 como mínimo.
+  - En la caída peligrosa con piso o algo cerca, saltar guarda el salto y no gasta el doble salto.
+  - Pendiente: marcar en el Bestiario los enemigos con pinchos (no se pueden pisar); probar doble salto + boulder.
+- Escenarios `boulder` (15/15) y `moncho_animaciones` (11/11) adaptados; `efectos_recoleccion` (18/18).
+
 ## 2026-11-19 - Claude: copiar bloques de la hoja en el editor
 
 - Paleta "como en la hoja" (32 columnas, con los vacíos y barra horizontal): se activa sola con Copiar bloque (C) o con su

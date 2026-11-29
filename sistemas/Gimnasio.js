@@ -627,7 +627,7 @@ const AYUDA_MODS = {
   municionGratis: 'A veces un tiro no gasta munición (CONFIG.PROB_MUNICION_GRATIS).',
   trampaPiedra: 'Las trampas que toca se vuelven piedra en lugar de golpearlo.',
   bombaAlMorir: 'Al morir suelta una bomba.',
-  saltoPisoton: 'Apretar saltar justo al pisar un enemigo lo lleva más alto (FISICA.pisotonSaltado).',
+  saltoPisoton: 'El rebote alto (saltar justo al caer sobre algo) llega todavía más alto (FISICA.pisotonSaltado).',
   parryRecarga: 'Romper un tiro con la katana a veces le devuelve munición (CONFIG.PROB_PARRY_RECARGA).',
   katanaLarga: 'La katana llega más lejos hacia adelante (FISICA.katanaExtra).',
   katanaAlta: 'La katana es más alta (FISICA.katanaExtra).',

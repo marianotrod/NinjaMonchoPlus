@@ -88,6 +88,9 @@ Donde dice *diseño: Mariano*, el código prepara el lugar y él dibuja o define
       Idea de Mariano (2026-11-10): cada jefe tiene una **base** (el que embiste, el saltón...) y **rasgos al azar** que se
       sortean en cada pelea (pinchos en el lomo que salen y se van, disparos, ayudantes...), para que no sea siempre igual.
       Antes, Mariano prueba bien los jefes actuales para ver qué queda y qué no.
+      Diseño (Mariano, 2026-11-29): cada jefe = **tipo** (con su mecánica principal) + **3 características** (a definir) +
+      **1 característica más** si salió el pergamino negativo de 5.18. Hay un pool de **más de 3 minibosses** posibles:
+      en cada partida salen 3, y un solo jefe final.
 - [x] **5.3 Un fondo por fase, con transición animada (M).** Hecho en `mundo/Fondo.js` (`CONFIG.FONDOS_FASE`). La Recolección
       usa el fondo del nivel (el del editor); la Cacería, los fantasmas, el jefe y la sala tienen el suyo en
       `public/assets/fondos/` (`caceria`, `fantasma`, `jefe`, `sala`, 512x288). Al cambiar de fase hay un fundido que
@@ -133,6 +136,13 @@ Donde dice *diseño: Mariano*, el código prepara el lugar y él dibuja o define
         oscurece (las cartas no) y quedan a la vista un rato para leerlas, con un brillo en el ícono.
       - Cada pergamino tomado (positivo y negativo) queda grabado como ícono en la pared de la sala: J1 a la izquierda,
         J2 a la derecha. Los grabados usan otro archivo que los de las cartas (otra estética, "de piedra").
+- [ ] **5.16 Sala de pergaminos: anticipo de los jefes (M).** *Diseño: Mariano.* En algún lugar de la sala, íconos
+      grabados en piedra con las características que van a tener los jefes, así el jugador los anticipa y arma su build
+      en consecuencia. Mariano va a hacer una muestra de cómo quedaría la sala.
+- [ ] **5.17 Estatua de Moncho en la sala (S).** *Dibujo: Mariano.* Solo estético: una estatua de Moncho que se va
+      formando (más completa) a medida que se avanza de nivel.
+- [ ] **5.18 Pergamino negativo "el jefe gana un poder" (S).** Le suma una característica más a uno de los jefes (con un
+      límite de cuántas veces puede salir). Depende de 5.2.
 - [x] **5.15 Gimnasio para calibrar (M).** `?debug&gimnasio` con menú (Tab o Select) que pausa: spawns, habilidades, armas
       y todos los números con su default; descarga `ajustes_gimnasio.json` para pasar los nuevos defaults al código.
 - [~] **5.14 Sonidos nuevos (M).** *Elige Mariano.* Sonidos ripeados en `SonidosRipeados/` y formulario para asignarlos en

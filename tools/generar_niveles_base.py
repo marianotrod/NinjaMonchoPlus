@@ -9,7 +9,8 @@ import json, os, random, sys, zlib, struct
 
 COLUMNAS, FILAS = 34, 20
 VACIO, SOLIDO, PASARELA, TRAMPA, FUEGO = 0, 1, 2, 3, 4
-SKIN = {'solido': 4, 'pared_izq': 0, 'pared_der': 1, 'piedra': 74, 'trampa': 90, 'fuego': 91,
+# trampa y fuego son los de la fila de especiales (TILES en config.js); el resto, de la hoja vieja: se repintan a mano
+SKIN = {'solido': 4, 'pared_izq': 0, 'pared_der': 1, 'piedra': 74, 'trampa': 1505, 'fuego': 1507,
         'pasarela_izq': 40, 'pasarela': 41, 'pasarela_der': 42}
 SALTO_FILAS = 4      # El salto básico sube unos 4,7 tiles: 4 filas entre superficies es lo máximo cómodo
 ALCANCE_SUBIDA = 4   # Columnas que se pueden cruzar subiendo

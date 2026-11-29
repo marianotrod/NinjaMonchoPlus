@@ -1,60 +1,22 @@
 {
   "columnas": 32,
   "secciones": [
-    {
-      "nombre": "Originales",
-      "desde": 0,
-      "hasta": 127
-    },
-    {
-      "nombre": "Castillo",
-      "desde": 160,
-      "hasta": 278
-    },
-    {
-      "nombre": "Bosque",
-      "desde": 320,
-      "hasta": 439
-    },
-    {
-      "nombre": "Cueva: raíces y rocas",
-      "desde": 480,
-      "hasta": 590
-    },
-    {
-      "nombre": "Agua y cascadas",
-      "desde": 640,
-      "hasta": 737
-    },
-    {
-      "nombre": "Acantilados",
-      "desde": 800,
-      "hasta": 860
-    },
-    {
-      "nombre": "Bloques, lava y colinas",
-      "desde": 896,
-      "hasta": 962
-    },
-    {
-      "nombre": "Cueva: estalactitas",
-      "desde": 1024,
-      "hasta": 1119
-    },
-    {
-      "nombre": "Cielo, mar y piedras",
-      "desde": 1152,
-      "hasta": 1247
-    },
-    {
-      "nombre": "Piedras de colores",
-      "desde": 1280,
-      "hasta": 1403
-    },
-    {
-      "nombre": "Cristales",
-      "desde": 1440,
-      "hasta": 1525
-    }
+    {"nombre": "Roca con pasto", "col": 0, "fila": 0, "ancho": 8, "alto": 5},
+    {"nombre": "Hielo, cascada y especiales viejos", "col": 8, "fila": 0, "ancho": 6, "alto": 5},
+    {"nombre": "Acantilado verde", "col": 14, "fila": 0, "ancho": 7, "alto": 5},
+    {"nombre": "Lava", "col": 21, "fila": 0, "ancho": 6, "alto": 3},
+    {"nombre": "Mar", "col": 0, "fila": 5, "ancho": 16, "alto": 10},
+    {"nombre": "Mar de noche", "col": 16, "fila": 5, "ancho": 16, "alto": 10},
+    {"nombre": "Atardecer y bambú", "col": 0, "fila": 15, "ancho": 16, "alto": 12},
+    {"nombre": "Cueva de rocas", "col": 16, "fila": 15, "ancho": 16, "alto": 12},
+    {"nombre": "Cristales y cascada", "col": 23, "fila": 26, "ancho": 9, "alto": 4},
+    {"nombre": "Cueva: estalactitas", "col": 0, "fila": 27, "ancho": 15, "alto": 8},
+    {"nombre": "Cerezos", "col": 15, "fila": 27, "ancho": 8, "alto": 5},
+    {"nombre": "Isla y playa", "col": 15, "fila": 32, "ancho": 7, "alto": 6},
+    {"nombre": "Fuji y bosque", "col": 22, "fila": 32, "ancho": 10, "alto": 7},
+    {"nombre": "Bloques de hielo", "col": 0, "fila": 35, "ancho": 15, "alto": 5},
+    {"nombre": "Nubes", "col": 15, "fila": 38, "ancho": 10, "alto": 4},
+    {"nombre": "Montículos de piedra", "col": 0, "fila": 40, "ancho": 14, "alto": 3},
+    {"nombre": "Especiales (no mover)", "col": 0, "fila": 47, "ancho": 7, "alto": 1}
   ]
 }
