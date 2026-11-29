@@ -51,6 +51,9 @@ El detalle fino de cada cambio está en `git log`.
   - En la caída peligrosa con piso o algo cerca, saltar guarda el salto y no gasta el doble salto.
   - Pendiente: marcar en el Bestiario los enemigos con pinchos (no se pueden pisar); probar doble salto + boulder.
 - Escenarios `boulder` (15/15) y `moncho_animaciones` (11/11) adaptados; `efectos_recoleccion` (18/18).
+- Aterrizaje bien con aviso propio: sonido `snd-aterrizaje-bien` (`pcm_01` de los ripeados, copiado a
+  `public/assets/sonidos/aterrizaje_bien.wav`, provisorio) y polvo en los pies (`CAIDA_ALTA.polvo`). En el gimnasio, un
+  cartel muestra el resultado de cada aterrizaje desde altura y por cuántos ms (para practicar y calibrar).
 
 ## 2026-11-19 - Claude: copiar bloques de la hoja en el editor
 

@@ -87,7 +87,7 @@
 </div>
 <script>
 // ---------- Sonidos disponibles ----------
-const JUEGO = { 'snd-salto': 'Jump', 'snd-caida': 'Fall', 'snd-parry': 'Parry', 'snd-grito': 'Shout', 'snd-grito-final': 'FinalShout', 'snd-shuriken': 'Shuriken', 'snd-stun': 'Stun' };
+const JUEGO = { 'snd-salto': 'Jump', 'snd-caida': 'Fall', 'snd-parry': 'Parry', 'snd-grito': 'Shout', 'snd-grito-final': 'FinalShout', 'snd-shuriken': 'Shuriken', 'snd-stun': 'Stun', 'snd-aterrizaje-bien': 'aterrizaje_bien.wav' };
 const RIPEADOS = ['01_lanzar_arma', '02_beep_agudo_golpe', '03_conteo_bonus_de_tiempo', '04_trino_agudo', '05_salto', '06_silbido_que_baja',
   '07_barrido_grave_a_agudo', '08_ruido_corto_a', '09_ruido_entrecortado_corto', '10_agarrar_arma', '11_explosion_mediana', '12_ruido_con_pitido_al_final',
   '13_ruido_sostenido_a', '14_ruido_corto_b', '15_ruido_corto_c', '16_moneda_credito', '17_ruido_que_crece', '18_disparo_bola_de_fuego',
@@ -98,7 +98,7 @@ const RIPEADOS = ['01_lanzar_arma', '02_beep_agudo_golpe', '03_conteo_bonus_de_t
   '47_alarma_grave_dos_tonos', '48_zumbido_grave_que_baja', '49_zumbido_grave_con_pitido', '50_ruido_largo_que_se_corta', '51_mezcla_pitidos_y_grave', '52_golpecito_agudo'];
 
 const SONIDOS = {};  // id → { etiqueta, url }
-Object.entries(JUEGO).forEach(([k, f]) => SONIDOS['juego:' + f] = { etiqueta: 'Juego: ' + f, url: `../../public/assets/sonidos/${f}.mp3`, clave: k });
+Object.entries(JUEGO).forEach(([k, f]) => SONIDOS['juego:' + f] = { etiqueta: 'Juego: ' + f, url: `../../public/assets/sonidos/${f.includes('.') ? f : f + '.mp3'}`, clave: k });
 // Lee la carpeta SonidosRipeados (Live Server y python -m http.server muestran la lista de archivos).
 // De los pcm_ se usa la versión a 44100 Hz, no la original.
 async function leerRipeados() {
@@ -142,6 +142,7 @@ const ASIGNADAS = [
   ['muerte', 'Moncho muere', 'Ninja.js morir', [a('snd-stun', 0.5)]],
   ['caida_vacio', 'Cae fuera de la pantalla', 'NinjaMonchoScene', [a('snd-caida', 0.7)]],
   ['aterrizaje_pesado', 'Aterrizaje fuerte (caída alta)', 'Ninja.js aterrizarPesado', [r(0.12, 0.15)]],
+  ['aterrizaje_justo', 'Aterrizaje bien (caída alta con el salto justo)', 'Ninja.js aterrizarBien', [a('snd-aterrizaje-bien', 0.6)]],
   ['rodar', 'Rodar (boulder)', 'Ninja.js rodar', [r(0.3, 0.2)]],
   ['aviso_caida_alta', 'Aviso: la caída se vuelve peligrosa', 'Ninja.js medirCaida', [s(300, 900, 0.15, 0.1)]],
   ['aturdir_katana', 'Katana contra demonio que hay que aturdir primero', 'Resolvedor.js', [a('snd-parry', 0.5, 0.7)]],
@@ -182,7 +183,6 @@ const POSIBLES = [
   ['dash', 'Dash'],
   ['agarrarse_pared', 'Agarrarse a la pared'],
   ['aterrizaje', 'Aterrizaje normal'],
-  ['aterrizaje_justo', 'Aterrizaje "apenas bien" (casi boulder)'],
   ['agarrar_arma', 'Agarrar un arma'],
   ['lanzar_bola_fuego', 'Lanzar bola de fuego'],
   ['katana_choca', 'Katana contra pared o escudo'],

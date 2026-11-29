@@ -187,6 +187,7 @@ export const CONFIG = {
     bufferMaximo: 500,
     castigoMin: 250,
     castigoMax: 600,
+    polvo: true,                // Al aterrizar bien, un poco de polvo en los pies (y el sonido snd-aterrizaje-bien)
     // Aviso al empezar la caída peligrosa (cuando empieza el pataleo): un tono que sube. desde/hasta en Hz, duracion en s
     sonido: { activo: true, desde: 300, hasta: 900, duracion: 0.15, volumen: 0.1 }
   },

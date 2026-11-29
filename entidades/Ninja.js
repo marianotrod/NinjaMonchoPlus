@@ -643,20 +643,46 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (antes <= c.bufferMaximo) {
       const tarde = (antes - c.ventanaAntes) / (c.bufferMaximo - c.ventanaAntes);
       this.aterrizarPesado(c.castigoMin + tarde * (c.castigoMax - c.castigoMin));
+      this.anotarAterrizaje('castigo', -antes);
       return true;
     }
     this.aterrizarPesado(c.aterrizajeRapido);
+    this.anotarAterrizaje('rapido', null);
     this.aterrizajeCorregible = ahora + c.ventanaDespues;
     return true;
+  }
+
+  // Polvo en los pies al aterrizar bien: unas motas que salen hacia los costados y se desvanecen
+  levantarPolvo() {
+    const escena = this.sceneRef, pie = this.body.bottom - 2;
+    for (let i = 0; i < 6; i++) {
+      const lado = i % 2 === 0 ? -1 : 1;
+      const mota = escena.add.circle(this.x + lado * Phaser.Math.Between(1, 4), pie, Phaser.Math.Between(1, 2), 0xd6d3c4, 0.9)
+        .setDepth(PROFUNDIDAD.NINJA - 1);
+      escena.tweens.add({
+        targets: mota, x: mota.x + lado * Phaser.Math.Between(8, 16), y: pie - Phaser.Math.Between(2, 6),
+        alpha: 0, scale: 1.8, duration: Phaser.Math.Between(220, 320), ease: 'Quad.easeOut', onComplete: () => mota.destroy()
+      });
+    }
+  }
+
+  // Para el gimnasio: cómo salió el último aterrizaje desde altura. ms: cuándo se apretó saltar respecto del contacto
+  // (negativo, antes; positivo, después; null, no se apretó)
+  anotarAterrizaje(resultado, ms) {
+    this.ultimoAterrizaje = { resultado, ms: ms === null ? null : Math.round(ms), cuando: this.sceneRef.time.now };
   }
 
   // desfase: ms entre el salto y el contacto con el piso (antes o después). Devuelve true si deja de estar libre (rueda).
   aterrizarBien(ahora, desfase) {
     if (this.tieneHabilidad('boulder') && Math.abs(desfase) <= CONFIG.CAIDA_ALTA.ventanaBoulder) {
+      this.anotarAterrizaje('boulder', -desfase);
       this.estado = ESTADO.LIBRE;
       this.rodar();
       return true;
     }
+    this.anotarAterrizaje('bien', -desfase);
+    Sonido.efecto(this.sceneRef, 'snd-aterrizaje-bien', 0.6);
+    if (CONFIG.CAIDA_ALTA.polvo) this.levantarPolvo();
     this.finAterrizajeJusto = ahora + this.duracionDe('aterrizajeJusto');
     return false;
   }
@@ -678,7 +704,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.aterrizajeCorregible = 0;
       input.recienSalto = false;
       this.estado = ESTADO.LIBRE;
-      return !this.aterrizarBien(ahora, ahora - this.inicioAterrizaje);
+      const despues = ahora - this.inicioAterrizaje;
+      const rodo = this.aterrizarBien(ahora, despues);
+      this.anotarAterrizaje(rodo ? 'boulder' : 'corregido', despues);
+      return !rodo;
     }
     if (ahora < this.finAterrizaje) {
       this.setVelocityX(0);

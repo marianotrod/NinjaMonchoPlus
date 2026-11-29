@@ -61,6 +61,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.audio('snd-grito-final', [`${A}sonidos/FinalShout.ogg`, `${A}sonidos/FinalShout.mp3`]);
     this.load.audio('snd-shuriken', [`${A}sonidos/Shuriken.ogg`, `${A}sonidos/Shuriken.mp3`]);
     this.load.audio('snd-stun', [`${A}sonidos/Stun.ogg`, `${A}sonidos/Stun.mp3`]);
+    this.load.audio('snd-aterrizaje-bien', [`${A}sonidos/aterrizaje_bien.wav`]);  // pcm_01 de los ripeados (provisorio)
   }
 
   create() {

@@ -185,6 +185,7 @@ export function iniciarGimnasio(escena) {
   escena.municionInfinitaGimnasio = sesion.municionInfinita;
   escena.partida.vidas.fill(VIDAS);
   escena.events.emit(EVENTOS.VIDAS, escena.partida.vidas);
+  cartelDeAterrizaje(escena);
   // Al perder una vida, vuelve a tener todas (en el mismo arreglo, que la escena sigue usando)
   escena.events.on(EVENTOS.VIDAS, (vidas) => {
     if (vidas.every(v => v >= VIDAS)) return;
@@ -194,6 +195,29 @@ export function iniciarGimnasio(escena) {
   escena.events.emit(EVENTOS.BANNER, { titulo: i18n.t('gimnasio_titulo'), subtitulo: i18n.t('gimnasio_sub'), color: '#4ADE80', duracion: 1800 });
   if (!instalado) instalar(escena.game);
   leerComentarios();
+}
+
+// Muestra cómo salió cada aterrizaje desde altura y por cuánto, para practicar y calibrar (CONFIG.CAIDA_ALTA)
+const TEXTO_ATERRIZAJE = {
+  bien: ['ATERRIZAJE BIEN', '#4ADE80'], boulder: ['BOULDER', '#60A5FA'],
+  rapido: ['SIN APRETAR: ATERRIZAJE RÁPIDO', '#FBBF24'], castigo: ['MUY TEMPRANO: CASTIGO', '#F87171'], corregido: ['CORREGIDO DESPUÉS', '#4ADE80']
+};
+function cartelDeAterrizaje(escena) {
+  const texto = escena.add.text(256, 40, '', { fontFamily: 'monospace', fontSize: '12px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 4, y: 2 } })
+    .setOrigin(0.5, 0).setDepth(200).setScrollFactor(0).setVisible(false);
+  let visto = null;
+  escena.events.on('update', () => {
+    const j = escena.jugadores && escena.jugadores.find(x => x.ultimoAterrizaje && x.ultimoAterrizaje !== visto && x.ultimoAterrizaje.cuando > (visto ? visto.cuando : 0));
+    if (j) {
+      visto = j.ultimoAterrizaje;
+      const [nombre, color] = TEXTO_ATERRIZAJE[visto.resultado];
+      const ms = visto.ms === null ? '' : `  (${visto.ms > 0 ? '+' : ''}${visto.ms} ms)`;
+      const { ventanaAntes, ventanaDespues } = CONFIG.CAIDA_ALTA;
+      texto.setText(`${escena.jugadores.length > 1 ? `J${j.indice + 1}: ` : ''}${nombre}${ms}\nventana: -${ventanaAntes} a +${ventanaDespues} ms`)
+        .setColor(color).setVisible(true);
+    }
+    if (visto && escena.time.now - visto.cuando > 2500) texto.setVisible(false);
+  });
 }
 
 function instalar(game) {
