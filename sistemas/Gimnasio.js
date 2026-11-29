@@ -6,6 +6,7 @@
 // guardan en el navegador y se descargan como ajustes_gimnasio.json, para pasarlos al código como nuevos defaults.
 import { CONFIG, FISICA, LOGICA, MUNDO } from '../config.js';
 import { pintarCelda } from '../mundo/CargadorNivel.js';
+import { cambiarAmbiente } from '../mundo/Ambiente.js';
 import { Bestiario } from '../datos/Bestiario.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { JEFES } from '../entidades/Jefe.js';
@@ -465,6 +466,14 @@ function pintar() {
   const vivos = escena.enemigos.countActive(true) + (escena.jefe && escena.jefe.active ? 1 : 0);
   panel.append(fila(boton('Borrar todos', () => { borrarEnemigos(); pintar(); }), cong, texto(`en pantalla: ${vivos}`)));
 
+  // Ambiente de fase sobre el fondo del mapa (CONFIG.AMBIENTES), para probarlo sin jugar la fase
+  panel.append(titulo('Ambiente'));
+  const actual = escena.ambiente ? escena.ambiente.actual : null;
+  panel.append(fila(
+    ...[[null, 'ninguno'], ['caceria', 'cacería'], ['fantasma', 'fantasma']].map(([nombre, texto]) =>
+      boton(texto, () => { cambiarAmbiente(escena, nombre); pintar(); }, actual === nombre ? 'activo' : ''))
+  ));
+
   // Pincel de tiles
   panel.append(titulo('Tiles'));
   panel.append(fila(
@@ -701,6 +710,7 @@ export const puertaGimnasio = {
   comentario: async (ruta) => { await leerComentarios(); return comentario(ruta); },
   congelar: (si) => { sesion.congelados = si; return true; },
   pincel: (tipo) => { sesion.pincel = tipo; return true; },
+  ambiente: (nombre) => { cambiarAmbiente(escenaActual, nombre); return true; },
   pintarCelda: (col, fila, tipo) => pintarCelda(escenaActual, col, fila, tipo),
   tilesFuego: () => escenaActual.tilesFuego.length,
   pergaminos: () => escenaActual.partida.mods

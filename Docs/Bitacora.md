@@ -54,6 +54,22 @@ El detalle fino de cada cambio está en `git log`.
 - Aterrizaje bien con aviso propio: sonido `snd-aterrizaje-bien` (`pcm_01` de los ripeados, copiado a
   `public/assets/sonidos/aterrizaje_bien.wav`, provisorio) y polvo en los pies (`CAIDA_ALTA.polvo`). En el gimnasio, un
   cartel muestra el resultado de cada aterrizaje desde altura y por cuántos ms (para practicar y calibrar).
+- Idea de Mariano (pendiente, en el tablero): recuperarse del aturdimiento de un golpe enemigo igual que en la caída
+  larga, saltando justo al tocar el piso (hoy el aturdimiento dura fijo `FISICA.duracionStun`, 500 ms). A definir: si vale
+  sin salir volando, si corta el aturdimiento con sonido y polvo, si apretar mal lo alarga; solo aplica donde los golpes aturden.
+- Idea de Mariano (pendiente, en el tablero): en la Cacería, algunos enemigos o algunos ataques no matan de una sino que
+  aturden, y si no te recuperás (como en la caída larga) morís. Depende de la recuperación del aturdimiento; ya lo veremos.
+- Paleta del editor: por defecto cada bloque se ve como está en la hoja (las piezas armadas); clic elige, arrastrar copia el
+  bloque (sin apretar C). "como lista" vuelve a la vista por número.
+- Temblor de los enemigos con brillo dorado, confirmado midiendo en pantalla: el glow de `preFX` corría el dibujo 1 px en la
+  mitad de los cuadros. Ahora el brillo es un contorno de 1 px (4 copias doradas del sprite, detrás) que se actualiza en
+  `postupdate` y queda siempre en su píxel. Escenario `brillo`. Los proyectiles peligrosos siguen con su glow de `preFX`.
+- Ambientes por fase sobre el fondo del mapa (`mundo/Ambiente.js`, `CONFIG.AMBIENTES`), porque cada mapa va a tener su
+  fondo: la Cacería y el fantasma ya no cambian la imagen, la transforman. Cacería: tinte rojo (MULTIPLY) y un empuje de
+  rojo (ADD), así un fondo oscuro también cambia sin quedar negro. Fantasma: tinte frío y niebla que baja y se mueve de
+  costado. Solo afecta el fondo (cielo y capa Fondo), no plataformas ni personajes. El jefe y la sala siguen con su PNG.
+  Un mapa puede cambiarlos o apagarlos con "ambientes" en su JSON. En el gimnasio, botones para probarlos.
+  `public/assets/fondos/caceria.png` y `fantasma.png` ya no se usan (Mariano decide si borrarlos).
 
 ## 2026-11-19 - Claude: copiar bloques de la hoja en el editor
 

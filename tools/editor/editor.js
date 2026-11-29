@@ -422,10 +422,10 @@ function dibujarRecientes() {
 // Los tiles se muestran por número, acomodados al ancho del panel, en bloques plegables. Los bloques (y sus nombres)
 // salen de public/assets/tiles/MapTileSet.json; si no está, bloques de 128. Las preferencias quedan en el navegador.
 const CLAVE_PALETA = 'editor-paleta';
-const paleta = { zoom: 2, ocultarVacios: true, comoHoja: false, abiertas: null, secciones: [], vacios: new Set() };
+const paleta = { zoom: 2, ocultarVacios: true, comoLista: false, abiertas: null, secciones: [], vacios: new Set() };
 try { Object.assign(paleta, JSON.parse(localStorage.getItem(CLAVE_PALETA)) || {}); } catch (e) {}
 const guardarPaleta = () => {
-  try { localStorage.setItem(CLAVE_PALETA, JSON.stringify({ zoom: paleta.zoom, ocultarVacios: paleta.ocultarVacios, comoHoja: paleta.comoHoja, abiertas: paleta.abiertas })); } catch (e) {}
+  try { localStorage.setItem(CLAVE_PALETA, JSON.stringify({ zoom: paleta.zoom, ocultarVacios: paleta.ocultarVacios, comoLista: paleta.comoLista, abiertas: paleta.abiertas })); } catch (e) {}
 };
 
 // Qué tiles están vacíos (sin ningún píxel visible) y en qué bloques se agrupan
@@ -507,7 +507,8 @@ function lienzoDeSeccion(seccion, anchoPanel) {
 }
 
 // La paleta se ve como en la hoja (32 columnas, con los vacíos) si se pidió o si se está por copiar un bloque
-const vistaHoja = () => paleta.comoHoja || estado.herramienta === 'copiar';
+// Por defecto los bloques se ven como están en la hoja (las piezas armadas juntas); "como lista" los ordena por número
+const vistaHoja = () => !paleta.comoLista || estado.herramienta === 'copiar';
 const capaDeTiles = () => (['fondo', 'skin', 'bordes'].includes(estado.capa) ? estado.capa : 'skin');
 
 // Copia un rectángulo de la hoja como bloque, en la capa de tiles elegida; queda listo para estampar (V)
@@ -631,10 +632,10 @@ function controlesDePaleta() {
   cerrarTodos.textContent = 'cerrar todos';
   cerrarTodos.addEventListener('click', todos(false));
   const hoja = document.createElement('button');
-  hoja.textContent = 'como en la hoja';
-  hoja.title = 'Ver los bloques como están en la hoja (32 columnas): arrastrando se copia un bloque. Con Copiar bloque (C) se ve así solo.';
-  if (vistaHoja()) hoja.className = 'activo';
-  hoja.addEventListener('click', () => { paleta.comoHoja = !paleta.comoHoja; guardarPaleta(); dibujarPaleta(); });
+  hoja.textContent = 'como lista';
+  hoja.title = 'Ver los tiles en lista, por número (sin el armado de la hoja). Apagado, cada bloque se ve como está en la hoja: clic elige un tile y arrastrar copia un bloque.';
+  if (paleta.comoLista) hoja.className = 'activo';
+  hoja.addEventListener('click', () => { paleta.comoLista = !paleta.comoLista; guardarPaleta(); dibujarPaleta(); });
   caja.append(...zoom, hoja, vacios, ir, abrirTodos, cerrarTodos);
   return caja;
 }

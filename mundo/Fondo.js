@@ -1,6 +1,7 @@
 // Fondo.js
-// El fondo cambia con la fase. La Recolección usa el del nivel (el que se elige en el editor); la Cacería, los fantasmas,
-// el jefe y la sala de pergaminos tienen el suyo, en public/assets/fondos/: para cambiarlo se reemplaza el PNG (512x288).
+// El fondo de cada fase. La Recolección, la Cacería y los fantasmas usan el del nivel (el que se elige en el editor; las
+// dos últimas lo transforman con un ambiente, mundo/Ambiente.js); el jefe y la sala de pergaminos tienen el suyo, en
+// public/assets/fondos/: para cambiarlo se reemplaza el PNG (512x288).
 // Al cambiar de fase, el fondo nuevo aparece con un fundido encima del anterior. Va con el tiempo real: durante la
 // pausa de fase el juego está quieto, pero el fundido sigue. Se calibra en CONFIG.FONDOS_FASE.
 import { CONFIG } from '../config.js';

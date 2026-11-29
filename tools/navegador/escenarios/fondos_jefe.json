@@ -8,10 +8,10 @@
     {"hasta": "prueba.listo(1) && prueba.estado().jefe.estado !== 'entrando'", "timeout": 8000, "nombre": "J1 en el piso y el jefe listo"},
     {"eval": "prueba.ponerTiempo(1)"},
     {"hasta": "prueba.estado().fantasma", "timeout": 8000, "nombre": "aparece el fantasma"},
-    {"verificar": "con los fantasmas, su fondo", "eval": "({ clave: prueba.fondo().clave })", "espera": {"clave": "fondo-fantasma"}},
+    {"verificar": "con los fantasmas, niebla sobre el fondo del jefe", "eval": "({ clave: prueba.fondo().clave, ambiente: prueba.ambiente().actual })", "espera": {"clave": "fondo-jefe", "ambiente": "fantasma"}},
     {"eval": "(prueba.quitarProteccion(1), prueba.golpear(1), true)"},
     {"hasta": "prueba.estado().fase === 'jefe' && prueba.estado().tiempo > 5", "timeout": 12000, "nombre": "recomienza la pelea"},
     {"hasta": "!prueba.fondo().fundiendo", "timeout": 3000, "nombre": "termina el fundido"},
-    {"verificar": "vuelve el fondo del jefe", "eval": "prueba.fondo()", "espera": {"clave": "fondo-jefe", "alfa": 1}}
+    {"verificar": "vuelve el fondo del jefe, sin ambiente", "eval": "({ ...prueba.fondo(), ambiente: prueba.ambiente().actual })", "espera": {"clave": "fondo-jefe", "alfa": 1, "ambiente": null}}
   ]
 }

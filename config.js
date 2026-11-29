@@ -145,9 +145,18 @@ export const CONFIG = {
   // Al cambiar de fase el juego frena hasta quedar quieto, sale el cartel (y se va rápido por arriba) y recién
   // después recupera la velocidad (sistemas/PausaDeFase.js). Con activa: false, los carteles salen con el juego andando.
   PAUSA_FASE: { activa: true, frenado: 450, cartel: 1000, salida: 220, arranque: 450 },
-  // Fondo de cada fase (mundo/Fondo.js): PNG de public/assets/fondos/. La Recolección usa el del nivel; una fase en null también.
-  // transicion: lo que dura el fundido (ms, tiempo real). Con activa: false todo el nivel tiene el fondo del nivel.
-  FONDOS_FASE: { activa: true, transicion: 700, archivos: { caceria: 'caceria', fantasma: 'fantasma', jefe: 'jefe', sala: 'sala' } },
+  // Fondo propio de algunas fases (mundo/Fondo.js): PNG de public/assets/fondos/. El jefe y la sala tienen el suyo; las demás
+  // usan el del mapa (la Cacería y el fantasma lo transforman con un ambiente, abajo). transicion: el fundido (ms, tiempo real).
+  FONDOS_FASE: { activa: true, transicion: 700, archivos: { jefe: 'jefe', sala: 'sala' } },
+  // Ambientes por fase sobre el fondo del mapa (mundo/Ambiente.js): solo el fondo, no plataformas ni personajes.
+  // tinte: color en MULTIPLY (oscurece y tiñe); brillo: color en ADD (empuja el color, para que un fondo oscuro igual cambie);
+  // niebla: capas que bajan y se mueven de costado. Un mapa los cambia o apaga con "ambientes" en su JSON.
+  AMBIENTES: {
+    activa: true,
+    transicion: 900,
+    caceria: { tinte: { color: 0xff3a2a, alfa: 0.8 }, brillo: { color: 0xa01800, alfa: 0.4 } },
+    fantasma: { tinte: { color: 0x8a96b8, alfa: 0.45 }, niebla: { alfa: 0.6, capas: 3, velocidad: 10, altura: 0.6 } }
+  },
   // Golpe final: al completar el nivel la cámara se acerca a la última baja con un destello y el panel sale un momento
   // después. zoom: 1 lo apaga (el panel igual espera esperaPanel ms).
   GOLPE_FINAL: { zoom: 1.4, duracion: 350, esperaPanel: 600 },

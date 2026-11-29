@@ -18,6 +18,7 @@ import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, resolverGolpe } from
 import { marcarPeligros } from '../mundo/Peligros.js';
 import { actualizarPausaDeFase, cartelesDeFase, cortarPausaDeFase } from '../sistemas/PausaDeFase.js';
 import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
+import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Ambiente.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
 import { ARMAS, actualizarProyectiles, chocarProyectil, empujarItem, romperProyectil, soltarBomba } from '../entidades/Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -103,6 +104,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     Sonido.ritmoMusica(1);
 
     crearFondo(this, datosNivel.fondoImagen, this.esSala ? 'sala' : (this.esNivelJefe ? 'jefe' : null));
+    crearAmbiente(this);
 
     this.spawns = construirNivel(this, datosNivel);
     if (!this.esSala) trampasAlAzar(this, this.modsGlobal.trampasAlAzar);
@@ -188,6 +190,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       this.prevPadBotones = {};
     };
     this.events.on('resume', alReanudar);
+    // El contorno del brillo copia la posición final de cada cuadro: la física mueve los sprites en postupdate
+    const contornos = () => this.actualizarContornos();
+    this.events.on('postupdate', contornos);
+    this.events.once('shutdown', () => this.events.off('postupdate', contornos));
     this.events.once('shutdown', () => this.events.off('resume', alReanudar));
 
     this.events.once(EVENTOS.UI_LISTA, () => this.mostrarIntro());
@@ -229,6 +235,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     if (this.fase !== 'intro') return;
     this.fase = 'caceria';
     cambiarFondo(this, 'caceria');
+    cambiarAmbiente(this, 'caceria');
     this.puntajesCaceria = [...this.partida.puntajes];
     this.arrancarCaceria();
   }
@@ -283,6 +290,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
 
     // El juego frena, cambia el fondo, salen los carteles y la Cacería empieza recién cuando recupera la velocidad
     cambiarFondo(this, 'caceria');
+    cambiarAmbiente(this, 'caceria');
     cartelesDeFase(this, [
       { titulo: i18n.t('sello_roto'), subtitulo: `${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_SELLO },
       { titulo: i18n.t('caceria'), subtitulo: i18n.t('objetivo_caceria'), color: '#EF4444', duracion: CONFIG.DURACION_CARTEL_CACERIA, chico: true }
@@ -679,7 +687,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.persecucion = true;
     Sonido.ritmoMusica(1.3);
     Sonido.beep(this, 110, 0.6, 0.15, 'sawtooth');
-    cambiarFondo(this, 'fantasma');
+    cambiarAmbiente(this, 'fantasma');  // El fondo queda (el del mapa o el del jefe): solo entra la niebla
     cartelesDeFase(this, [
       { titulo: i18n.t('fantasma'), subtitulo: i18n.t('fantasma_sub'), color: '#E5E7EB', duracion: CONFIG.DURACION_CARTEL_FANTASMA }
     ], () => { if (this.persecucion) this.aparecerFantasmas(); });
@@ -714,7 +722,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   }
 
   terminarPersecucion() {
-    if (this.persecucion) cambiarFondo(this, this.esNivelJefe ? 'jefe' : 'caceria');
+    if (this.persecucion) {
+      cambiarFondo(this, this.esNivelJefe ? 'jefe' : 'caceria');
+      cambiarAmbiente(this, this.esNivelJefe ? null : 'caceria');
+    }
     this.persecucion = false;
     this.fantasmas.forEach(fantasma => this.quitarFantasma(fantasma));
   }
@@ -995,6 +1006,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   update(time, delta) {
     actualizarPausaDeFase(this, delta);
     actualizarFondo(this, delta);
+    actualizarAmbiente(this, delta);
     if (this.brilloActual !== this.reglas.brilloInmortal) this.aplicarBrillo();
     if (this.fase === 'fin') {
       if (!this.listoParaContinuar) return;
@@ -1392,18 +1404,47 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.events.emit(EVENTOS.ENEMIGOS_RESTANTES, this.enemigos.countActive(true) + this.enemigosPorAparecer);
   }
 
-  // Brillo dorado en lo que no puede morir en esta fase. Sin WebGL no se dibuja, pero conBrillo queda igual.
+  // Brillo dorado en lo que no puede morir en esta fase: un contorno de 1 px hecho con cuatro copias del sprite pintadas de
+  // dorado y corridas un píxel hacia cada lado, detrás. Son sprites comunes, así que se redondean al píxel como el objeto
+  // (el glow de preFX lo hacía temblar 1 px al moverse) y se ven también sin WebGL.
   brillar(objeto, activo) {
     objeto.conBrillo = activo;
     objeto.intensidadBrillo = activo ? this.intensidadBrillo() : 0;
-    if (!objeto.preFX) return;
-    if (activo && !objeto.brillo) {
-      objeto.preFX.setPadding(4);
-      objeto.brillo = objeto.preFX.addGlow(COLORES.INMORTAL, 2 * objeto.intensidadBrillo, 0, false, 0.1, 6);
-    } else if (!activo && objeto.brillo) {
-      objeto.preFX.remove(objeto.brillo);
-      objeto.brillo = null;
+    if (activo && !objeto.contorno) {
+      objeto.contorno = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+        const copia = this.add.sprite(objeto.x, objeto.y, objeto.texture.key, objeto.frame.name).setTintFill(COLORES.INMORTAL);
+        copia.desplazamiento = { dx, dy };
+        return copia;
+      });
+      objeto.once('destroy', () => this.quitarContorno(objeto));
+      this.seguirContorno(objeto);
+    } else if (!activo && objeto.contorno) {
+      this.quitarContorno(objeto);
     }
+  }
+
+  quitarContorno(objeto) {
+    if (!objeto.contorno) return;
+    objeto.contorno.forEach(copia => copia.destroy());
+    objeto.contorno = null;
+  }
+
+  // Cada cuadro, el contorno copia el cuadro, la orientación y el lugar (redondeado) del objeto
+  seguirContorno(objeto) {
+    const visible = objeto.active && objeto.visible && objeto.alpha > 0.05;
+    const alfa = (0.35 + 0.65 * (objeto.intensidadBrillo ?? 1)) * objeto.alpha;
+    objeto.contorno.forEach(copia => {
+      copia.setVisible(visible);
+      if (!visible) return;
+      if (copia.frame.name !== objeto.frame.name || copia.texture.key !== objeto.texture.key) copia.setTexture(objeto.texture.key, objeto.frame.name);
+      copia.setPosition(Math.round(objeto.x) + copia.desplazamiento.dx, Math.round(objeto.y) + copia.desplazamiento.dy)
+        .setOrigin(objeto.originX, objeto.originY).setFlip(objeto.flipX, objeto.flipY).setScale(objeto.scaleX, objeto.scaleY)
+        .setAngle(objeto.angle).setDepth(objeto.depth - 0.5).setAlpha(alfa);
+    });
+  }
+
+  actualizarContornos() {
+    [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => { if (objeto.contorno) this.seguirContorno(objeto); });
   }
 
   // El brillo se apaga de a poco a medida que se juntan los talismanes que hacen falta (3 de cada forma)
@@ -1418,7 +1459,6 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => {
       if (!objeto.conBrillo) return;
       objeto.intensidadBrillo = intensidad;
-      if (objeto.brillo) objeto.brillo.outerStrength = 2 * intensidad;
     });
   }
 

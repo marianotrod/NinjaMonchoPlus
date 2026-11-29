@@ -361,6 +361,7 @@ export function instalarPuertaPruebas(game) {
     monedas: () => juego().items.getChildren().filter(item => item.active && !item.esTalisman).length,
     combo: (n) => ({ ...juego().combos[n - 1] }),
     pausaDeFase: () => !!juego().pausaDeFase,
+    ambiente: () => { const a = juego().ambiente; return { actual: a.actual, capas: a.capas.length, alfa: Math.round(Math.max(0, ...a.capas.map(c => c.obj.alpha)) * 100) / 100 }; },
     fondo: () => { const f = juego().fondo; return { clave: f.actual, alfa: Math.round(f.imagen.alpha * 100) / 100, fundiendo: !!f.saliente, capa: f.imagen.depth }; },
     musica: () => Sonido.claveMusica(),
     enfurecerEnemigos() {

@@ -1,0 +1,47 @@
+{
+  "descripcion": "El brillo dorado (contorno) no hace temblar al enemigo: medido en pantalla cuadro por cuadro, el dibujo queda siempre en su píxel, como sin brillo",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {
+      "hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'",
+      "timeout": 8000,
+      "nombre": "arranca"
+    },
+    {
+      "eval": "(() => { window.S = window.game.scene.getScene('NinjaMonchoScene'); prueba.proteger(1); prueba.ponerJugador(1, 40, 240); window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_saltarin', 260, 200)]; const esRojo = (r, g, b) => r > 120 && g < 90 && b < 90; const cacheIzq = {}; const izqDelCuadro = () => { const e = window.e; const f = e.frame, clave = f.name + (e.flipX ? 'f' : ''); if (clave in cacheIzq) return cacheIzq[clave]; const c = document.createElement('canvas'); c.width = f.cutWidth; c.height = f.cutHeight; const g = c.getContext('2d'); g.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight); const d = g.getImageData(0, 0, c.width, c.height).data; let min = 999, max = -1; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (d[i + 3] > 200 && esRojo(d[i], d[i + 1], d[i + 2])) { min = Math.min(min, x); max = Math.max(max, x); } } return (cacheIzq[clave] = e.flipX ? c.width - 1 - max : min); }; window.medir = () => { window.difs = []; const gl = window.game.renderer.gl; const fn = () => { const e = window.e; if (!e.active || difs.length >= 120) return; const W = 64, H = 64, x0 = Math.round(e.x) - 32, y0 = Math.round(e.y) - 32; const buf = new Uint8Array(W * H * 4); gl.readPixels(x0, 288 - y0 - H, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf); let izq = 999; for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const i = (yy * W + xx) * 4; if (esRojo(buf[i], buf[i + 1], buf[i + 2]) && xx < izq) izq = xx; } if (izq < 999) difs.push(x0 + izq - (Math.round(e.x - e.displayOriginX) + izqDelCuadro())); }; window.game.events.on('postrender', fn); window.quitar = () => window.game.events.off('postrender', fn); }; return true; })()"
+    },
+    {
+      "eval": "(medir(), true)"
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "eval": "(quitar(), window.sin = [...difs], S.brillar(e, true), medir(), true)"
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "shot": "contorno"
+    },
+    {
+      "verificar": "sin brillo y con el contorno, el saltarín queda siempre en su píxel",
+      "eval": "(quitar(), { sin: [...new Set(sin)].join(','), con: [...new Set(difs)].join(','), cuadros: difs.length >= 60 })",
+      "espera": {
+        "sin": "0",
+        "con": "0",
+        "cuadros": true
+      }
+    },
+    {
+      "verificar": "el contorno son 4 copias doradas que siguen al enemigo, redondeadas al píxel",
+      "eval": "({ copias: e.contorno.length, enteras: e.contorno.every(c => Number.isInteger(c.x) && Number.isInteger(c.y)), cerca: e.contorno.every(c => Math.abs(c.x - Math.round(e.x)) + Math.abs(c.y - Math.round(e.y)) === 1) })",
+      "espera": {
+        "copias": 4,
+        "enteras": true,
+        "cerca": true
+      }
+    }
+  ]
+}
