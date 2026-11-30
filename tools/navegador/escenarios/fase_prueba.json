@@ -3,7 +3,7 @@
   "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=esqueleto:2&sinTiempo",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "arranca en la Cacería"},
-    {"verificar": "sin pasar por la Recolección: sin bono, con el fondo de la Cacería y las reglas de la Cacería", "eval": "({ puntos: prueba.estado().puntajes[0], fondo: prueba.fondo().clave, vulnerables: prueba.reglas().enemigosVulnerables })", "espera": {"puntos": 0, "fondo": "fondo-caceria", "vulnerables": true}},
+    {"verificar": "sin pasar por la Recolección: sin bono, con el ambiente de la Cacería y sus reglas", "eval": "({ puntos: prueba.estado().puntajes[0], fondo: prueba.ambiente().actual, vulnerables: prueba.reglas().enemigosVulnerables })", "espera": {"puntos": 0, "fondo": "caceria", "vulnerables": true}},
     {"eval": "(window.t0 = prueba.estado().tiempo, true)"},
     {"hasta": "prueba.enemigos().length === 2", "timeout": 3000, "nombre": "aparecen los enemigos elegidos"},
     {"wait": 2200},

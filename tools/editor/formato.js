@@ -2,7 +2,7 @@
 // Cómo se escribe un nivel en disco: legible y con una fila de la grilla por línea, para que git muestre diferencias claras.
 import { LOGICA, MUNDO } from '../../config.js';
 
-const CABECERA = ['id', 'nombre', 'tipo', 'tier', 'jefe', 'musica', 'fondoImagen', 'tiempo', 'tileset', 'wrap'];
+const CABECERA = ['id', 'nombre', 'tipo', 'tier', 'jefe', 'musica', 'fondoImagen', 'tiempo', 'tileset', 'wrap', 'ambientes'];
 
 const grillaVacia = (valor) => Array.from({ length: MUNDO.filas }, () => Array(MUNDO.columnas).fill(valor));
 const escribirFilas = (grilla) => grilla.map(fila => `      [${fila.join(',')}]`).join(',\n');

@@ -100,7 +100,7 @@ const RIPEADOS = ['01_lanzar_arma', '02_beep_agudo_golpe', '03_conteo_bonus_de_t
 const SONIDOS = {};  // id → { etiqueta, url }
 Object.entries(JUEGO).forEach(([k, f]) => SONIDOS['juego:' + f] = { etiqueta: 'Juego: ' + f, url: `../../public/assets/sonidos/${f.includes('.') ? f : f + '.mp3'}`, clave: k });
 // Lee la carpeta SonidosRipeados (Live Server y python -m http.server muestran la lista de archivos).
-// De los pcm_ se usa la versión a 44100 Hz, no la original.
+// Los pcm_ están a 44100 Hz, sin las rampas de la consola, centrados y con fundidos de 5 ms (sin el golpecito del final).
 async function leerRipeados() {
   let nombres = RIPEADOS.map(f => f + '.wav');
   try {

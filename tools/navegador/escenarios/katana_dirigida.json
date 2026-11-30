@@ -1,0 +1,22 @@
+{
+  "descripcion": "Katana dirigida (FISICA.katanaDirigida): con el stick el tajo sale en diagonal y alcanza lo que pasa por arriba adelante",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), S.enemigosCongelados = true, prueba.proteger(1), prueba.ponerJugador(1, 120, 240), prueba.mirar(1, 1), true)"},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "Moncho en el piso"},
+    {"wait": 300},
+    {"eval": "(window.tajo = (arriba, apunte) => { prueba.atacar(1, arriba, apunte); const j = S.jugador; const z = j.katana.getBounds(); const r = { angulo: j.katanaAngulo, arriba: j.katanaArriba, x0: Math.round(z.left - j.x), x1: Math.round(z.right - j.x), y0: Math.round(z.top - j.y), y1: Math.round(z.bottom - j.y) }; j.katana.destroy(); j.katana = null; return r; }, true)"},
+    {"verificar": "stick casi de costado: el golpe de siempre", "eval": "({ angulo: tajo(false, { x: 0.95, y: -0.2, analogico: true }).angulo })", "espera": {"angulo": 0}},
+    {"verificar": "stick en diagonal: el tajo sale a ese ángulo", "eval": "({ angulo: tajo(false, { x: 0.7, y: -0.7, analogico: true }).angulo })", "espera": {"angulo": 45}},
+    {"verificar": "stick a 30 grados", "eval": "({ angulo: tajo(false, { x: 0.866, y: -0.5, analogico: true }).angulo })", "espera": {"angulo": 30}},
+    {"verificar": "stick casi para arriba: el golpe de arriba", "eval": "(() => { const t = tajo(true, { x: 0.2, y: -0.95, analogico: true }); return { angulo: t.angulo, arriba: t.arriba }; })()", "espera": {"angulo": 90, "arriba": true}},
+    {"verificar": "teclado: arriba + costado es 45; arriba solo, el de arriba", "eval": "({ diagonal: tajo(true, { x: 1, y: -1, analogico: false }).angulo, solo: tajo(true, { x: 0, y: -1, analogico: false }).angulo })", "espera": {"diagonal": 45, "solo": 90}},
+    {"verificar": "el tajo en diagonal cubre adelante y arriba, donde los otros dos no llegan", "eval": "(() => { const lado = tajo(false, null), arr = tajo(true, null), diag = tajo(false, { x: 0.7, y: -0.7, analogico: true }); const p = { x: 20, y: -18 }; const dentro = (z) => p.x >= z.x0 && p.x <= z.x1 && p.y >= z.y0 && p.y <= z.y1; return { diag: dentro(diag), lado: dentro(lado), arriba: dentro(arr) }; })()", "espera": {"diag": true, "lado": false, "arriba": false}},
+    {"wait": 400},
+    {"eval": "(window.e1 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)], e1.body.moves = false, e1.body.reset(S.jugador.x + 20 + e1.getBounds().width / 2 - 4, S.jugador.y - 18 - e1.getBounds().height / 2 + 4), prueba.atacar(1, false, { x: 0.7, y: -0.7, analogico: true }), true)"},
+    {"wait": 200},
+    {"verificar": "un enemigo arriba adelante muere con el tajo en diagonal", "eval": "({ pego: !e1.active || e1.muerto })", "espera": {"pego": true}},
+    {"verificar": "con la katana dirigida apagada, el stick en diagonal da el golpe de siempre", "eval": "(async () => { const c = (await import('./config.js')).FISICA; c.katanaDirigida.activa = false; const a = tajo(false, { x: 0.7, y: -0.7, analogico: true }).angulo; c.katanaDirigida.activa = true; return { angulo: a }; })()", "espera": {"angulo": 0}}
+  ]
+}

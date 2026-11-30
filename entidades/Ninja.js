@@ -290,7 +290,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   actuar(input) {
     // Mirando la pared: atacar, disparar o el dash lo dan vuelta antes, así van hacia adelante
     if (input.recienAtaque || input.recienEspecial || input.recienDash) this.dejarDeMirarPared();
-    if (input.recienAtaque) this.atacar({ arriba: input.arriba });
+    if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
     if (input.recienEspecial) this.usarEspecial();
 
     const ahora = this.sceneRef.time.now;
@@ -792,9 +792,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  // --- KATANA: tajo corto delante del ninja, o arriba de la cabeza con arriba apretado.
-  // Lo que toca lo resuelve la escena en procesarKatana() ---
-  atacar({ forzar = false, duracion = FISICA.katanaDuracion, arriba = false } = {}) {
+  // --- KATANA: tajo corto delante del ninja, arriba de la cabeza con arriba apretado, o en diagonal con el stick
+  // (FISICA.katanaDirigida). Lo que toca lo resuelve la escena en procesarKatana() ---
+  atacar({ forzar = false, duracion = FISICA.katanaDuracion, arriba = false, apunte = null } = {}) {
     if (!forzar && arrojarLlave(this.sceneRef, this)) return;  // Rescate: con la llave en la mano, la arroja
     const ahora = this.sceneRef.time.now;
     if (!forzar && ahora < this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0)) return;
@@ -803,7 +803,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
     if (this.katana) this.katana.destroy();
     this.katanaGolpeados = new Set();
-    this.katanaArriba = arriba;
+    this.katanaAngulo = forzar ? 0 : this.anguloDeKatana(arriba, apunte);  // 0: adelante; 90: arriba
+    this.katanaArriba = this.katanaAngulo === 90;
+    arriba = this.katanaArriba;
     // Pergaminos: la katana llega un tile más adelante o un tile más arriba. La zona del golpe es el dibujo estirado.
     const { katanaExtra } = FISICA;
     this.katana = this.sceneRef.add.image(this.x, this.y, 'katana-corte').setDepth(15);
@@ -833,18 +835,28 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  // Ángulo del tajo (grados, 0 adelante, 90 arriba). Con el stick, el que apunta; con teclado o cruz, arriba + costado es 45.
+  anguloDeKatana(arriba, apunte) {
+    const { activa, minimo, maximo, teclado } = FISICA.katanaDirigida;
+    if (!activa || !apunte || apunte.y >= 0) return arriba ? 90 : 0;
+    if (!apunte.analogico) return apunte.x !== 0 && teclado ? 45 : (arriba ? 90 : 0);
+    const angulo = Phaser.Math.RadToDeg(Math.atan2(-apunte.y, Math.abs(apunte.x)));
+    if (angulo < minimo) return 0;
+    if (angulo > maximo) return 90;
+    return Math.round(angulo);
+  }
+
   // La katana sigue al ninja: delante, y más arriba si es más alta (crece hacia arriba desde la altura del ninja).
-  // Hacia arriba es el mismo tajo girado: el largo va para arriba y el alto, hacia adelante.
+  // Hacia arriba o en diagonal es el mismo tajo girado: el largo va en la dirección del golpe y el alto, de costado.
   posicionarKatana() {
     const direccion = this.flipX ? -1 : 1;
     const { katanaExtra } = FISICA;
     const adelante = 12 + (this.mods.katanaLarga ? katanaExtra / 2 : 0);
     const arriba = this.mods.katanaAlta ? katanaExtra / 2 : 0;
-    if (this.katanaArriba) {
-      this.katana.setAngle(-90 * direccion).setFlipX(direccion < 0).setPosition(this.x + direccion * arriba, this.y - adelante);
-      return;
-    }
-    this.katana.setPosition(this.x + direccion * adelante, this.y - arriba).setFlipX(direccion < 0);
+    const angulo = Phaser.Math.DegToRad(this.katanaAngulo || 0);
+    const cos = Math.cos(angulo), sen = Math.sin(angulo);
+    this.katana.setAngle(-(this.katanaAngulo || 0) * direccion).setFlipX(direccion < 0)
+      .setPosition(this.x + direccion * (adelante * cos + arriba * sen), this.y - (adelante * sen + arriba * cos));
   }
 
   usarEspecial() {
@@ -960,8 +972,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // Atracción del golpe (FISICA.atraccionKatana): el demonio más cercano que esté adelante, a su altura, y apenas
   // fuera del alcance de la katana
   atraerHaciaObjetivo() {
-    const { activa, distancia, duracion } = FISICA.atraccionKatana;
+    const { activa, pergamino } = FISICA.atraccionKatana;
     if (!activa || !this.katana) return;
+    // Pergamino "katana que atrae": llega más lejos
+    const { distancia, duracion } = this.mods.katanaAtrae ? pergamino : FISICA.atraccionKatana;
     const escena = this.sceneRef;
     const zona = this.katana.getBounds();
     const direccion = this.flipX ? -1 : 1;

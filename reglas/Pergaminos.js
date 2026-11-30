@@ -9,7 +9,7 @@ export const MODS_JUGADOR_BASE = {
   rebotesExtra: 0,      // Rebotes de más para sus proyectiles
   escudos: 0,           // Veces que sobrevive a una muerte (no al fantasma)
   iman: false, municionGratis: false, trampaPiedra: false, bombaAlMorir: false,
-  saltoPisoton: false, parryRecarga: false, katanaLarga: false, katanaAlta: false, parry360: false, parryDevuelve: false,
+  saltoPisoton: false, parryRecarga: false, katanaLarga: false, katanaAlta: false, katanaAtrae: false, parry360: false, parryDevuelve: false,
   proyectilesBuscan: false,
   pisarEnfurece: false, fantasmaRapido: false
 };

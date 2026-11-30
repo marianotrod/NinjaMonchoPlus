@@ -35,7 +35,7 @@ export function instalarPuertaPruebas(game) {
     muerto: j.muerto, eliminado: j.eliminado,
     estado: j.estado, brillo: !!j.conBrillo, alfa: Math.round(j.alpha * 10) / 10, aturdido: j.aturdido, invulnerable: j.proteccion !== PROTECCION.NORMAL, apareciendo: j.apareciendo,
     arma: j.arma, municion: j.municion, intensidadBrillo: Math.round((j.intensidadBrillo ?? 0) * 100) / 100,
-    katanaArriba: !!j.katanaArriba, pared: j.estadoPared, miraPared: j.miraPared, caidaPeligrosa: !!j.caidaPeligrosa, flipX: j.flipX, cuadro: j.frame ? j.frame.name : null,
+    katanaArriba: !!j.katanaArriba, katanaAngulo: j.katanaAngulo || 0, pared: j.estadoPared, miraPared: j.miraPared, caidaPeligrosa: !!j.caidaPeligrosa, flipX: j.flipX, cuadro: j.frame ? j.frame.name : null,
     animacion: j.anims && j.anims.currentAnim ? j.anims.currentAnim.key.replace(`${j.texture.key}-`, '') : null,
     katana: j.katana ? { ancho: Math.round(j.katana.getBounds().width), alto: Math.round(j.katana.getBounds().height), top: Math.round(j.katana.getBounds().top) } : null
   } : null;
@@ -280,10 +280,11 @@ export function instalarPuertaPruebas(game) {
       resolverGolpe(juego(), j, crearGolpe('contacto', { bando: BANDO.DEMONIOS, fuenteX: j.x + desdeLado * 5 }));
       return true;
     },
-    atacar(n = 1, arriba = false) {
+    // apunte: { x, y, analogico } como lo da Control (el stick o el teclado), para la katana dirigida
+    atacar(n = 1, arriba = false, apunte = null) {
       const j = jugador(n);
       j.ultimoAtaque = -9999;
-      j.atacar({ arriba });
+      j.atacar({ arriba, apunte });
       return true;
     },
     equipar(n, arma) {

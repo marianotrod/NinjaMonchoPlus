@@ -70,6 +70,51 @@ El detalle fino de cada cambio está en `git log`.
   costado. Solo afecta el fondo (cielo y capa Fondo), no plataformas ni personajes. El jefe y la sala siguen con su PNG.
   Un mapa puede cambiarlos o apagarlos con "ambientes" en su JSON. En el gimnasio, botones para probarlos.
   `public/assets/fondos/caceria.png` y `fantasma.png` ya no se usan (Mariano decide si borrarlos).
+- Ambientes por mapa: en las propiedades del nivel del editor, "Ambiente en la Cacería" (por defecto, suave, fuerte,
+  violeta, apagado) y "Ambiente con el fantasma" (por defecto, sin niebla, niebla densa, apagado). Las variantes están en
+  `CONFIG.AMBIENTES.variantes`. El mapa guarda `"ambientes"` solo si algo no está por defecto. Escenario `ambientes`.
+- Opinión de Mariano al probarlos: con el fantasma el fondo se aclara y la niebla no le gusta; tampoco el rojo de la
+  Cacería en los costados. Quedan como están por ahora: Mariano va a animar algo propio para las dos fases y ahí se
+  reemplazan (las variantes y "apagado" del editor sirven mientras tanto).
+- Batería completa: 553 de 558. Arreglados: `editor_bordes` (suponía `inicio` sin bordes, y Mariano ya pintó),
+  `fase_prueba` (esperaba el PNG de la Cacería) y `trepar_y_fuego` (la prueba seguía "apretando saltar" arriba de la
+  columna). `moncho_paredes` falló una vez y pasó al repetirlo: intermitente.
+- Pruebas intermitentes, diagnosticadas (se arreglan mañana, solo los escenarios): `parry_fuego_amigo`: el katanazo llega
+  tarde y el shuriken de J2 ya tocó a J1 (la vida se descuenta después, por eso falla la verificación del bumerán);
+  `moncho_paredes`: con la máquina lenta Moncho ya tocó el piso al recuperar el control; `items_lanzados`: a veces el
+  nivel tarda más de 8 s en arrancar.
+- Idea de Mariano (pendiente): un arma nueva que genera bolas de fuego que giran alrededor de Moncho. Depende de un
+  pergamino, y quizás de alguna condición especial del nivel.
+- PCM ripeados sin el golpecito del final: los originales tenían una rampa de la consola al principio y al final (de su
+  reposo en 0, que en un WAV de 8 bits es casi el mínimo) y la onda corrida del centro. Quedaron rehechos desde los
+  originales: sin rampas, centrados, a 44100 Hz y con fundidos de 5 ms; mismos nombres (`pcm_XX_44100hz.wav`), así las
+  elecciones del laboratorio siguen andando. Los `_original_16300hz` se borraron (quedan en git). `aterrizaje_bien.wav`
+  del juego es el pcm_01 nuevo.
+- Qué dicen los PCM (Mariano los escuchó; Claude sugiere el japonés): pcm_01 y pcm_05 "pa" (golpe seco; el 01 en el
+  aterrizaje bueno), pcm_02 y pcm_08 "a-bi-on" (¿"biyoon", boing de rebote? ¿"abayo", chau?), pcm_03 "gyega" ("gyaa",
+  grito de dolor: morir o golpe fuerte), pcm_04 "a-tah" ("ataa!", kiai de ataque, o "atta!", lo encontré), pcm_06 "ei!"
+  (kiai clásico: Mariano lo quiere para cuando haya combo de golpes), pcm_07 "uh!" (quejido corto: recibir un golpe,
+  caer mal, aturdido). La lista queda en `SonidosRipeados/LEEME.txt`.
+- Idea de Mariano (pendiente): combo de golpes. No contra un mismo enemigo (mueren de un golpe) sino encadenando
+  enemigos distintos, o una mezcla de golpes y parries. Cuadros 41 a 47 de la hoja de Moncho (ataca 3 veces); voces
+  pcm_06 "ei!" y pcm_04 "ataa!" para el último.
+- Atracción del golpe más fuerte, para encadenar: `FISICA.atraccionKatana` de 8 px en 60 ms a 20 px en 90 ms (Mariano
+  la prueba en el gimnasio). Escenario `katana_atraccion` con 16 px (llega) y 30 px (no).
+- Idea de Mariano (segunda opción, si no alcanza la atracción): que la katana se dibuje y pegue según la dirección
+  analógica del stick, para alcanzar a un enemigo que pasa por arriba en diagonal.
+  Hecha (`FISICA.katanaDirigida`): con el stick el tajo sale al ángulo que apunta, entre adelante y arriba (menos de 20°
+  es el de costado, con atracción; más de 70°, el de arriba). Con teclado o cruz, arriba + costado da 45° (`teclado`).
+  Lo que toca sale empujado en esa dirección. Escenario `katana_dirigida`; pasan `katana_arriba`, `katana_atraccion`,
+  `golpes` y `katana_fallo`.
+- Idea de Mariano (después): algún enemigo que aguante más de un golpe, para que el combo tenga sentido.
+- Pergamino positivo "katana que atrae" (`katanaAtrae`): la atracción del golpe llega a 36 px en 120 ms en vez de 20
+  en 90 (`FISICA.atraccionKatana.pergamino`). Ícono provisorio: copia del de katana larga (falta dibujar el suyo en
+  `public/assets/pergaminos/cartas/` y `grabados/`). Pasan `katana_atraccion` (7/7), `pergaminos` y `gimnasio`.
+- Arreglado: un esqueleto (o un samurái) pegado a una pared, mirando hacia ella porque Moncho está del otro lado, tiraba
+  la cuchilla (16x16) ya metida unos px en la roca, y la física no frena lo que arranca adentro: salía del otro lado.
+  Ahora un tiro enemigo que nace dentro de un bloque se rompe ahí (`romperSiNaceEnPared`). Escenario `proyectil_pared`
+  (4/4); pasan `esqueleto`, `samurai`, `enemigos` y `armas`. `enemigos_nuevos` falló una vez por la altura de un salto
+  al azar (56 px, tope 48) y pasó las 3 siguientes: otra intermitente para la lista.
 
 ## 2026-11-19 - Claude: copiar bloques de la hoja en el editor
 

@@ -83,6 +83,7 @@ export const EFECTOS = [
   marca('parryRecarga', POSITIVO, 'jugador', 'ambos'),
   marca('katanaLarga', POSITIVO, 'jugador', 'ambos'),
   marca('katanaAlta', POSITIVO, 'jugador', 'ambos'),
+  marca('katanaAtrae', POSITIVO, 'jugador', 'ambos'),
   marca('parry360', POSITIVO, 'jugador', 'ambos'),
   marca('parryDevuelve', POSITIVO, 'jugador', 'ambos'),
   marca('proyectilesBuscan', POSITIVO, 'jugador', 'ambos'),

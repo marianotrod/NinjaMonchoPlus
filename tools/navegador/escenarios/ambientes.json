@@ -1,0 +1,16 @@
+{
+  "descripcion": "Ambientes por fase (mundo/Ambiente.js): el de siempre, las variantes que elige un mapa, apagado; y cómo los escribe el editor",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), window.tinte = () => { const c = S.ambiente.capas.find(x => x.obj.blendMode === Phaser.BlendModes.MULTIPLY && x.meta > 0); return c ? c.obj.fillColor : null; }, window.poner = (ambientes, fase) => { prueba.gimnasio.ambiente(null); S.partida.datosNivel.ambientes = ambientes; prueba.gimnasio.ambiente(fase); return { capas: S.ambiente.capas.filter(c => c.meta > 0).length, tinte: tinte(), niebla: S.ambiente.capas.filter(c => c.niebla && c.meta > 0).length }; }, true)"},
+    {"verificar": "Cacería por defecto: tinte rojo y empuje de rojo", "eval": "poner(undefined, 'caceria')", "espera": {"capas": 2, "tinte": 16726570}},
+    {"verificar": "un mapa con la variante violeta", "eval": "poner({ caceria: 'violeta' }, 'caceria')", "espera": {"capas": 2, "tinte": 11553488}},
+    {"verificar": "un mapa con la Cacería apagada: sin ambiente", "eval": "poner({ caceria: null }, 'caceria')", "espera": {"capas": 0}},
+    {"verificar": "fantasma por defecto: tinte frío y 3 capas de niebla", "eval": "poner(undefined, 'fantasma')", "espera": {"capas": 4, "niebla": 3}},
+    {"verificar": "fantasma sin niebla: solo el tinte", "eval": "poner({ fantasma: 'sin niebla' }, 'fantasma')", "espera": {"capas": 1, "niebla": 0}},
+    {"verificar": "una variante que no existe deja el ambiente de siempre", "eval": "poner({ caceria: 'no-existe' }, 'caceria')", "espera": {"capas": 2, "tinte": 16726570}},
+    {"eval": "(poner(undefined, null), true)"},
+    {"verificar": "el editor escribe los ambientes elegidos (y nada si están por defecto)", "eval": "(async () => { const { serializarNivel } = await import('./tools/editor/formato.js'); const base = JSON.parse(JSON.stringify(S.partida.datosNivel)); delete base.ambientes; const sin = serializarNivel(base); const con = serializarNivel({ ...base, ambientes: { caceria: 'suave', fantasma: null } }); return { sin: !sin.includes('ambientes'), con: con.includes('\"ambientes\": {\"caceria\":\"suave\",\"fantasma\":null}'), vuelve: JSON.parse(con).ambientes.fantasma === null }; })()", "espera": {"sin": true, "con": true, "vuelve": true}}
+  ]
+}

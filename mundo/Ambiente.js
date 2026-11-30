@@ -5,7 +5,8 @@
 //   tinte:  un color en modo MULTIPLY: oscurece y tiñe (la Cacería, rojiza; el fantasma, fría)
 //   brillo: un color en modo ADD, suave: empuja el color (la Cacería, más roja y saturada aunque el fondo ya sea oscuro)
 //   niebla: capas de niebla que bajan al entrar y se mueven despacio de costado (el fantasma)
-// Un mapa puede cambiar o apagar un ambiente con "ambientes": { "caceria": {...} o null } en su JSON.
+// Un mapa elige una variante (CONFIG.AMBIENTES.variantes) o lo apaga con "ambientes": { "caceria": "suave" o null } en su
+// JSON (desde el editor, en las propiedades del nivel). También acepta un objeto con lo que cambia.
 // Entra y sale con un fundido en tiempo real (sigue durante la pausa de fase), como el fondo.
 import { CONFIG } from '../config.js';
 
@@ -52,9 +53,13 @@ export function actualizarAmbiente(escena, delta) {
 
 function datosDe(escena, nombre) {
   if (!nombre || !CONFIG.AMBIENTES.activa) return null;
+  const base = CONFIG.AMBIENTES[nombre] || null;
   const delMapa = escena.partida && escena.partida.datosNivel && escena.partida.datosNivel.ambientes;
-  if (delMapa && nombre in delMapa) return delMapa[nombre] && { ...CONFIG.AMBIENTES[nombre], ...delMapa[nombre] };
-  return CONFIG.AMBIENTES[nombre] || null;
+  if (!delMapa || !(nombre in delMapa)) return base;
+  const eleccion = delMapa[nombre];
+  if (eleccion === null) return null;  // Apagado en este mapa
+  const cambios = typeof eleccion === 'string' ? (CONFIG.AMBIENTES.variantes[nombre] || {})[eleccion] : eleccion;
+  return cambios ? { ...base, ...cambios } : base;
 }
 
 function rectangulo(escena, { color, alfa }, capa, modo) {

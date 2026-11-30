@@ -1,0 +1,14 @@
+{
+  "descripcion": "Un tiro enemigo no atraviesa una pared: tampoco si el que tira está pegado a ella (nace adentro y se rompe)",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); const { pintarCelda } = await import('./mundo/CargadorNivel.js'); const { LOGICA } = await import('./config.js'); prueba.sinEnemigos(); prueba.proteger(1); S.enemigosCongelados = true; for (let f = 2; f < S.logica.length - 1; f++) pintarCelda(S, 16, f, LOGICA.SOLIDO); window.muro = S.bloquesPorCelda.get('16,12').body.left; prueba.ponerJugador(1, muro + 76, 240); return muro; })()"},
+    {"wait": 800},
+    {"eval": "(window.tirar = (separacion, tipo) => { prueba.sinEnemigos(); const e = S.enemigos.getChildren()[prueba.crearEnemigo(tipo, 0, 0)]; e.body.reset(muro - e.body.width / 2 - separacion, 200); return new Promise(ok => setTimeout(() => { e.body.moves = false; e.setFlipX(false); const antes = new Set(S.proyectiles.getChildren()); if (tipo === 'esqueleto') e.lanzarCuchilla(e.rasgos.caminante.lanza); else e.lanzarFlecha({ ...e.rasgos.caminante.arco, vy: -60 }); const nuevo = S.proyectiles.getChildren().find(p => !antes.has(p)); let paso = false; const t = setInterval(() => { if (nuevo && nuevo.active && nuevo.x > muro + 16) paso = true; }, 30); setTimeout(() => { clearInterval(t); ok({ paso, sigue: !!(nuevo && nuevo.active) }); }, 900); }, 400)); }, true)"},
+    {"verificar": "cuchilla tirada desde lejos: choca con la pared", "eval": "tirar(30, 'esqueleto')", "espera": {"paso": false, "sigue": false}},
+    {"verificar": "cuchilla con el esqueleto pegado a la pared: no la atraviesa", "eval": "tirar(0, 'esqueleto')", "espera": {"paso": false, "sigue": false}},
+    {"verificar": "cuchilla a 2 px de la pared: no la atraviesa", "eval": "tirar(2, 'esqueleto')", "espera": {"paso": false, "sigue": false}},
+    {"verificar": "flecha con el samurái pegado a la pared: no la atraviesa", "eval": "tirar(0, 'samurai')", "espera": {"paso": false}}
+  ]
+}

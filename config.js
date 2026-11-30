@@ -155,7 +155,20 @@ export const CONFIG = {
     activa: true,
     transicion: 900,
     caceria: { tinte: { color: 0xff3a2a, alfa: 0.8 }, brillo: { color: 0xa01800, alfa: 0.4 } },
-    fantasma: { tinte: { color: 0x8a96b8, alfa: 0.45 }, niebla: { alfa: 0.6, capas: 3, velocidad: 10, altura: 0.6 } }
+    fantasma: { tinte: { color: 0x8a96b8, alfa: 0.45 }, niebla: { alfa: 0.6, capas: 3, velocidad: 10, altura: 0.6 } },
+    // Variantes que un mapa puede elegir en el editor ("ambientes" en su JSON: el nombre de una variante, o null para apagarlo).
+    // Cada una cambia solo lo que dice; el resto queda como el ambiente de arriba.
+    variantes: {
+      caceria: {
+        suave: { tinte: { color: 0xff6a5a, alfa: 0.45 }, brillo: { color: 0x801000, alfa: 0.2 } },
+        fuerte: { tinte: { color: 0xff2a1a, alfa: 0.9 }, brillo: { color: 0xb01800, alfa: 0.5 } },
+        violeta: { tinte: { color: 0xb04ad0, alfa: 0.75 }, brillo: { color: 0x500a70, alfa: 0.35 } }
+      },
+      fantasma: {
+        'sin niebla': { niebla: null },
+        'niebla densa': { niebla: { alfa: 0.85, capas: 4, velocidad: 8, altura: 0.75 } }
+      }
+    }
   },
   // Golpe final: al completar el nivel la cámara se acerca a la última baja con un destello y el panel sale un momento
   // después. zoom: 1 lo apaga (el panel igual espera esperaPanel ms).
@@ -292,14 +305,21 @@ export const FISICA = {
   katanaFallo: { activa: true, pausa: 250, sonido: true },
   katanaExtra: 16,              // Pergaminos: lo que suma la katana hacia adelante o hacia arriba (px)
   // Atracción del golpe: al atacar de costado, si un enemigo o jefe queda adelante a no más de 'distancia' px del alcance
-  // de la katana, Moncho se acerca solo en 'duracion' ms (en el piso y en el aire), para no fallar por poco
-  atraccionKatana: { activa: true, distancia: 8, duracion: 60 },
+  // de la katana, Moncho se acerca solo en 'duracion' ms (en el piso y en el aire), para no fallar por poco.
+  // Antes 8 px en 60 ms; más fuerte para encadenar golpes a enemigos distintos (calibrar en el gimnasio).
+  // pergamino: con "katana que atrae" (katanaAtrae), la distancia y la duración pasan a ser estas
+  atraccionKatana: { activa: true, distancia: 20, duracion: 90, pergamino: { distancia: 36, duracion: 120 } },
   // Retroceso al pegarle a algo que aguanta el golpe (jefe, escudo, samurái sin aturdir, inmune al aturdimiento):
   // Moncho sale hacia atrás a 'velocidad' px/s durante 'duracion' ms. inmunidadContacto: además, durante 'msInmunidad'
   // ms ese objetivo no lo daña al tocarlo (false para probar solo con el retroceso)
   retrocesoGolpe: { activo: true, velocidad: 120, duracion: 100, inmunidadContacto: true, msInmunidad: 150 },
   // Katana hacia arriba (arriba + katana): lo que toca sale para arriba. lado: fracción del empuje de costado que conserva
   katanaArriba: { subida: 260, lado: 0.25 },
+  // Katana dirigida: con el stick, el tajo sale en el ángulo al que apunta, entre adelante y arriba, para alcanzar lo que
+  // pasa en diagonal. Menos de 'minimo' grados es el golpe de costado (con la atracción); más de 'maximo', el de arriba.
+  // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).
+  // Lo que toca sale empujado en esa dirección (mezcla del empuje de costado y el de arriba)
+  katanaDirigida: { activa: true, minimo: 20, maximo: 70, teclado: true },
   radioParry360: 22             // Pergamino: el parry alcanza esto alrededor del centro del ninja (px)
 };
 

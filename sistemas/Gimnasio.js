@@ -664,6 +664,7 @@ const AYUDA_MODS = {
   parryRecarga: 'Romper un tiro con la katana a veces le devuelve munición (CONFIG.PROB_PARRY_RECARGA).',
   katanaLarga: 'La katana llega más lejos hacia adelante (FISICA.katanaExtra).',
   katanaAlta: 'La katana es más alta (FISICA.katanaExtra).',
+  katanaAtrae: 'Al golpear, se acerca solo a un enemigo desde más lejos (FISICA.atraccionKatana.pergamino).',
   parry360: 'La katana rompe tiros alrededor de todo el ninja, no solo adelante (FISICA.radioParry360).',
   parryDevuelve: 'La katana no rompe los tiros enemigos: los devuelve desviados y más rápidos, y pasan a ser suyos (CONFIG.PARRY_DEVUELVE).',
   proyectilesBuscan: 'Todo lo suyo que vuela se tuerce de a poco hacia el demonio más cercano que tenga adelante (CONFIG.PROYECTILES_BUSCAN).',

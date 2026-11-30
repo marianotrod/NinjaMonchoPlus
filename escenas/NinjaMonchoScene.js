@@ -1547,7 +1547,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     const zona = katana.getBounds();
     const direccion = ninja.flipX ? -1 : 1;
 
-    const golpe = crearGolpe('katana', { duenio: ninja, direccion, origen: ninja, arriba: !!ninja.katanaArriba });
+    const golpe = crearGolpe('katana', { duenio: ninja, direccion, origen: ninja, arriba: !!ninja.katanaArriba, angulo: ninja.katanaAngulo || 0 });
     const alcanzar = (objeto, accion = () => resolverGolpe(this, objeto, golpe)) => {
       if (!objeto || !objeto.active || ninja.katanaGolpeados.has(objeto)) return;
       if (!Phaser.Geom.Intersects.RectangleToRectangle(zona, objeto.getBounds())) return;
@@ -1692,6 +1692,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     proyectil.nacimiento = this.time.now;
     proyectil.rebotesRestantes = this.modsGlobal.rebotesEnemigos;
     proyectil.setBounce(1);
+    if (this.romperSiNaceEnPared(proyectil)) return null;
     return proyectil;
   }
 
@@ -1718,6 +1719,17 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   }
 
   // Pergaminos: los proyectiles enemigos pueden rebotar, y al romperse dejar una bola de fuego
+  // Un tiro enemigo que nace metido en un bloque (el que tira está pegado a la pared, mirando hacia ella) se rompe ahí:
+  // la física no frena algo que ya arranca adentro, y saldría del otro lado. Se llama después de darle su tamaño.
+  romperSiNaceEnPared(proyectil) {
+    if (!proyectil || !proyectil.active || proyectil.atraviesaBloques) return false;
+    const b = proyectil.body;
+    const adentro = this.bloquesFisicos.getChildren().some(({ body, esOneWay }) => !esOneWay
+      && b.x + 1 < body.right && b.right - 1 > body.x && b.y + 1 < body.bottom && b.bottom - 1 > body.y);
+    if (adentro) romperProyectil(this, proyectil);
+    return adentro;
+  }
+
   chocarProyectilEnemigo(proyectil) {
     const { x, y } = proyectil;
     chocarProyectil(this, proyectil);

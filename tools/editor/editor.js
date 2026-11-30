@@ -53,7 +53,12 @@ const CAMPOS = [
   { clave: 'jefe', etiqueta: 'Jefe', opciones: [null, 'ogro', 'oni', 'espectro', 'rey'] },
   { clave: 'musica', etiqueta: 'Música', opciones: [null, 'musica-fondo', 'musica-cueva', 'musica-agua', 'musica-jefe'] },
   { clave: 'tiempo', etiqueta: 'Tiempo (s)', numero: true },
-  { clave: 'wrap', etiqueta: 'Wrap', opciones: [null, true] }
+  { clave: 'wrap', etiqueta: 'Wrap', opciones: [null, true] },
+  // Ambiente de cada fase sobre el fondo del mapa (CONFIG.AMBIENTES): por defecto, una variante o apagado
+  ...['caceria', 'fantasma'].map(fase => ({
+    clave: `ambientes.${fase}`, etiqueta: fase === 'caceria' ? 'Ambiente en la Cacería' : 'Ambiente con el fantasma',
+    opciones: [undefined, ...Object.keys(CONFIG.AMBIENTES.variantes[fase]), null]
+  }))
 ];
 
 const estado = {
@@ -758,7 +763,21 @@ function campoDePropiedad({ clave, etiqueta, opciones, numero }) {
   rotulo.textContent = etiqueta;
   const { nivel } = estado;
   let control;
-  if (opciones) {
+  if (clave.includes('.')) {
+    // Dentro de un objeto del nivel (los ambientes): undefined es "por defecto" y no se escribe; null es "apagado"
+    const [grupo, sub] = clave.split('.');
+    control = document.createElement('select');
+    opciones.forEach((valor, i) => control.add(new Option(valor === undefined ? '(por defecto)' : valor === null ? 'apagado' : valor, String(i))));
+    const actual = nivel[grupo] ? nivel[grupo][sub] : undefined;
+    control.value = String(Math.max(0, opciones.indexOf(actual)));
+    control.addEventListener('change', () => {
+      const valor = opciones[Number(control.value)];
+      const objeto = { ...(nivel[grupo] || {}) };
+      if (valor === undefined) delete objeto[sub]; else objeto[sub] = valor;
+      if (Object.keys(objeto).length) nivel[grupo] = objeto; else delete nivel[grupo];
+      marcarSucio();
+    });
+  } else if (opciones) {
     control = document.createElement('select');
     opciones.forEach(valor => control.add(new Option(valor === null ? '(por defecto)' : valor === true ? 'sí' : valor, JSON.stringify(valor))));
     control.value = JSON.stringify(nivel[clave] ?? null);

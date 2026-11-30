@@ -17,3 +17,14 @@ Identificados comparando con el video (primeros 10 minutos):
     32_caida_por_un_borde      Moncho se deja caer de una plataforma
 
 El resto tiene nombres por cómo suena (no se pudo saber para qué es).
+
+Voces PCM (pcm_XX_44100hz.wav): cómo suenan y qué pueden ser en japonés
+  pcm_01  "pa"        golpe seco (パッ). En el juego: aterrizaje bueno (aterrizaje_bien.wav)
+  pcm_02  "a-bi-on"   ¿"biyoon" (boing, rebote)? ¿"abayo" (chau)?
+  pcm_03  "gyega"     "gyaa", grito de dolor: morir o golpe fuerte
+  pcm_04  "a-tah"     "ataa!", kiai de ataque (o "atta!", lo encontré). Golpe final de un combo
+  pcm_05  "pa"        otro golpe seco, más suelto que el 01
+  pcm_06  "ei!"       kiai clásico. Para el combo de golpes
+  pcm_07  "uh!"       quejido corto: recibir un golpe, caer mal, aturdido
+  pcm_08  "a-bi-on"   igual que el 02 (otra toma)
+Están rehechos sin el golpecito del final: sin las rampas de la consola, centrados y con fundidos (el 01, 30 ms de salida).

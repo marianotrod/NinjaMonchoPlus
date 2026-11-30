@@ -5,6 +5,7 @@
 //   lanza:     boulder nivel 2: el enemigo sale disparado como proyectil en vez de recibir el golpe
 //   direccion: -1 o 1, para empujar con la fuerza propia de cada objetivo
 //   arriba:    katana hacia arriba: empuja para arriba (FISICA.katanaArriba)
+//   angulo:    katana en diagonal (FISICA.katanaDirigida): empuja en esa dirección
 //   origen:    desde dónde empuja: los ítems se alejan de ese punto
 //   empuje:    { vx, vy }, para los golpes que empujan distinto a cada objetivo (explosiones)
 //   autor:     el enemigo que pegó (por contacto o con su proyectil): si mata, festeja
@@ -26,6 +27,12 @@ function empujeDe(golpe, fuerza) {
   if (golpe.arriba) {
     const { subida, lado } = FISICA.katanaArriba;
     return { vx: (golpe.direccion ?? 1) * fuerza.x * lado, vy: -subida };
+  }
+  if (golpe.angulo) {
+    // En diagonal: entre el empuje de costado y el de arriba, según el ángulo
+    const { subida, lado } = FISICA.katanaArriba;
+    const t = golpe.angulo / 90;
+    return { vx: (golpe.direccion ?? 1) * fuerza.x * (1 - t * (1 - lado)), vy: fuerza.y + (-subida - fuerza.y) * t };
   }
   return { vx: (golpe.direccion ?? 1) * fuerza.x, vy: fuerza.y };
 }

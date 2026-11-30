@@ -358,6 +358,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         flecha.orientar = true;   // Apunta hacia donde va (Armas.actualizarProyectiles)
         flecha.setRotation(Math.atan2(arco.vy, direccion * arco.vx));
         flecha.autor = this;
+        this.scene.romperSiNaceEnPared(flecha);  // Con su tamaño de 16x16
     }
 
     // Devuelve true mientras la acción sigue y manda sobre el caminar
@@ -417,6 +418,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         cuchilla.mira = 'izquierda';    // Va derecha, sin girar: el dibujo mira a la izquierda y se da vuelta
         cuchilla.setFlipX(direccion > 0);
         cuchilla.autor = this;  // Si mata a un ninja, el esqueleto se ríe
+        this.scene.romperSiNaceEnPared(cuchilla);  // Con su tamaño de 16x16
     }
 
     // Mató a un ninja: si está en el piso y tiene con qué, se ríe un rato

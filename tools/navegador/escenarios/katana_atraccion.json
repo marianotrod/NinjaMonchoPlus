@@ -15,6 +15,23 @@
     {"verificar": "a 6 px fuera de alcance, la atracción lo acerca y el golpe pega", "eval": "({ pego: !e1.active || e1.muerto, seAcerco: S.jugador.x > x0 + 3 })", "espera": {"pego": true, "seAcerco": true}},
     {"wait": 400},
 
+    {"eval": "(window.e3 = poner('esqueleto', 16), window.x0 = S.jugador.x, prueba.atacar(1), true)"},
+    {"wait": 200},
+    {"verificar": "a 16 px también llega (la atracción más fuerte)", "eval": "({ pego: !e3.active || e3.muerto, seAcerco: S.jugador.x > x0 + 10 })", "espera": {"pego": true, "seAcerco": true}},
+    {"wait": 400},
+
+    {"eval": "(window.e4 = poner('esqueleto', 30), prueba.atacar(1), true)"},
+    {"wait": 200},
+    {"verificar": "a 30 px no lo atrae: sale al aire", "eval": "({ vivo: e4.active && !e4.muerto })", "espera": {"vivo": true}},
+    {"eval": "(e4.destroy(), true)"},
+    {"wait": 400},
+
+    {"eval": "(S.jugador.mods.katanaAtrae = true, window.e5 = poner('esqueleto', 30), window.x0 = S.jugador.x, prueba.atacar(1), true)"},
+    {"wait": 250},
+    {"verificar": "con el pergamino katana que atrae, a 30 px sí llega", "eval": "({ pego: !e5.active || e5.muerto, seAcerco: S.jugador.x > x0 + 20 })", "espera": {"pego": true, "seAcerco": true}},
+    {"eval": "(S.jugador.mods.katanaAtrae = false, true)"},
+    {"wait": 400},
+
     {"eval": "(async () => { (await import('./config.js')).FISICA.atraccionKatana.activa = false; window.e2 = poner('esqueleto', 6); prueba.atacar(1); return true; })()"},
     {"wait": 200},
     {"verificar": "sin la atracción, el mismo golpe sale al aire", "eval": "({ vivo: e2.active && !e2.muerto })", "espera": {"vivo": true}},
