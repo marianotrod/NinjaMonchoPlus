@@ -2,6 +2,7 @@ import { i18n } from '../i18n.js';
 import MenuInputManager, { barraVolumen } from '../entrada/MenuInputManager.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { estilo } from '../sistemas/Estilo.js';
+import { descargarRegistro } from '../sistemas/Registro.js';
 
 // Menú de pausa encima del juego (ESC / START): continuar, volúmenes y salir al título.
 export default class PauseScene extends Phaser.Scene {
@@ -17,6 +18,8 @@ export default class PauseScene extends Phaser.Scene {
       { getTexto: () => i18n.t('continuar_juego'), accion: () => this.continuar(), modificar: () => {} },
       { getTexto: () => barraVolumen(i18n.t('opcion_musica'), this.registry.get('volMusica')), accion: () => {}, modificar: (dir) => Sonido.cambiarVolumen(this, 'volMusica', dir) },
       { getTexto: () => barraVolumen(i18n.t('opcion_sonido'), this.registry.get('volSonido')), accion: () => {}, modificar: (dir) => Sonido.cambiarVolumen(this, 'volSonido', dir) },
+      // Registro de la partida: descarga los últimos segundos para revisar algo raro (sistemas/Registro.js)
+      { getTexto: () => i18n.t('guardar_registro'), accion: () => this.guardarRegistro(), modificar: () => {} },
       { getTexto: () => i18n.t('salir_menu'), accion: () => this.salir(), modificar: () => {} }
     ];
 
@@ -45,6 +48,12 @@ export default class PauseScene extends Phaser.Scene {
     this.scene.stop();
     this.scene.resume('UIScene');
     this.scene.resume('NinjaMonchoScene');
+  }
+
+  // Descarga el registro de la partida (lo que pasó en los últimos segundos) y avisa en el menú
+  guardarRegistro() {
+    descargarRegistro(this.scene.get('NinjaMonchoScene'));
+    Sonido.beep(this, 880, 0.06, 0.08);
   }
 
   salir() {

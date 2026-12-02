@@ -20,6 +20,8 @@ import { actualizarPausaDeFase, cartelesDeFase, cortarPausaDeFase } from '../sis
 import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
 import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Ambiente.js';
 import { actualizarUltimoTalisman } from '../sistemas/UltimoTalisman.js';
+import { entrarAlNivel, salirDelNivel } from '../sistemas/TransicionNivel.js';
+import { anotar, descargaAutomatica, prepararRegistro, registrarCuadro } from '../sistemas/Registro.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
 import { ARMAS, actualizarProyectiles, chocarProyectil, empujarItem, romperProyectil, soltarBomba } from '../entidades/Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -67,6 +69,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     // Los modificadores de todos: es el mismo objeto que guarda la partida
     this.modsGlobal = partida.mods.global;
     this.fase = 'intro';
+    this.saliendoDelNivel = false;
+    this.enTransicionNivel = false;
     this.listoParaContinuar = false;
     this.inventario = [];
     this.fantasmas = [];
@@ -197,8 +201,14 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.events.off('postupdate', contornos));
     this.events.once('shutdown', () => this.events.off('resume', alReanudar));
 
-    this.events.once(EVENTOS.UI_LISTA, () => this.mostrarIntro());
+    // Si viene de otro nivel, primero el desplazamiento (el nivel anterior baja y este entra desde arriba)
+    this.events.once(EVENTOS.UI_LISTA, () => entrarAlNivel(this, () => this.mostrarIntro()));
+    prepararRegistro(this);
+    const anotarFase = (fase) => anotar(this, 'fase', { fase });
+    this.events.on(EVENTOS.FASE, anotarFase);
+    this.events.once('shutdown', () => this.events.off(EVENTOS.FASE, anotarFase));
     this.scene.launch('UIScene');
+    this.scene.setVisible(true, 'UIScene');  // La foto del pase entre niveles la había ocultado
   }
 
   // ==========================================
@@ -432,8 +442,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     partida.datosNivel = null;
     partida.enSala = true;
     partida.cartas = armarCartas(partida);
-    this.scene.stop('UIScene');
-    this.scene.restart();
+    salirDelNivel(this, () => {
+      this.scene.stop('UIScene');
+      this.scene.restart();
+    });
   }
 
   // ==========================================
@@ -538,8 +550,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       partida.enSala = false;
       partida.cartas = null;
       partida.datosNivel = null;
-      this.scene.stop('UIScene');
-      this.scene.restart();
+      salirDelNivel(this, () => {
+        this.scene.stop('UIScene');
+        this.scene.restart();
+      });
     });
   }
 
@@ -574,6 +588,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     const vidas = this.partida.vidas;
     vidas[jugador.indice] = Math.max(0, vidas[jugador.indice] - 1);
     this.events.emit(EVENTOS.VIDAS, vidas);
+    descargaAutomatica(this, 'alPerderVida');
 
     const sinVidas = vidas[jugador.indice] === 0;
     if (sinVidas) {
@@ -614,6 +629,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
 
   // Nadie más en pie: fin de la partida
   perderPartida() {
+    descargaAutomatica(this, 'alGameOver');
     this.fase = 'perdiendoVida';
     this.detenerTimers();
     this.physics.pause();
@@ -751,7 +767,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     if (jugador.muerto || !this.fantasmas.includes(fantasma) || fantasma.pisado) return;
     const desdeArriba = this.vieneDeArriba(jugador, fantasma, 8);
     if (desdeArriba && !fantasma.enojado && !jugador.apareciendo && this.reglas.jugable) {
-      jugador.hacerPisoton();
+      jugador.hacerPisoton('fantasma');
       fantasma.serPisado();
       this.hitStop(50);
       Sonido.beep(this, 220, 0.25, 0.12, 'sawtooth');
@@ -916,7 +932,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       // Venía cayendo y en el paso anterior sus pies estaban por encima de la cabeza del otro
       const piesAntes = arriba.body.prev.y + arriba.body.height;
       if (arriba.body.velocity.y > 40 && piesAntes <= abajo.body.prev.y + 4) {
-        if (!arriba.caerSobreEntidad(FISICA.trampolin)) arriba.setVelocityY(FISICA.trampolin * arriba.factorSalto);
+        if (!arriba.caerSobreEntidad(FISICA.trampolin, 'compañero')) arriba.setVelocityY(FISICA.trampolin * arriba.factorSalto);
         arriba.saltoExtraDisponible = arriba.tieneHabilidad('dobleSalto');
         arriba.dashDisponible = true;
         arriba.saltoCortable = false;
@@ -1037,7 +1053,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       return;
     }
 
-    if (!this.esFaseJugable()) return;
+    if (!this.esFaseJugable() || this.enTransicionNivel) return;  // En el pase entre niveles todo queda quieto
 
     if (Phaser.Input.Keyboard.JustDown(this.teclaEsc) || this.padRecienApretado([PAD.START])) {
       this.scene.pause();
@@ -1051,6 +1067,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.actualizarJoysticks(delta);
 
     this.jugadores.forEach(j => j.update());
+    registrarCuadro(this);
 
     actualizarCombos(this, delta * (this.velocidadJuego ?? 1));
     this.items.getChildren().forEach(item => {
@@ -1500,7 +1517,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
 
     const desdeArriba = this.vieneDeArriba(jugador, demonio, 8);
     if (desdeArriba) {
-      jugador.hacerPisoton();
+      jugador.hacerPisoton('demonio');
       this.hitStop(50);
       Sonido.efecto(this, 'snd-grito', 0.25);
       resolverGolpe(this, demonio, crearGolpe('pisoton', { duenio: jugador }));
@@ -1794,7 +1811,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     if (jugador.body.bottom > proyectil.body.top + 6) return false;
     if (this.time.now - jugador.ultimoSalto > ventana) return false;
     jugador.ultimoSalto = -9999;
-    jugador.hacerPisoton();
+    jugador.hacerPisoton('proyectil');
     this.efectoChispas(proyectil.x, proyectil.y, 0xffffff);
     Sonido.efecto(this, 'snd-parry', 0.4, { rate: 1.3 });
     if (proyectil.esTalisman !== undefined) proyectil.lanzador = null;  // Un ítem pisado deja de ser proyectil
@@ -1823,7 +1840,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       }
     }
     // Cayendo encima de un ítem: con el salto justo, rebota (lo agarra igual)
-    if (jugador.body.velocity.y > 40 && jugador.body.prev.y + jugador.body.height <= item.body.prev.y + 4) jugador.caerSobreEntidad(FISICA.pisoton);
+    if (jugador.body.velocity.y > 40 && jugador.body.prev.y + jugador.body.height <= item.body.prev.y + 4) jugador.caerSobreEntidad(FISICA.pisoton, item.esTalisman ? 'talismán' : 'moneda');
     this.recolectarItem(jugador, item);
   }
 
@@ -1835,7 +1852,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     if (jugador.proteccion === PROTECCION.INTOCABLE || jefe.muerto || !this.reglas.enemigosVulnerables) return;
     const desdeArriba = this.vieneDeArriba(jugador, jefe, 10);
     if (desdeArriba) {
-      jugador.hacerPisoton();
+      jugador.hacerPisoton('jefe');
       resolverGolpe(this, jefe, crearGolpe('pisoton', { duenio: jugador }));
       this.hitStop(60);
       return;

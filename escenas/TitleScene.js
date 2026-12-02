@@ -3,6 +3,7 @@ import MenuInputManager from '../entrada/MenuInputManager.js';
 import { nuevaPartida } from '../reglas/Partida.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { estilo } from '../sistemas/Estilo.js';
+import { salirDelNivel } from '../sistemas/TransicionNivel.js';
 
 export default class TitleScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,7 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    this.saliendoDelNivel = false;
     this.add.rectangle(0, 0, 512, 288, 0x000000).setOrigin(0, 0);
     this.add.image(256, 144, 'fondo-cielo').setDisplaySize(512, 288).setAlpha(0.25);
 
@@ -87,7 +89,9 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   iniciarJuego(cantidadJugadores) {
+    if (this.saliendoDelNivel) return;
     this.registry.set('partida', nuevaPartida(cantidadJugadores));
-    this.scene.start('NinjaMonchoScene');
+    // El primer nivel también entra desde arriba, con el título bajando (sistemas/TransicionNivel.js)
+    salirDelNivel(this, () => this.scene.start('NinjaMonchoScene'));
   }
 }

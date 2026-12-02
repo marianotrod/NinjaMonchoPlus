@@ -1,0 +1,21 @@
+{
+  "descripcion": "Pase entre niveles (CONFIG.TRANSICION_NIVEL): el nivel anterior baja y el nuevo entra desde arriba; mientras dura el juego está quieto, y después sigue normal",
+  "query": "?debug&nivel=3&enemigos=ninguno",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), S.avanzarNivel(), true)"},
+    {"hasta": "S.enTransicionNivel === true", "timeout": 4000, "nombre": "empieza el pase"},
+    {"wait": 300},
+    {"shot": "a-mitad"},
+    {"verificar": "a mitad del pase: la cámara viene bajando hacia el nivel nuevo, la foto del anterior abajo, el juego quieto", "eval": "(() => { const c = S.cameras.main; const foto = S.children.list.find(o => o.texture && o.texture.key === 'nivel-anterior'); return { entre: c.scrollY > 10 && c.scrollY < 278, foto: !!foto, fotoAbajo: foto ? foto.y === 432 : false, fisica: S.physics.world.isPaused, sala: S.esSala, ui: S.scene.isVisible('UIScene') }; })()", "espera": {"entre": true, "foto": true, "fotoAbajo": true, "fisica": true, "sala": true, "ui": true}},
+    {"hasta": "S.enTransicionNivel === false", "timeout": 3000, "nombre": "termina el pase"},
+    {"shot": "despues"},
+    {"verificar": "al terminar: cámara en su lugar, sin foto, el juego sigue", "eval": "({ scroll: S.cameras.main.scrollY, foto: S.children.list.some(o => o.texture && o.texture.key === 'nivel-anterior'), textura: S.textures.exists('nivel-anterior'), fisica: S.physics.world.isPaused, tiempo: S.time.paused })", "espera": {"scroll": 0, "foto": false, "textura": false, "fisica": false, "tiempo": false}},
+    {"hasta": "prueba.estado().fase === 'sala'", "timeout": 8000, "nombre": "la sala empieza normal"},
+    {"eval": "(S.terminarSala(), true)"},
+    {"hasta": "S.enTransicionNivel === true", "timeout": 6000, "nombre": "al salir de la sala también hay pase"},
+    {"hasta": "S.enTransicionNivel === false", "timeout": 3000, "nombre": "termina el pase"},
+    {"hasta": "prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "el nivel siguiente arranca normal"},
+    {"verificar": "nivel 4, sin sala, con la UI a la vista", "eval": "({ nivel: S.nivelActual, sala: S.esSala, ui: S.scene.isVisible('UIScene') })", "espera": {"nivel": 4, "sala": false, "ui": true}}
+  ]
+}

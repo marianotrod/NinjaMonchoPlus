@@ -49,6 +49,8 @@ Hace falta un servidor estático (los módulos ES no cargan desde `file://`):
     varios incrementos o de un cambio en algo compartido: física o estados del ninja, reglas, golpes, fases, carga de niveles).
 - Los escenarios hablan con el juego a través de `window.prueba` (`sistemas/PuertaPruebas.js`, solo con `?debug`), no con
   las variables internas. Al reorganizar código se adapta la puerta, no los escenarios. Formato de los pasos: ver `probar.js`.
+- Algo raro en una partida de Mariano: F8 (o "Guardar registro" en la pausa) descarga `registro_FECHA.json` (eventos de la sesión y cuadros de
+  los últimos 90 s; también se baja solo al perder una vida; `sistemas/Registro.js`). Está en Descargas: leerlo en vez de adivinar.
 - Revisar sintaxis rápido: copiar el `.js` a un `.mjs` temporal y `node --check`.
 - Inventario de assets en lugar de abrir imágenes: `.venv/Scripts/python tools/assets_info.py`
 - Documentos docx/pdf/pptx/xlsx: dejarlos en `Docs/fuentes/` y correr `.venv/Scripts/python tools/convertir_docs.py`;

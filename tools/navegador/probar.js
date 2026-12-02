@@ -79,6 +79,8 @@ async function correrEscenario(browser, archivo, totales) {
   console.log(`\n=== ${nombre}${escenario.descripcion ? ` — ${escenario.descripcion}` : ''}`);
 
   const page = await browser.newPage();
+  // El juego sabe que lo están probando (por ejemplo, el registro no se descarga solo)
+  await page.evaluateOnNewDocument(() => { window.probando = true; });
   await page.setViewport({ width: 1024, height: 576 });
   const logs = [];
   let erroresPagina = 0;

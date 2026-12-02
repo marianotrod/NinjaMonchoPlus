@@ -1,0 +1,19 @@
+{
+  "descripcion": "Registro de la partida (sistemas/Registro.js): guarda cuadros y eventos con su origen; y el súper salto sin querer: parado en el piso, la ventana de rebote de una moneda no da rebote alto",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.R = await import('./sistemas/Registro.js'); window.F = (await import('./config.js')).FISICA; prueba.gimnasio.todoAlDefault(); prueba.sinEnemigos(); prueba.proteger(1); window.j = S.jugador; return true; })()"},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 3000, "nombre": "Moncho en el piso"},
+    {"wait": 300},
+    {"eval": "(j.reboteHasta = S.time.now + 150, j.reboteBase = F.pisoton, j.reboteOrigen = 'moneda', j.actuar({ ...j.control.leer(), recienSalto: true, salto: true }), window.vy = Math.round(j.body.velocity.y), true)"},
+    {"verificar": "en el piso, con la ventana de una moneda abierta, el salto es el normal (no el rebote alto)", "eval": "({ vy, normal: Math.abs(vy - Math.round(F.salto * j.factorSalto)) <= 1, rebote: Math.abs(vy - Math.round(F.pisoton * F.rebote.factor * j.factorSalto)) <= 1 })", "espera": {"normal": true, "rebote": false}},
+    {"wait": 1200},
+    {"eval": "(prueba.ponerJugador(1, j.x, j.y - 60, 0, 0), j.caerSobreEntidad(F.pisoton, 'moneda'), j.actuar({ ...j.control.leer(), recienSalto: true, salto: true }), true)"},
+    {"verificar": "en el aire, recién caído sobre algo, el rebote alto sigue andando", "eval": "({ vy: Math.round(j.body.velocity.y), esperado: Math.round(F.pisoton * F.rebote.factor * j.factorSalto) })", "espera": {"vy": {"max": -300}}},
+    {"wait": 300},
+    {"verificar": "el registro tiene los cuadros de Moncho y los eventos con su origen", "eval": "(() => { const r = R.armarRegistro(S); const tipos = r.eventos.map(e => e.tipo); const rebote = r.eventos.find(e => e.tipo === 'rebote alto'); return { cuadros: r.cuadros.length > 30, columnas: r.cuadros[0].length === r.columnasCuadros.length, rebote: rebote ? rebote.origen : null, nivel: tipos.includes('nivel'), config: !!r.config.FISICA.salto }; })()", "espera": {"cuadros": true, "columnas": true, "rebote": "moneda", "nivel": true, "config": true}},
+    {"verificar": "solo guarda los últimos segundos", "eval": "(() => { const r = R.armarRegistro(S); return { tramo: (r.cuadros[r.cuadros.length - 1][0] - r.cuadros[0][0]) <= r.config.CONFIG.REGISTRO.segundos * 1000 + 100 }; })()", "espera": {"tramo": true}},
+    {"verificar": "al perder una vida queda anotado (en las pruebas no se descarga)", "eval": "(R.descargaAutomatica(S, 'alPerderVida'), { anotada: R.armarRegistro(S).eventos.some(e => e.tipo === 'vida perdida'), probando: window.probando === true })", "espera": {"anotada": true, "probando": true}}
+  ]
+}

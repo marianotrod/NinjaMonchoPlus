@@ -1,0 +1,15 @@
+{
+  "descripcion": "El primer nivel también entra desde arriba: el título baja y el nivel 1 entra (CONFIG.TRANSICION_NIVEL)",
+  "query": "?debug",
+  "pasos": [
+    {"hasta": "window.game && window.game.scene.isActive('TitleScene')", "timeout": 8000, "nombre": "aparece el título"},
+    {"wait": 500},
+    {"eval": "(window.game.scene.getScene('TitleScene').iniciarJuego(1), true)"},
+    {"hasta": "window.game.scene.isActive('NinjaMonchoScene') && window.game.scene.getScene('NinjaMonchoScene').enTransicionNivel === true", "timeout": 6000, "nombre": "empieza el pase"},
+    {"wait": 300},
+    {"shot": "a-mitad"},
+    {"verificar": "a mitad del pase: la foto del título abajo y la cámara bajando hacia el nivel 1", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); const c = S.cameras.main; return { nivel: S.nivelActual, entre: c.scrollY > 10 && c.scrollY < 278, foto: S.children.list.some(o => o.texture && o.texture.key === 'nivel-anterior') }; })()", "espera": {"nivel": 1, "entre": true, "foto": true}},
+    {"hasta": "window.prueba && prueba.estado().fase === 'recoleccion'", "timeout": 10000, "nombre": "después arranca la Recolección normal"},
+    {"verificar": "sin restos del pase", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return { scroll: S.cameras.main.scrollY, textura: S.textures.exists('nivel-anterior'), fisica: S.physics.world.isPaused }; })()", "espera": {"scroll": 0, "textura": false, "fisica": false}}
+  ]
+}

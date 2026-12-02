@@ -102,6 +102,13 @@ export const CONFIG = {
   // tiene que sobresalir (0 = apenas). activo: false vuelve a la regla de antes (pies hasta 8 px debajo de la cabeza,
   // o arriba en el cuadro anterior)
   PISOTON_GENEROSO: { activo: true, margen: 0 },
+  // Pase entre niveles (sistemas/TransicionNivel.js): el nivel donde estabas baja y el nuevo entra desde arriba, pegados.
+  // duracion en ms; curva: el ease de Phaser. Vale al ir a la sala de pergaminos y al volver de ella (no al recomenzar)
+  TRANSICION_NIVEL: { activa: true, duracion: 900, curva: 'Sine.InOut' },
+  // Registro de la partida (sistemas/Registro.js), para revisar algo raro: los eventos de toda la sesión y cada cuadro
+  // de cada jugador de los últimos 'segundos'. Con la tecla (o "Guardar registro" en la pausa) se descarga un .json;
+  // también solo al perder una vida o en el game over. Solo para probar: apagarlo (activo: false) en la versión final.
+  REGISTRO: { activo: true, segundos: 90, tecla: 'F8', alPerderVida: true, alGameOver: true },
   ULTIMO_TALISMAN: { activo: true, color: 0xfde047, halo: { escala: 1.6, alfa: 0.8, latidos: 2 }, chispas: 900, hud: true },
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)

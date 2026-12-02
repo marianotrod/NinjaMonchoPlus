@@ -5,6 +5,7 @@
 import { BANDO, CONFIG, DEBUG, FISICA, MUNDO, PROFUNDIDAD } from '../config.js';
 import Control from '../entrada/Control.js';
 import { fueraDeVista } from '../mundo/Mundo.js';
+import { anotar } from '../sistemas/Registro.js';
 import { PROTECCION } from '../reglas/Resolvedor.js';
 import { ARMAS, dispararArma, equiparEnPartida } from './Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -230,6 +231,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     }
 
     const input = this.control.leer();
+    this.ultimoInput = input;  // Para el registro de la partida
     this.aplicarGravedad();
     // Si pasa a un estado sin control (golpe, muerte, aparecer), se suelta de la pared. El dash maneja su gravedad.
     if (this.agarre && this.estado !== ESTADO.LIBRE && this.estado !== ESTADO.DASH) this.soltarPared();
@@ -296,6 +298,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (input.recienEspecial) this.usarEspecial();
 
     const ahora = this.sceneRef.time.now;
+    // Parado en el piso no hay rebote alto: cayendo sobre una moneda (que no lo hace rebotar) la ventana quedaba
+    // abierta, y el salto normal de al tocar el piso salía como un súper salto
+    if (this.body.blocked.down) this.reboteHasta = 0;
     if (input.recienSalto) {
       this.bufferSaltoTimer = ahora + FISICA.bufferSalto;
       this.ultimoSalto = ahora;
@@ -334,6 +339,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     const puedeUsarCoyote = ahora < this.coyoteTimer;
     if ((enElPiso || puedeUsarCoyote) && this.quiereSaltar) {
       this.setVelocityY(FISICA.salto * this.factorSalto);
+      anotar(this.sceneRef, 'salto', { coyote: !(this.body.blocked.down || this.body.touching.down) }, this);
       enElPiso = false;
       this.bufferSaltoTimer = 0;
       this.coyoteTimer = 0;
@@ -455,11 +461,16 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.rayaPared.setPosition(x, this.y).setVisible(true).setAlpha(Math.min(1, queda / FISICA.ventanaSaltoPared));
   }
 
+  // En la fila de arriba que no se ve (offscreen): ahí no hay doble salto ni salto de pared
+  get enFilaOculta() {
+    return this.y < 0;
+  }
+
   // Salto de pared (pergamino): es cuestión de timing y de dirección. Hay que saltar apretando hacia el lado contrario
   // a la pared, al llegar o un instante después de despegarse. Saltar apretando contra la pared es trepar.
   intentarSaltoPared(input, ahora) {
     const llegada = this.llegadaPared;
-    if (!this.quiereSaltar || !llegada || !this.tieneHabilidad('wallJump')) return false;
+    if (!this.quiereSaltar || !llegada || !this.tieneHabilidad('wallJump') || this.enFilaOculta) return false;
     const haciaAfuera = llegada.lado < 0 ? input.derecha : input.izquierda;
     if (!haciaAfuera) return false;
     if (!this.saltoParedATiempo(llegada, ahora)) return false;
@@ -478,6 +489,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.bufferSaltoTimer = 0;
     this.saltoCortable = true;
     this.setVelocityY(FISICA.saltoPared * this.factorSalto);
+    anotar(this.sceneRef, 'salto de pared', {}, this);
     this.flotandoPared = true;   // Sube con menos gravedad hasta que empieza a bajar (aplicarGravedad)
     this.setVelocityX(paredIzquierda ? FISICA.empujePared : -FISICA.empujePared);
     this.setFlipX(!paredIzquierda);
@@ -587,12 +599,13 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   }
 
   intentarDobleSalto() {
-    if (!this.quiereSaltar || !this.saltoExtraDisponible || !this.tieneHabilidad('dobleSalto')) return;
+    if (!this.quiereSaltar || !this.saltoExtraDisponible || !this.tieneHabilidad('dobleSalto') || this.enFilaOculta) return;
     // En la caída peligrosa con el piso o algo cerca, saltar es para el aterrizaje (o el rebote), no para el doble salto
     if (this.esperandoAterrizaje()) return;
     // Doble salto nivel 2: deja una plataforma fantasma bajo los pies
     if (this.habilidades.dobleSalto >= 2 && !this.sceneRef.reglas.soloBasico) this.sceneRef.dejarPlataforma(this);
     this.setVelocityY(FISICA.dobleSalto * this.factorSalto);
+    anotar(this.sceneRef, 'doble salto', {}, this);
     this.enCaidaPesada = false;
     this.saltoExtraDisponible = false;
     this.bufferSaltoTimer = 0;
@@ -676,6 +689,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // (negativo, antes; positivo, después; null, no se apretó)
   anotarAterrizaje(resultado, ms) {
     this.ultimoAterrizaje = { resultado, ms: ms === null ? null : Math.round(ms), cuando: this.sceneRef.time.now };
+    anotar(this.sceneRef, 'aterrizaje desde alto', { resultado, ms: this.ultimoAterrizaje.ms }, this);
   }
 
   // desfase: ms entre el salto y el contacto con el piso (antes o después). Devuelve true si deja de estar libre (rueda).
@@ -909,6 +923,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   }
 
   aplicarDaño(demonioX) {
+    anotar(this.sceneRef, 'golpe recibido', { desdeX: Math.round(demonioX ?? 0), modoDios: !!this.sceneRef.modoDiosActivo, proteccion: this.proteccion }, this);
     if (this.sceneRef.modoDiosActivo || this.proteccion === PROTECCION.INTOCABLE) return false;
 
     this.estado = ESTADO.ATURDIDO;
@@ -926,6 +941,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // Golpe que cuesta una vida: mismo empujón que un golpe común, pero sin chocar con el escenario ni con los
   // bordes del mundo, así cae fuera de la pantalla. La escena descuenta la vida cuando termina de caer.
   morir(fuenteX) {
+    anotar(this.sceneRef, 'muere', { desdeX: Math.round(fuenteX ?? 0) }, this);
     this.estado = ESTADO.MUERTO;
     if (this.rayaPared) this.rayaPared.setVisible(false);
     this.setAngle(0);
@@ -1041,12 +1057,14 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   // Cae sobre una entidad (FISICA.rebote). base: la velocidad del rebote normal sobre eso. Si el salto estaba apretado
   // hace poco, rebota alto ya; si no, deja abierta la ventana para apretarlo enseguida. Devuelve si rebotó alto.
-  caerSobreEntidad(base) {
+  caerSobreEntidad(base, origen = '?') {
     const ahora = this.sceneRef.time.now;
+    this.reboteOrigen = origen;
     if (ahora - this.ultimoSalto <= FISICA.rebote.ventanaAntes) {
       this.rebotar(base);
       return true;
     }
+    anotar(this.sceneRef, 'cae sobre algo (ventana de rebote)', { origen }, this);
     this.reboteHasta = ahora + FISICA.rebote.ventanaDespues;
     this.reboteBase = base;
     return false;
@@ -1054,6 +1072,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   // El rebote alto: más que el normal; con el pergamino "salto de pisotón", al menos FISICA.pisotonSaltado
   rebotar(base = FISICA.pisoton) {
+    anotar(this.sceneRef, 'rebote alto', { origen: this.reboteOrigen || '?', base }, this);
     let v = base * FISICA.rebote.factor;
     if (this.mods.saltoPisoton) v = Math.min(v, FISICA.pisotonSaltado);
     this.setVelocityY(v * this.factorSalto);
@@ -1064,14 +1083,15 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.alturaCaida = 0;
   }
 
-  hacerPisoton() {
+  hacerPisoton(origen = 'enemigo') {
+    anotar(this.sceneRef, 'pisotón', { origen }, this);
     this.dashDisponible = true; // El combate aéreo recarga el dash
     this.ultimoDashTimer = 0; // Premia al jugador reseteando también el cooldown
     this.saltoExtraDisponible = this.tieneHabilidad('dobleSalto');
     this.saltoCortable = false;
 
     // Con el salto apretado justo antes, el rebote alto; si no, el normal (y queda la ventana para apretar enseguida)
-    if (!this.caerSobreEntidad(FISICA.pisoton)) this.setVelocityY(FISICA.pisoton * this.factorSalto);
+    if (!this.caerSobreEntidad(FISICA.pisoton, origen)) this.setVelocityY(FISICA.pisoton * this.factorSalto);
     Sonido.efecto(this.sceneRef, 'snd-salto', 1);
 
     this.proteger(FISICA.parpadeoPisoton, 0.5);

@@ -1,0 +1,16 @@
+{
+  "descripcion": "En la fila de arriba que no se ve no hay doble salto ni salto de pared; al volver a la vista, sí (el doble salto no se gastó)",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), prueba.sinEnemigos(), prueba.proteger(1), prueba.darHabilidades(1, ['dobleSalto', 'wallJump'], 1), window.j = S.jugador, window.saltar = () => { j.bufferSaltoTimer = S.time.now + 100; }, true)"},
+    {"eval": "(prueba.ponerJugador(1, 200, -8, 0, 20), j.saltoExtraDisponible = true, saltar(), j.intentarDobleSalto(), { vy: Math.round(j.body.velocity.y), queda: j.saltoExtraDisponible })"},
+    {"verificar": "arriba, fuera de la vista: el doble salto no sale y no se gasta", "eval": "({ queda: j.saltoExtraDisponible, oculta: j.enFilaOculta })", "espera": {"queda": true, "oculta": true}},
+    {"eval": "(prueba.ponerJugador(1, 200, 120, 0, 20), saltar(), j.intentarDobleSalto(), true)"},
+    {"verificar": "a la vista: el doble salto sale", "eval": "({ gastado: !j.saltoExtraDisponible, sube: j.body.velocity.y < -100 })", "espera": {"gastado": true, "sube": true}},
+    {"eval": "(prueba.ponerJugador(1, 200, -8, 0, 20), j.llegadaPared = { lado: -1, desde: S.time.now, hasta: null }, saltar(), { salto: j.intentarSaltoPared({ derecha: true, izquierda: false }, S.time.now) })"},
+    {"verificar": "arriba, fuera de la vista: el salto de pared no sale", "eval": "({ salto: j.estado === 'saltoPared' || j.enSaltoPared === true })", "espera": {"salto": false}},
+    {"eval": "(prueba.ponerJugador(1, 200, 120, 0, 20), j.llegadaPared = { lado: -1, desde: S.time.now, hasta: null }, saltar(), window.r = j.intentarSaltoPared({ derecha: true, izquierda: false }, S.time.now), true)"},
+    {"verificar": "a la vista: el salto de pared sale", "eval": "({ salto: r })", "espera": {"salto": true}}
+  ]
+}

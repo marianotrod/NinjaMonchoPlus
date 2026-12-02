@@ -46,6 +46,50 @@ El detalle fino de cada cambio está en `git log`.
   (`katanaFallo`) y de enemigos que llegan por atrás.
 - Pendiente (Mariano): revisar la posición y el tamaño de algunas cosas de la UI. Por ejemplo, el cartelito de que el
   segundo jugador puede entrar (abajo a la derecha) tapaba unos pinchos del mapa.
+- Ideas de Mariano (pendientes):
+  - Transición entre niveles con desplazamiento vertical: el nivel donde estabas baja y el nuevo entra desde arriba
+    (al estilo de los arcades de los 80).
+  - Al terminar el nivel, Moncho suelta humo y desaparece. Al empezar, si su punto de aparición está dentro del nivel
+    (y no arriba), aparece con una nube de humo en vez de surgir en el aire.
+  - El doble salto y el salto de pared no deberían funcionar en la fila de arriba que no se ve (offscreen).
+- Hecho: pase entre niveles (`sistemas/TransicionNivel.js`, `CONFIG.TRANSICION_NIVEL`): el nivel donde estabas baja y
+  el nuevo entra desde arriba, pegados (foto de la zona visible sin la UI; la cámara sube 0,9 s). Solo se desplaza la
+  zona visible, no las filas ocultas. Al ir a la sala, al volver y al empezar desde el título (el título baja y
+  entra el nivel 1, escenario `transicion_titulo`); no al recomenzar ni en los arranques de prueba. Mientras dura, el juego queda
+  quieto. Escenario `transicion_nivel`; pasan `fases`, `pergaminos`, `rescate`, `fondos`, `jefe_final`,
+  `armas_niveles`, `humo` y las de la sala.
+- Hecho: en la fila oculta no hay doble salto ni salto de pared (`enFilaOculta`; el doble salto no se gasta).
+  Escenario `fila_oculta`. Arreglada la intermitencia de `moncho_paredes` (ya en el piso al recuperar el control).
+- Pendiente: el humo de Moncho al desaparecer y aparecer, cuando Mariano tenga las animaciones.
+- Súper salto sin saltar sobre nada (Mariano): cayendo sobre una moneda o un talismán se abría la ventana del rebote
+  alto, pero la moneda no lo hace rebotar; tocaba el piso dentro de esa ventana (150 ms) y el salto normal salía como
+  rebote alto. Ahora, parado en el piso, la ventana se cierra. Probable causa; si vuelve a pasar, mirar el registro.
+- Registro de la partida (`sistemas/Registro.js`, `CONFIG.REGISTRO`): guarda los eventos de toda la sesión y los
+  últimos 90 s cuadro por cuadro (cada jugador: posición, velocidad, estado, animación, piso, botones, altura de caída, velocidad del juego; y eventos:
+  saltos, rebotes con su origen, pisotones, aterrizajes desde alto, golpes con qué los dio y las cajas de los dos cuerpos,
+  muertes, vidas perdidas, fases). F8 o "Guardar registro" en la pausa descarga un `registro_FECHA.json` (con la config
+  del momento) para que Claude lo lea; también se descarga solo al perder una vida y en el game over (no en las pruebas:
+  `window.probando`). Escenario `registro` (5/5); pasan las de saltos, ítems, pausa, golpes, combate y gimnasio.
+- Leídos dos registros de Mariano: una muerte por contacto cayendo al lado de un demonio en `b-07` (todavía no se
+  anotaba qué pegaba) y, quieto en una esquina del nivel 1, dos demonios que le cayeron en la cabeza (le quitan el golpe)
+  y el fantasma al acabarse el tiempo. Pendiente decidir si un demonio que cae encima debe hacer daño.
+- Pendiente: apagar el registro en la versión final (`CONFIG.REGISTRO.activo: false`).
+- Notas de Mariano después de probar (pendientes, en el tablero):
+  - Los proyectiles que salen de empujar cosas son letales demasiado tiempo y demasiado eficientes: que pierdan la
+    letalidad después de algunos rebotes; sin letalidad solo aturden (también en la Cacería). El letal lleva un aura de
+    color; el que no, no.
+  - Al pasar de nivel, primero salir del zoom y después desplazar. El zoom (`GOLPE_FINAL.zoom` 1.4) es fraccionario y
+    rompe los píxeles: usar 2x (o el entero más cercano), pixel perfect.
+  - Todos los enemigos que disparan (el samurái sobre todo) tienen que anunciarlo mejor: aviso sonoro y visual claro.
+  - Una fase como el "extend" de Bubble Bobble: al completar algo, desaparecen los enemigos y todo se llena de cosas
+    para juntar.
+  - La bomba se tira demasiado lejos: toque corto, más o menos la mitad que ahora; mantener apretado la carga para
+    tirarla más lejos.
+  - Katana con puntería asistida: si hay un enemigo al que puede pegarle más o menos hacia donde mira Moncho, el golpe va
+    hacia él. Que pegar sea más fácil.
+  - Caen demasiadas bombas y minas (`PROB_MINA` y `PROB_BOMBA_ESPECIAL` en 0.25).
+  - Parry de todos los proyectiles, salvo excepciones fáciles de reconocer (un contorno de un color muy distinguible).
+  - Los escudos que se rompen quedan en el lugar y no se entiende para qué eran: que sigan al personaje al romperse.
 
 ## 2026-11-29 - Mariano y Claude: ideas de jefes y sala, y hoja de tiles nueva
 

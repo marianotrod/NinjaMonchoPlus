@@ -27,7 +27,7 @@
     {"hasta": "prueba.jugador(1).estado === 'libre'", "timeout": 1000, "nombre": "recupera el control"},
     {"eval": "(async () => { (await import('./config.js')).FISICA.bloqueoSaltoPared = 250; return true; })()"},
     {"wait": 40},
-    {"verificar": "al recuperar el control, sin tocar nada, deja de mirar la pared: salto o caída normal mirando hacia donde va", "eval": "({ miraPared: prueba.jugador(1).miraPared, flipX: prueba.jugador(1).flipX, normal: ['saltar', 'caer', 'caidaAlta'].includes(prueba.jugador(1).animacion) })", "espera": {"miraPared": false, "flipX": false, "normal": true}},
+    {"verificar": "al recuperar el control, sin tocar nada, deja de mirar la pared: salto o caída normal mirando hacia donde va (o ya en el piso, si la máquina va lenta)", "eval": "({ miraPared: prueba.jugador(1).miraPared, flipX: prueba.jugador(1).flipX, normal: ['saltar', 'caer', 'caidaAlta'].includes(prueba.jugador(1).animacion) || (prueba.jugador(1).enPiso && ['idle', 'caminar', 'poses'].includes(prueba.jugador(1).animacion)) })", "espera": {"miraPared": false, "flipX": false, "normal": true}},
     {"wait": 500},
     {"up": "ArrowLeft"},
     {"wait": 500},

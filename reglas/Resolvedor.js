@@ -14,6 +14,7 @@ import { i18n } from '../i18n.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { GOLPE_AL_NINJA } from './Fases.js';
 import { soltarLlave } from '../mundo/Rescate.js';
+import { anotar } from '../sistemas/Registro.js';
 
 // normal: lo aturden y lo dañan. invulnerable: lo aturden, pero no recibe daño. intocable: no le pasa nada.
 export const PROTECCION = { NORMAL: 'normal', INVULNERABLE: 'invulnerable', INTOCABLE: 'intocable' };
@@ -70,6 +71,7 @@ function golpearNinja(escena, ninja, golpe) {
   if (efecto === GOLPE_AL_NINJA.NADA) return;
 
   let muere = efecto === GOLPE_AL_NINJA.VIDA && (esFantasma || ninja.proteccion === PROTECCION.NORMAL);
+  anotarGolpe(escena, ninja, golpe, muere);
   // Pergamino: el escudo se gasta y salva de una muerte. Al fantasma no le importa.
   if (muere && !esFantasma && ninja.mods.escudos > 0) {
     ninja.mods.escudos--;
@@ -91,6 +93,17 @@ function golpearNinja(escena, ninja, golpe) {
   }
   if (reglas.hayTalismanes) escena.perderTalismanes(ninja);
   soltarLlave(escena, ninja);  // Rescate: quien lleva la llave la suelta
+}
+
+// Para el registro de la partida: qué le pegó y dónde estaban los dos cuerpos (este cuadro y el anterior)
+function anotarGolpe(escena, ninja, golpe, muere) {
+  const caja = (b) => b ? { x: Math.round(b.x), arriba: Math.round(b.top), abajo: Math.round(b.bottom), ancho: b.width, alto: b.height, arribaAntes: Math.round(b.prev.y), vy: Math.round(b.velocity.y) } : null;
+  const autor = golpe.autor;
+  anotar(escena, muere ? 'golpe que mata' : 'golpe', {
+    golpe: golpe.tipo, de: autor && autor.texture ? autor.texture.key : null, fuenteX: Math.round(golpe.fuenteX ?? 0),
+    proteccion: ninja.proteccion, ninjaCaja: caja(ninja.body), autorCaja: autor && autor.body ? caja(autor.body) : null,
+    autorEstado: autor ? { aturdido: !!autor.aturdido, enfurecido: !!autor.enfurecido } : null
+  }, ninja);
 }
 
 function golpearEnemigo(escena, enemigo, golpe) {

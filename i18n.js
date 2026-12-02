@@ -127,6 +127,7 @@ const textos = {
     pausa: 'PAUSA',
     continuar_juego: 'CONTINUAR',
     salir_menu: 'SALIR AL MENÚ',
+    guardar_registro: 'GUARDAR REGISTRO',
 
 
     ayuda_navegacion: 'ESC: VOLVER',
@@ -281,6 +282,7 @@ const textos = {
     pausa: 'PAUSED',
     continuar_juego: 'CONTINUE',
     salir_menu: 'QUIT TO MENU',
+    guardar_registro: 'SAVE LOG',
 
 
     ayuda_navegacion: 'ESC: BACK',
