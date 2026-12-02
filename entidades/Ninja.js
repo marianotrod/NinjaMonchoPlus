@@ -171,7 +171,8 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   parpadear(alfa) {
     this.dejarDeParpadear();
-    this.parpadeo = this.sceneRef.tweens.add({ targets: this, alpha: alfa, duration: 100, yoyo: true, repeat: -1 });
+    const { duracion, duro } = CONFIG.PARPADEO;
+    this.parpadeo = this.sceneRef.tweens.add({ targets: this, alpha: alfa, duration: duracion, yoyo: true, repeat: -1, ease: duro ? 'Stepped' : 'Linear' });
   }
 
   dejarDeParpadear() {

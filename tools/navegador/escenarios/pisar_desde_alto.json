@@ -1,0 +1,178 @@
+{
+ "descripcion": "Pisar enemigos cayendo desde cualquier altura (también rápido, de alto), y que rozarlos de costado no cuente; un enemigo que entra (intocable) parpadea lento y de golpe",
+ "query": "?debug&gimnasio",
+ "pasos": [
+  {
+   "hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'",
+   "timeout": 8000,
+   "nombre": "arranca el gimnasio"
+  },
+  {
+   "eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), S.modoDiosActivo = true, window.reg = [], ((j) => { const p = j.hacerPisoton.bind(j); j.hacerPisoton = (...a) => { reg.push('pisoton'); return p(...a); }; const d = j.aplicarDaño.bind(j); j.aplicarDaño = (...a) => { reg.push('daño'); return d(...a); }; })(S.jugador), window.colX = (() => { const L = S.logica; for (let c = 4; c < L[0].length - 4; c++) { let f = 0; while (f < L.length && L[f][c] === 0 && L[f][c - 1] === 0 && L[f][c + 1] === 0) f++; if (f >= L.length - 3 && f < L.length && L[f][c] === 1) return (c - 1) * 16 + 8; } return -1; })(), colX)"
+  },
+  {
+   "verificar": "hay una columna libre para dejarse caer",
+   "eval": "({ libre: colX > 0 })",
+   "espera": {
+    "libre": true
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 16 - S.jugador.body.height / 2, 0, 0), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 16 px sobre un esqueleto quieto en el piso: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 48 - S.jugador.body.height / 2, 0, 0), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 48 px sobre un esqueleto quieto en el piso: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 96 - S.jugador.body.height / 2, 0, 0), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 96 px sobre un esqueleto quieto en el piso: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 150 - S.jugador.body.height / 2, 0, 0), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 150 px sobre un esqueleto quieto en el piso: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 200 - S.jugador.body.height / 2, 0, 0), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 200 px sobre un esqueleto quieto en el piso: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = false, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x, e.body.top - 96 - S.jugador.body.height / 2, 0, 0), (function seguir() { const j = S.jugador; if (e.active && j.body.bottom < e.body.top) { j.setX(e.x); requestAnimationFrame(seguir); } })(), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo 96 px sobre un esqueleto que camina: pisotón, sin daño",
+   "eval": "({ pisoton: reg.includes('pisoton'), daño: reg.includes('daño') })",
+   "espera": {
+    "pisoton": true,
+    "daño": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x - e.body.width / 2 - S.jugador.body.width / 2 - 1, e.body.top + 10 - S.jugador.body.height / 2, 60, 100), true)"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "cayendo al costado y chocándolo de lado: no es pisotón",
+   "eval": "({ pisoton: reg.includes('pisoton') })",
+   "espera": {
+    "pisoton": false
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), S.enemigosCongelados = true, window.ent = S.enemigos.getChildren()[prueba.enemigoEntrando('esqueleto', colX)], ent.body.reset(colX, 200), window.alfas = [], (function medir(t0) { alfas.push(Math.round(ent.alpha * 100) / 100); if (performance.now() - t0 < 700) requestAnimationFrame(() => medir(t0)); })(performance.now()), true)"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "verificar": "el intocable parpadea de golpe (solo visible o casi transparente) y lento (pocos cambios en 700 ms)",
+   "eval": "(() => { const valores = [...new Set(alfas)]; let cambios = 0; for (let i = 1; i < alfas.length; i++) if (alfas[i] !== alfas[i - 1]) cambios++; return { deGolpe: valores.every(v => v === 1 || v === 0.15), cambios: cambios, intocable: ent.intocable }; })()",
+   "espera": {
+    "deGolpe": true,
+    "cambios": {
+     "min": 2,
+     "max": 5
+    },
+    "intocable": true
+   }
+  }
+ ]
+}

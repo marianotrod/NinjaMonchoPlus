@@ -90,6 +90,10 @@ export const CONFIG = {
   FANTASMA_PISADO: 800,         // Pisado, el fantasma se frena y no daña durante esto (ms); después se enoja
   FANTASMA_ENOJO: 1.3,          // Enojado va esto más rápido y acelera esto más; ya no se lo puede pisar
   ENTRADA_ENEMIGO: 1200,        // Un enemigo es intocable mientras entra a la pantalla y esto más (ms)
+  // Parpadeo de lo intocable (Moncho protegido, un enemigo que recién entra): 'duracion' ms visible y otro tanto casi
+  // transparente ('alfaEnemigo'; el de Moncho depende de la protección). duro: prende y apaga de golpe (false: fundido).
+  // Antes: 100 ms con fundido, que se notaba poco
+  PARPADEO: { duracion: 180, alfaEnemigo: 0.15, duro: true },
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
   // Pergaminos

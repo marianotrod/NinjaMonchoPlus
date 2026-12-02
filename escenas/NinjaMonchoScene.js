@@ -748,7 +748,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // Se lo puede pisar una sola vez: se frena un momento y después se enoja, va más rápido y ya no se deja pisar
   tocarFantasma(jugador, fantasma) {
     if (jugador.muerto || !this.fantasmas.includes(fantasma) || fantasma.pisado) return;
-    const desdeArriba = jugador.body.velocity.y > 0 && jugador.body.bottom <= fantasma.body.top + 8;
+    const desdeArriba = this.vieneDeArriba(jugador, fantasma, 8);
     if (desdeArriba && !fantasma.enojado && !jugador.apareciendo && this.reglas.jugable) {
       jugador.hacerPisoton();
       fantasma.serPisado();
@@ -1476,6 +1476,16 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.hitStop(40);
   }
 
+  // Cayendo sobre algo: los pies están hasta 'margen' px debajo de su cabeza, o en el cuadro anterior estaban arriba.
+  // Lo segundo es para cuando cae rápido (de alto baja más de 'margen' px por cuadro y el primer contacto ya es más
+  // abajo); así no cuenta como pisotón rozarle el costado cayendo al lado.
+  vieneDeArriba(jugador, objetivo, margen) {
+    const j = jugador.body, o = objetivo.body;
+    if (j.velocity.y <= 0) return false;
+    if (j.bottom <= o.top + margen) return true;
+    return j.prev.y + j.height <= Math.max(o.top, o.prev.y) + 2;
+  }
+
   tocarDemonio(jugador, demonio) {
     if (jugador.rodando) {
       if (!demonio.muerto && !demonio.intocable && this.reglas.jugable) this.golpeRodando(jugador, demonio);
@@ -1483,7 +1493,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     }
     if (jugador.proteccion === PROTECCION.INTOCABLE || demonio.muerto || demonio.intocable || !this.reglas.jugable) return;
 
-    const desdeArriba = jugador.body.velocity.y > 0 && jugador.body.bottom <= demonio.body.top + 8;
+    const desdeArriba = this.vieneDeArriba(jugador, demonio, 8);
     if (desdeArriba) {
       jugador.hacerPisoton();
       this.hitStop(50);
@@ -1812,7 +1822,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       return;
     }
     if (jugador.proteccion === PROTECCION.INTOCABLE || jefe.muerto || !this.reglas.enemigosVulnerables) return;
-    const desdeArriba = jugador.body.velocity.y > 0 && jugador.body.bottom <= jefe.body.top + 10;
+    const desdeArriba = this.vieneDeArriba(jugador, jefe, 10);
     if (desdeArriba) {
       jugador.hacerPisoton();
       resolverGolpe(this, jefe, crearGolpe('pisoton', { duenio: jugador }));

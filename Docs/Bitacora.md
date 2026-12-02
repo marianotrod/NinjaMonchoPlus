@@ -5,6 +5,21 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-01 - Mariano y Claude: pisar esqueletos y parpadeo de lo intocable
+
+- Mariano sintió que pisar esqueletos en el piso no funcionaba. Probado en el gimnasio (escenario `pisar_desde_alto`):
+  el pisotón anda cayendo de 16 a 200 px sobre un esqueleto quieto y sobre uno que camina, también con la regla
+  anterior. Lo más probable es que fueran esqueletos que recién entraban: son intocables mientras parpadean (1,2 s
+  después de entrar a la pantalla) y el pisotón no les hace nada, y el parpadeo se notaba poco.
+- Parpadeo de lo intocable más claro (`CONFIG.PARPADEO`): prende y apaga de golpe cada 180 ms y al apagarse queda casi
+  transparente (antes, fundido de 100 ms). Vale para Moncho protegido y los enemigos que entran.
+- Pisotón más robusto (`vieneDeArriba`): además de lo de antes (los pies hasta 8 px debajo de la cabeza), cuenta si en
+  el cuadro anterior los pies estaban arriba, así cayendo muy rápido no se pierde. Rozarlo de costado no cuenta.
+  Vale para demonios, fantasma y jefe. Pasan `combate`, `esqueleto`, `boulder`, `fantasma`, `jefe_oni`, `jefe_ogro`,
+  `efectos_recoleccion`.
+- Mariano: los samuráis (corrida + flechas, y hay que pisarlos y después matarlos) le costaron mucho. Quizás están bien
+  y es balance de spawn (cuántos y con qué otros salen): se revisa cuando haya más variedad de enemigos.
+
 ## 2026-11-29 - Mariano y Claude: ideas de jefes y sala, y hoja de tiles nueva
 
 - Ideas de Mariano (anotadas en el Roadmap):

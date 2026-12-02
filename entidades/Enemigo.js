@@ -56,7 +56,9 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     empezarEntrada() {
         this.entrando = true;
         this.finEntrada = null;
-        this.parpadeo = this.scene.tweens.add({ targets: this, alpha: 0.3, duration: 100, yoyo: true, repeat: -1 });
+        const { duracion, alfaEnemigo, duro } = CONFIG.PARPADEO;
+        this.parpadeo = this.scene.tweens.add({ targets: this, alpha: alfaEnemigo, duration: duracion, yoyo: true, repeat: -1,
+            ease: duro ? 'Stepped' : 'Linear' });
     }
 
     terminarEntrada() {
