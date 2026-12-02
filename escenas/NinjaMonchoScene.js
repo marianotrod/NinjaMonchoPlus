@@ -19,6 +19,7 @@ import { marcarPeligros } from '../mundo/Peligros.js';
 import { actualizarPausaDeFase, cartelesDeFase, cortarPausaDeFase } from '../sistemas/PausaDeFase.js';
 import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
 import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Ambiente.js';
+import { actualizarUltimoTalisman } from '../sistemas/UltimoTalisman.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
 import { ARMAS, actualizarProyectiles, chocarProyectil, empujarItem, romperProyectil, soltarBomba } from '../entidades/Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -1007,6 +1008,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     actualizarPausaDeFase(this, delta);
     actualizarFondo(this, delta);
     actualizarAmbiente(this, delta);
+    actualizarUltimoTalisman(this, delta);
     if (this.brilloActual !== this.reglas.brilloInmortal) this.aplicarBrillo();
     if (this.fase === 'fin') {
       if (!this.listoParaContinuar) return;
@@ -1483,7 +1485,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     const j = jugador.body, o = objetivo.body;
     if (j.velocity.y <= 0) return false;
     if (j.bottom <= o.top + margen) return true;
-    return j.prev.y + j.height <= Math.max(o.top, o.prev.y) + 2;
+    if (j.prev.y + j.height <= Math.max(o.top, o.prev.y) + 2) return true;
+    // Pisotón generoso: alguna parte de Moncho más arriba que su cabeza, aunque lo toque de costado (CONFIG.PISOTON_GENEROSO)
+    const { activo, margen: sobresale } = CONFIG.PISOTON_GENEROSO;
+    return activo && j.top < o.top - sobresale;
   }
 
   tocarDemonio(jugador, demonio) {
@@ -1503,6 +1508,12 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       return;
     }
 
+    // Empate (FISICA.katanaGenerosa.empate): si también toca la katana, primero el katanazo
+    if (FISICA.katanaGenerosa.empate && jugador.katana && !jugador.katanaGolpeados.has(demonio)
+      && Phaser.Geom.Intersects.RectangleToRectangle(jugador.katana.getBounds(), demonio.getBounds())) {
+      this.procesarKatana(jugador);
+      if (!demonio.active || demonio.muerto) return;
+    }
     if (demonio.aturdido) return; // Un demonio aturdido no hace daño
     if (jugador.inmuneA(demonio)) return; // Recién le pegó y aguantó: el retroceso lo aleja
     resolverGolpe(this, jugador, crearGolpe('contacto', { bando: BANDO.DEMONIOS, fuenteX: demonio.x, autor: demonio }));

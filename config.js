@@ -94,6 +94,15 @@ export const CONFIG = {
   // transparente ('alfaEnemigo'; el de Moncho depende de la protección). duro: prende y apaga de golpe (false: fundido).
   // Antes: 100 ms con fundido, que se notaba poco
   PARPADEO: { duracion: 180, alfaEnemigo: 0.15, duro: true },
+  // Cuando falta un solo talismán (sistemas/UltimoTalisman.js): los de esa forma en el mapa tienen un halo que late
+  // ('latidos' por segundo, 'escala' del tamaño, 'alfa' máximo) y sueltan chispas cada 'chispas' ms (0: sin chispas);
+  // hud: el casillero vacío de esa forma parpadea arriba
+  // Pisotón generoso (idea de Mariano): cayendo, lo pisa siempre que alguna parte de Moncho esté más arriba que la
+  // cabeza del enemigo, aunque lo toque de costado (los personajes son casi del mismo tamaño). 'margen': px de más que
+  // tiene que sobresalir (0 = apenas). activo: false vuelve a la regla de antes (pies hasta 8 px debajo de la cabeza,
+  // o arriba en el cuadro anterior)
+  PISOTON_GENEROSO: { activo: true, margen: 0 },
+  ULTIMO_TALISMAN: { activo: true, color: 0xfde047, halo: { escala: 1.6, alfa: 0.8, latidos: 2 }, chispas: 900, hud: true },
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
   // Pergaminos
@@ -307,6 +316,10 @@ export const FISICA = {
   // Castigo por fallar: si el golpe termina sin tocar nada, el próximo ataque espera 'pausa' ms más que el cooldown
   // (no cuenta el katanazo del dash). activa: false para sacarlo. sonido: un tono corto que baja al terminar el golpe fallado
   katanaFallo: { activa: true, pausa: 250, sonido: true },
+  // Katana más generosa con el tiempo. buffer: apretar hasta estos ms antes de que termine la espera entre golpes no se
+  // pierde, el golpe sale apenas se puede (0: como antes, se pierde). empate: si un enemigo toca a la vez a Moncho y a
+  // la katana, primero se resuelve el katanazo (false: como antes, la física ve primero el choque)
+  katanaGenerosa: { buffer: 150, empate: true },
   katanaExtra: 16,              // Pergaminos: lo que suma la katana hacia adelante o hacia arriba (px)
   // Atracción del golpe: al atacar de costado, si un enemigo o jefe queda adelante a no más de 'distancia' px del alcance
   // de la katana, Moncho se acerca solo en 'duracion' ms (en el piso y en el aire), para no fallar por poco.

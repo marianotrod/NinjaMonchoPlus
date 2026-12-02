@@ -1,0 +1,21 @@
+{
+  "descripcion": "Falta un solo talismán: los de esa forma en el mapa brillan (halo) y su casillero del HUD parpadea; con dos faltantes, nada",
+  "query": "?debug&nivel=3&enemigos=ninguno",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"wait": 2500},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), window.U = window.game.scene.getScene('UIScene'), prueba.sinItems(), prueba.proteger(1), S.spawnearItem('rombo'), S.spawnearItem('cuadrado'), true)"},
+    {"eval": "(prueba.vaciarTalismanes(), prueba.juntarTalismanes({ cuadrado: 3, triangulo: 3, rombo: 1 }), true)"},
+    {"wait": 300},
+    {"verificar": "faltan dos: no se marca nada", "eval": "({ halos: S.marcasUltimo ? S.marcasUltimo.size : 0, parpadea: !!U.parpadeoFalta })", "espera": {"halos": 0, "parpadea": false}},
+    {"eval": "(prueba.vaciarTalismanes(), prueba.juntarTalismanes({ cuadrado: 3, triangulo: 3, rombo: 2 }), true)"},
+    {"wait": 300},
+    {"verificar": "falta uno (un rombo): el rombo del mapa tiene halo y el cuadrado no; arriba parpadea el tercer rombo", "eval": "(() => { const halos = [...S.marcasUltimo.keys()].map(i => i.texture.key); const p = U.parpadeoFalta; return { halos: halos.join(','), parpadea: !!p, casillero: p ? U.hudTalismanes.rombo.indexOf(p.icono) : -1 }; })()", "espera": {"halos": "rombo", "parpadea": true, "casillero": 2}},
+    {"eval": "(window.rombo = S.items.getChildren().find(i => i.active && i.texture.key === 'rombo'), window.halo = S.marcasUltimo.get(rombo), window.y0 = halo.y, true)"},
+    {"wait": 300},
+    {"verificar": "el halo sigue al talismán y late", "eval": "({ sigue: Math.abs(halo.x - rombo.x) < 0.5 && Math.abs(halo.y - rombo.y) < 0.5, visible: halo.alpha > 0 })", "espera": {"sigue": true, "visible": true}},
+    {"eval": "(prueba.vaciarTalismanes(), true)"},
+    {"wait": 300},
+    {"verificar": "si pierde los talismanes, las marcas se van", "eval": "({ halos: S.marcasUltimo.size, parpadea: !!U.parpadeoFalta, haloDestruido: !halo.active })", "espera": {"halos": 0, "parpadea": false, "haloDestruido": true}}
+  ]
+}

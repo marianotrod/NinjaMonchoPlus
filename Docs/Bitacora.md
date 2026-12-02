@@ -19,6 +19,31 @@ El detalle fino de cada cambio está en `git log`.
   `efectos_recoleccion`.
 - Mariano: los samuráis (corrida + flechas, y hay que pisarlos y después matarlos) le costaron mucho. Quizás están bien
   y es balance de spawn (cuántos y con qué otros salen): se revisa cuando haya más variedad de enemigos.
+- Bonos de fin de nivel hacia arriba: cada bono (tiempo, jefe, monedas) cuenta de 0 a lo que vale mientras sube el
+  puntaje (antes bajaba a 0). `combo` adaptado (9/9). `fases` falló una vez en otra verificación (talismanes sobrantes)
+  y pasó la otra: intermitente, a la lista.
+- Arreglado el pataleo en la pausa de fase (Mariano: en el aire después de un salto, cayendo a algo más bajo, al pasar
+  de Recolección a Cacería). Si el juego quedaba congelado con Moncho cayendo justo antes de tocar el piso, la altura
+  de caída seguía sumando el último paso de la física en cada cuadro (llegó a 941 px con 64 de caída real) y pasaba a
+  la caída alta. Ahora `medirCaida` mide lo que bajó Moncho desde el cuadro anterior. Escenario `pausa_fase_caida`.
+  Pasan `boulder`, `pausa_fase`, `moncho_animaciones`, `moncho_paredes`, `katana_fallo`, `trepar_y_fuego`, `wrap`, `gimnasio`.
+- Falta un solo talismán (`sistemas/UltimoTalisman.js`, `CONFIG.ULTIMO_TALISMAN`; Mariano eligió las opciones 1 y 4):
+  los de esa forma en el mapa tienen un halo amarillo que late y sueltan chispas cada 0,9 s, y en el HUD parpadea su
+  casillero vacío. La flecha al borde de la pantalla (opción 2) queda para si hiciera falta.
+  Escenario `ultimo_talisman` (4/4); pasan `fases`, `efectos_recoleccion` y `pausa_fase`.
+- Pisotón generoso (regla de Mariano, `CONFIG.PISOTON_GENEROSO`, para probar y deshacer con activo: false): cayendo,
+  lo pisa siempre que alguna parte de Moncho esté más arriba que la cabeza del enemigo, aunque lo toque de costado.
+  Vale para demonios, fantasma y jefe. `pisar_desde_alto` (11/11) con los casos de costado y con la regla apagada;
+  pasan `combate`, `fantasma`, `jefe_oni`, `jefe_ogro`, `boulder`, `efectos_recoleccion`.
+- Para después (Mariano está de acuerdo): en vez de emparchar casos como el pataleo, que la pausa de fase frene también
+  la lógica del juego (correrla según el tiempo del juego, no el de la pantalla), guardando los botones apretados
+  mientras está frenado. Toca el bucle del juego: con la batería completa.
+- Katana más generosa con el tiempo (Mariano: "a veces aprieto a tiempo y muero igual"), `FISICA.katanaGenerosa`:
+  buffer: apretar hasta 150 ms antes de que termine la espera entre golpes (320 ms, más 250 si el anterior falló) no se
+  pierde, sale apenas se puede; empate: si el enemigo toca a la vez a Moncho y a la katana, primero el katanazo (antes
+  la física veía primero el choque). Las dos se apagan (buffer: 0, empate: false). Escenario `katana_tiempo` (4/4);
+  pasan las de katana, `golpes`, `combate`, `samurai` y `gimnasio`. Si no alcanza, sospechar de la pausa por fallar
+  (`katanaFallo`) y de enemigos que llegan por atrás.
 
 ## 2026-11-29 - Mariano y Claude: ideas de jefes y sala, y hoja de tiles nueva
 

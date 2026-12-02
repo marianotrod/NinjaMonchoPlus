@@ -4,6 +4,7 @@ import { ARMAS } from '../entidades/Armas.js';
 import { estilo } from '../sistemas/Estilo.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { Sonido } from '../sistemas/Sonido.js';
+import { formaQueFalta } from '../sistemas/UltimoTalisman.js';
 
 const TIPOS = ['cuadrado', 'triangulo', 'rombo'];
 
@@ -135,6 +136,12 @@ export default class UIScene extends Phaser.Scene {
   }
 
   mostrarInventario(conteo) {
+    // El parpadeo del que faltaba se corta antes: el bucle vuelve a pintar cada casillero como corresponde
+    if (this.parpadeoFalta) {
+      this.parpadeoFalta.tween.remove();
+      this.parpadeoFalta.icono.setScale(1);
+      this.parpadeoFalta = null;
+    }
     TIPOS.forEach(tipo => {
       const iconos = this.hudTalismanes[tipo];
       const cantidad = Math.min(conteo[tipo], 3);
@@ -155,7 +162,19 @@ export default class UIScene extends Phaser.Scene {
         this.tweens.add({ targets: iconos, y: 5, duration: 100, yoyo: true, repeat: 1 });
       }
     });
+    this.marcarQueFalta(conteo);
     this.conteoPrevio = { ...conteo };
+  }
+
+  // Falta un solo talismán: su casillero vacío parpadea en el color de la marca (CONFIG.ULTIMO_TALISMAN)
+  marcarQueFalta(conteo) {
+    const { activo, hud, color } = CONFIG.ULTIMO_TALISMAN;
+    const tipo = activo && hud ? formaQueFalta(conteo) : null;
+    if (!tipo) return;
+    const icono = this.hudTalismanes[tipo][Math.min(conteo[tipo], 2)];
+    icono.setTint(color).setAlpha(1);
+    const tween = this.tweens.add({ targets: icono, alpha: 0.25, scale: 1.25, duration: 260, yoyo: true, repeat: -1, ease: 'Stepped' });
+    this.parpadeoFalta = { icono, tween };
   }
 
   mostrarVidas(vidas) {
@@ -288,7 +307,8 @@ export default class UIScene extends Phaser.Scene {
   }
 
   // Primero los bonos de tiempo y de jefe pasan al puntaje; después las monedas de cada jugador, por su combo máximo.
-  // Todo de a poco, con un tic que sube de tono, y al final el puntaje salta.
+  // Todo de a poco y hacia arriba (cada bono cuenta de 0 a lo que vale, mientras sube el puntaje), con un tic que sube
+  // de tono, y al final el puntaje salta.
   mostrarNivelCompletado(datos) {
     const cantidad = datos.jugadores;
     const bonos = [];
@@ -297,14 +317,14 @@ export default class UIScene extends Phaser.Scene {
     const textoBono = (bono, valor) => `${i18n.t(bono.clave)} +${valor}`;
     const totalBonos = bonos.reduce((suma, bono) => suma + bono.valor, 0);
 
-    // Una línea por jugador: lo que valían sus monedas, su combo máximo y lo que le falta pasar al puntaje
+    // Una línea por jugador: lo que valían sus monedas, su combo máximo y lo que lleva sumado al puntaje
     const monedas = (datos.monedas || []).slice(0, cantidad);
     const conMonedas = monedas.some(cobro => cobro.monedas > 0) ? monedas : [];
-    const textoMonedas = (i, restan) => `${i18n.jugador(i)} ${i18n.t('monedas')} ${conMonedas[i].valor} X${conMonedas[i].combo} +${restan}`;
+    const textoMonedas = (i, suma) => `${i18n.jugador(i)} ${i18n.t('monedas')} ${conMonedas[i].valor} X${conMonedas[i].combo} +${suma}`;
     const antes = datos.puntajes.map((puntaje, i) => puntaje - totalBonos - (conMonedas[i] ? conMonedas[i].puntos : 0));
 
-    const lineas = bonos.map(bono => [textoBono(bono, bono.valor), bono.color]);
-    conMonedas.forEach((cobro, i) => lineas.push([textoMonedas(i, cobro.puntos), '#FBBF24']));
+    const lineas = bonos.map(bono => [textoBono(bono, 0), bono.color]);
+    conMonedas.forEach((cobro, i) => lineas.push([textoMonedas(i, 0), '#FBBF24']));
     if (lineas.length + cantidad < 6) lineas.push(['', '#FFFFFF']);
     lineas.push(...this.lineasPuntaje(antes, cantidad));
     const panel = this.crearPanel(`${i18n.t('nivel')} ${datos.nivel}\n${i18n.t('completado')}`, '#4ADE80', lineas, i18n.t('continuar'));
@@ -319,7 +339,7 @@ export default class UIScene extends Phaser.Scene {
       etapas.push((siguiente) => {
         const base = [...puntajes];
         this.contarDeAPoco(20, (t, paso) => {
-          bonos.forEach((bono, i) => textosBono[i].setText(textoBono(bono, Math.round(bono.valor * (1 - t)))));
+          bonos.forEach((bono, i) => textosBono[i].setText(textoBono(bono, Math.round(bono.valor * t))));
           base.forEach((puntaje, i) => { puntajes[i] = Math.round(puntaje + totalBonos * t); });
           mostrarPuntajes();
           Sonido.beep(this, 500 + paso * 30, 0.03, 0.05);
@@ -334,7 +354,7 @@ export default class UIScene extends Phaser.Scene {
         const base = [...puntajes];
         this.contarDeAPoco(30, (t, paso) => {
           conMonedas.forEach((cobro, i) => {
-            textosMonedas[i].setText(textoMonedas(i, Math.round(cobro.puntos * (1 - t))));
+            textosMonedas[i].setText(textoMonedas(i, Math.round(cobro.puntos * t)));
             puntajes[i] = Math.round(base[i] + cobro.puntos * t);
           });
           mostrarPuntajes();

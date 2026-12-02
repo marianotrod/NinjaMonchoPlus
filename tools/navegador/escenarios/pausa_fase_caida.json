@@ -1,0 +1,38 @@
+{
+ "descripcion": "Pausa de fase (Recolección a Cacería) con Moncho cayendo de un salto: congelado en el aire, la altura de caída no sigue sumando (no pasa al pataleo)",
+ "query": "?debug&nivel=3&mapa=n-paredes&enemigos=ninguno",
+ "pasos": [
+  {
+   "hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'",
+   "timeout": 8000,
+   "nombre": "arranca la Recolección"
+  },
+  {
+   "wait": 2500
+  },
+  {
+   "eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.sinItems(), prueba.proteger(1), true)"
+  },
+  {
+   "hasta": "prueba.jugador(1).enPiso",
+   "timeout": 3000,
+   "nombre": "en el piso"
+  },
+  {
+   "eval": "(() => { const j = S.jugador; window.reg = []; window.yMin = 1e9; window.yMax = -1e9; window.maxAlt = 0; window.pataleo = false; window.mirar = setInterval(() => { yMin = Math.min(yMin, j.body.y); yMax = Math.max(yMax, j.body.y); maxAlt = Math.max(maxAlt, j.alturaCaida); if (j.anims.currentAnim && j.anims.currentAnim.key.includes('caidaAlta')) pataleo = true; reg.push([Math.round(j.body.y), Math.round(j.alturaCaida), Math.round(j.body.velocity.y), S.pausaDeFase ? S.pausaDeFase.etapa[0] : '-', Math.round((S.velocidadJuego ?? 1) * 100)].join(' ')); }, 16); prueba.ponerJugador(1, j.x, j.y - 150, 0, -220); setTimeout(() => prueba.completarRecoleccion(1), 100); return true; })()"
+  },
+  {
+   "wait": 6000
+  },
+  {
+   "verificar": "la altura de caída es lo que bajó de verdad y no hay pataleo",
+   "eval": "(clearInterval(mirar), { pataleo, deMas: Math.round(maxAlt - (yMax - yMin)) })",
+   "espera": {
+    "pataleo": false,
+    "deMas": {
+     "max": 4
+    }
+   }
+  }
+ ]
+}

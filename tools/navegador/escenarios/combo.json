@@ -25,7 +25,7 @@
     {"hasta": "prueba.panel() !== null", "timeout": 4000, "nombre": "aparece el panel"},
     {"verificar": "al final se cobran las monedas: lo que valían por el combo máximo", "eval": "datosFin.monedas[0]", "espera": {"monedas": 6, "valor": 600, "combo": 3, "puntos": 1800}},
     {"verificar": "el panel muestra la línea de monedas de J1", "eval": "prueba.panel().some(l => l.startsWith('J1 MONEDAS 600 X3'))"},
-    {"hasta": "prueba.panel().every(l => !l.includes('+') || l.endsWith('+0'))", "timeout": 8000, "nombre": "termina de contar"},
-    {"verificar": "el número baja a cero y el puntaje queda con el bono y las monedas", "eval": "({ linea: prueba.panel().find(l => l.startsWith('J1 MONEDAS')), total: prueba.panel().includes(`J1  ${prueba.estado().puntajes[0]}`), suma: prueba.estado().puntajes[0] - antesFin >= 2000 + 1800 })", "espera": {"linea": "J1 MONEDAS 600 X3 +0", "total": true, "suma": true}}
+    {"hasta": "prueba.panel().some(l => l === 'J1 MONEDAS 600 X3 +1800')", "timeout": 8000, "nombre": "termina de contar"},
+    {"verificar": "el número sube hasta lo que valen y el puntaje queda con el bono y las monedas", "eval": "({ linea: prueba.panel().find(l => l.startsWith('J1 MONEDAS')), total: prueba.panel().includes(`J1  ${prueba.estado().puntajes[0]}`), suma: prueba.estado().puntajes[0] - antesFin >= 2000 + 1800 })", "espera": {"linea": "J1 MONEDAS 600 X3 +1800", "total": true, "suma": true}}
   ]
 }

@@ -1,0 +1,33 @@
+{
+  "descripcion": "Katana generosa con el tiempo (FISICA.katanaGenerosa): apretar un poco antes de poder no se pierde, y si el enemigo toca a la vez a Moncho y a la katana gana el katanazo",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), prueba.sinEnemigos(), S.enemigosCongelados = true, window.daños = 0, ((j) => { const d = j.aplicarDaño.bind(j); j.aplicarDaño = (...a) => { daños++; return d(...a); }; })(S.jugador), true)"},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 3000, "nombre": "Moncho en el piso"},
+    {"wait": 300},
+
+    {"eval": "(async () => { window.F = (await import('./config.js')).FISICA; const j = S.jugador; j.ultimoAtaque = -9999; j.castigoKatana = 0; j.atacar({}); window.t0 = j.ultimoAtaque; return true; })()"},
+    {"wait": 220},
+    {"eval": "(S.jugador.castigoKatana = 0, S.jugador.atacar({}), { pendiente: !!S.jugador.ataquePendiente })"},
+    {"wait": 300},
+    {"verificar": "apretado 100 ms antes de poder: el golpe sale igual, apenas termina la espera", "eval": "({ salio: S.jugador.ultimoAtaque > t0, pendiente: !!S.jugador.ataquePendiente })", "espera": {"salio": true, "pendiente": false}},
+    {"wait": 600},
+    {"eval": "(F.katanaGenerosa.buffer = 0, S.jugador.ultimoAtaque = -9999, S.jugador.castigoKatana = 0, S.jugador.atacar({}), window.t0 = S.jugador.ultimoAtaque, true)"},
+    {"wait": 220},
+    {"eval": "(S.jugador.castigoKatana = 0, S.jugador.atacar({}), true)"},
+    {"wait": 300},
+    {"verificar": "sin el buffer, como antes: ese golpe se pierde", "eval": "({ salio: S.jugador.ultimoAtaque > t0 })", "espera": {"salio": false}},
+    {"eval": "(F.katanaGenerosa.buffer = 150, true)"},
+    {"wait": 600},
+
+    {"eval": "(window.empate = () => { prueba.sinEnemigos(); prueba.quitarProteccion(1); daños = 0; const j = S.jugador; j.ultimoAtaque = -9999; j.castigoKatana = 0; j.atacar({}); const e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 0, 0)]; e.body.moves = false; e.body.reset(j.x + (j.flipX ? -1 : 1) * (j.body.width / 2 + e.body.width / 2 - 3), j.body.bottom - e.body.height / 2); window.e = e; return true; }, empate())"},
+    {"wait": 300},
+    {"verificar": "toca a la vez a Moncho y a la katana: gana el katanazo, sin daño", "eval": "({ daños, muerto: !e.active || e.muerto })", "espera": {"daños": 0, "muerto": true}},
+    {"wait": 1500},
+    {"eval": "(F.katanaGenerosa.empate = false, empate())"},
+    {"wait": 300},
+    {"verificar": "sin el empate, como antes: el choque llega primero", "eval": "({ daños })", "espera": {"daños": 1}},
+    {"eval": "(F.katanaGenerosa.empate = true, true)"}
+  ]
+}

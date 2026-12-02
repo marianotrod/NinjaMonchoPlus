@@ -292,6 +292,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     // Mirando la pared: atacar, disparar o el dash lo dan vuelta antes, así van hacia adelante
     if (input.recienAtaque || input.recienEspecial || input.recienDash) this.dejarDeMirarPared();
     if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
+    else if (this.ataquePendiente) this.atacarPendiente();
     if (input.recienEspecial) this.usarEspecial();
 
     const ahora = this.sceneRef.time.now;
@@ -603,8 +604,12 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   // --- CAER DE MUY ALTO Y BOULDER (CONFIG.CAIDA_ALTA y CONFIG.BOULDER) ---
   // Suma lo que baja. Subir o agarrarse de una pared lo reinicia. El salto del wrap (de abajo a arriba) no resta.
+  // Lo que bajó desde el cuadro anterior, medido acá: deltaY() de Phaser es el último paso de la física, y con el juego
+  // frenado (la pausa de fase) hay cuadros sin paso en los que se volvería a sumar, hasta llegar al pataleo.
   medirCaida(enElPiso, tocandoPared) {
-    const dy = this.body.deltaY();
+    const y = this.body.y;
+    const dy = this.yMedida === undefined ? 0 : y - this.yMedida;
+    this.yMedida = y;
     this.alturaAlAterrizar = enElPiso ? this.alturaCaida : 0;
     if (enElPiso || tocandoPared || this.body.velocity.y <= 0) this.alturaCaida = 0;
     else if (dy > 0 && dy < MUNDO.tile * 2) this.alturaCaida += dy;
@@ -798,7 +803,13 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   atacar({ forzar = false, duracion = FISICA.katanaDuracion, arriba = false, apunte = null } = {}) {
     if (!forzar && arrojarLlave(this.sceneRef, this)) return;  // Rescate: con la llave en la mano, la arroja
     const ahora = this.sceneRef.time.now;
-    if (!forzar && ahora < this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0)) return;
+    const libre = this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0);
+    if (!forzar && ahora < libre) {
+      // Apretó un poco antes de poder: se guarda y sale apenas se pueda (FISICA.katanaGenerosa.buffer)
+      if (libre - ahora <= FISICA.katanaGenerosa.buffer) this.ataquePendiente = { hasta: libre + 1, arriba, apunte };
+      return;
+    }
+    this.ataquePendiente = null;
     this.ultimoAtaque = ahora;
     this.castigoKatana = 0;
 
@@ -834,6 +845,18 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       katana.destroy();
       this.katana = null;
     });
+  }
+
+  // El katanazo guardado sale cuando termina la espera (con la dirección de cuando se apretó)
+  atacarPendiente() {
+    const pendiente = this.ataquePendiente;
+    const ahora = this.sceneRef.time.now;
+    if (this.estado !== ESTADO.LIBRE || ahora > pendiente.hasta + FISICA.katanaGenerosa.buffer) {
+      this.ataquePendiente = null;
+      return;
+    }
+    if (ahora < this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0)) return;
+    this.atacar({ arriba: pendiente.arriba, apunte: pendiente.apunte });
   }
 
   // Ángulo del tajo (grados, 0 adelante, 90 arriba). Con el stick, el que apunta; con teclado o cruz, arriba + costado es 45.

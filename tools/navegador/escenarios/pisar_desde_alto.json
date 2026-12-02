@@ -1,5 +1,5 @@
 {
- "descripcion": "Pisar enemigos cayendo desde cualquier altura (también rápido, de alto), y que rozarlos de costado no cuente; un enemigo que entra (intocable) parpadea lento y de golpe",
+ "descripcion": "Pisar enemigos cayendo desde cualquier altura (también rápido, de alto), el pisotón generoso de costado (CONFIG.PISOTON_GENEROSO) y el parpadeo de un enemigo intocable",
  "query": "?debug&gimnasio",
  "pasos": [
   {
@@ -144,17 +144,58 @@
    "wait": 700
   },
   {
-   "eval": "(reg.length = 0, prueba.quitarProteccion(1), prueba.ponerJugador(1, e.x - e.body.width / 2 - S.jugador.body.width / 2 - 1, e.body.top + 10 - S.jugador.body.height / 2, 60, 100), true)"
+   "eval": "(async () => { (await import('./config.js')).CONFIG.PISOTON_GENEROSO.activo = true; reg.length = 0; prueba.quitarProteccion(1); prueba.ponerJugador(1, e.x - e.body.width / 2 - S.jugador.body.width / 2 - 1, e.body.top + S.jugador.body.height + 2 - S.jugador.body.height / 2, 60, 100); return true; })()"
   },
   {
    "wait": 1100
   },
   {
-   "verificar": "cayendo al costado y chocándolo de lado: no es pisotón",
+   "verificar": "cayendo de costado con todo el cuerpo más abajo que su cabeza: choque, no pisotón",
    "eval": "({ pisoton: reg.includes('pisoton') })",
    "espera": {
     "pisoton": false
    }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(async () => { (await import('./config.js')).CONFIG.PISOTON_GENEROSO.activo = true; reg.length = 0; prueba.quitarProteccion(1); prueba.ponerJugador(1, e.x - e.body.width / 2 - S.jugador.body.width / 2 - 1, e.body.top + 12 - S.jugador.body.height / 2, 60, 100); return true; })()"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "pisotón generoso: cayendo y rozándolo de costado con la cabeza más arriba que la suya, cuenta",
+   "eval": "({ pisoton: reg.includes('pisoton') })",
+   "espera": {
+    "pisoton": true
+   }
+  },
+  {
+   "eval": "(prueba.sinEnemigos(), prueba.ponerJugador(1, colX + 40, 200, 0, 0), S.enemigosCongelados = true, (prueba.crearEnemigo('esqueleto', colX, 200), window.e = S.enemigos.getChildren().filter(x => x.active && !x.muerto).pop()), true)"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "eval": "(async () => { (await import('./config.js')).CONFIG.PISOTON_GENEROSO.activo = false; reg.length = 0; prueba.quitarProteccion(1); prueba.ponerJugador(1, e.x - e.body.width / 2 - S.jugador.body.width / 2 - 1, e.body.top + 12 - S.jugador.body.height / 2, 60, 100); return true; })()"
+  },
+  {
+   "wait": 1100
+  },
+  {
+   "verificar": "con el pisotón generoso apagado, ese mismo roce no cuenta (como antes)",
+   "eval": "({ pisoton: reg.includes('pisoton') })",
+   "espera": {
+    "pisoton": false
+   }
+  },
+  {
+   "eval": "(async () => { (await import('./config.js')).CONFIG.PISOTON_GENEROSO.activo = true; return true; })()"
   },
   {
    "eval": "(prueba.sinEnemigos(), S.enemigosCongelados = true, window.ent = S.enemigos.getChildren()[prueba.enemigoEntrando('esqueleto', colX)], ent.body.reset(colX, 200), window.alfas = [], (function medir(t0) { alfas.push(Math.round(ent.alpha * 100) / 100); if (performance.now() - t0 < 700) requestAnimationFrame(() => medir(t0)); })(performance.now()), true)"
