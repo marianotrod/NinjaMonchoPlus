@@ -44,6 +44,8 @@ El detalle fino de cada cambio está en `git log`.
   la física veía primero el choque). Las dos se apagan (buffer: 0, empate: false). Escenario `katana_tiempo` (4/4);
   pasan las de katana, `golpes`, `combate`, `samurai` y `gimnasio`. Si no alcanza, sospechar de la pausa por fallar
   (`katanaFallo`) y de enemigos que llegan por atrás.
+- Pendiente (Mariano): revisar la posición y el tamaño de algunas cosas de la UI. Por ejemplo, el cartelito de que el
+  segundo jugador puede entrar (abajo a la derecha) tapaba unos pinchos del mapa.
 
 ## 2026-11-29 - Mariano y Claude: ideas de jefes y sala, y hoja de tiles nueva
 
