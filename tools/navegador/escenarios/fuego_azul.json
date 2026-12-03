@@ -7,7 +7,7 @@
 
     {"eval": "(prueba.crearItem('coin', 150, 180), Rv.resolverGolpe(S, S.items.getChildren()[0], Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 60, vy: 120 } })), true)"},
     {"hasta": "azules().length > 0", "timeout": 2000, "nombre": "la moneda empujada toca el piso"},
-    {"verificar": "lo que empujás deja una llama azul donde toca el piso", "eval": "({ azules: azules().length, x: Math.abs(azules()[0].x - S.items.getChildren()[0].x) < 40, piso: azules()[0].y > 250 })", "espera": {"azules": 1, "x": true, "piso": true}},
+    {"verificar": "lo que empujás deja una llama azul donde toca el piso", "eval": "({ azules: azules().length, x: Math.abs(azules()[0].x - S.items.getChildren()[0].x) < 40, piso: azules()[0].y > 250, dibujo: azules()[0].texture.key })", "espera": {"azules": 1, "x": true, "piso": true, "dibujo": "llamaAzul"}},
     {"wait": 600},
     {"verificar": "solo el primer toque con el piso", "eval": "({ azules: azules().length })", "espera": {"azules": 1}},
 

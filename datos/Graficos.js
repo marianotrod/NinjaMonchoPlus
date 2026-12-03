@@ -13,7 +13,8 @@ export const GRAFICOS = [
 // Hojas de cuadros de 16x16 en una fila. La animación usa todos los cuadros que tenga el PNG: se pueden agregar sin tocar código.
 //   shuriken y bumeran: girando, dibujados yendo a la derecha (el juego los da vuelta, no los rota)
 //   bomba: la mecha largando chispas
-export const GRAFICOS_ANIMADOS = ['llama', 'flechasamurai', 'shuriken', 'bumeran', 'bomba'];
+//   llamaAzul: la llama del fuego azul (pergamino fuegoAzul), con los mismos cuadros que la naranja
+export const GRAFICOS_ANIMADOS = ['llama', 'llamaAzul', 'flechasamurai', 'shuriken', 'bumeran', 'bomba'];
 
 // Como los animados, pero se ven una sola vez y desaparecen.
 //   arma_destruccion: cuando un arma que no explota se rompe (shuriken, bumerán, cuchilla, flecha)

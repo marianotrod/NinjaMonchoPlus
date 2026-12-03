@@ -109,17 +109,17 @@ export function crearBolaAzul(escena, duenio, x, y, vx, vy) {
 
 // duenio: el jugador, si es fuego azul (sin dueño, naranja)
 export function encenderLlama(escena, x, piso, duenio = null) {
-  const llama = escena.llamas.create(x, piso - 8, 'llama').setDepth(PROFUNDIDAD.PELIGROS);
+  const textura = duenio ? 'llamaAzul' : 'llama';
+  const llama = escena.llamas.create(x, piso - 8, textura).setDepth(PROFUNDIDAD.PELIGROS);
   if (duenio) {
     llama.bando = BANDO.JUGADORES;
     llama.duenio = duenio;
     llama.golpeados = new Set();  // A cada demonio lo golpea una vez
-    llama.setTint(COLOR_FUEGO_AZUL);
   }
   const bola = (bx, by, vx, vy) => (duenio ? crearBolaAzul(escena, duenio, bx, by, vx, vy) : crearBola(escena, bx, by, vx, vy));
   llama.body.setSize(12, 12);
   llama.body.setOffset(2, 4);
-  llama.play('llama');
+  llama.play(textura);
   escena.time.delayedCall(duracionLlama(escena), () => {
     if (!llama.active) return;
     if (llama.body) llama.body.enable = false;
