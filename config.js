@@ -119,8 +119,9 @@ export const CONFIG = {
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
   // Pergaminos
   DURACION_FURIA: 6000,         // Con "la furia se pasa": lo que dura enfurecido un demonio (ms)
-  RADIO_IMAN: 72,               // Distancia a la que el imán atrae talismanes (px)
-  FUERZA_IMAN: 500,             // Aceleración hacia el ninja (px/s²)
+  // Imán de talismanes: tres niveles que se suman (uno por pergamino). radio: distancia a la que atrae (px);
+  // fuerza: aceleración hacia el ninja (px/s²)
+  IMAN: [{ radio: 40, fuerza: 250 }, { radio: 56, fuerza: 375 }, { radio: 72, fuerza: 500 }],
   PROB_MUNICION_GRATIS: 0.2,
   // Parry que devuelve (roadmap 5.12): con true lo tienen todos, sin pergamino. velocidad: cuánto más rápido vuelve
   PARRY_DEVUELVE: { siempre: false, velocidad: 1.3, minima: 160 },
@@ -131,7 +132,7 @@ export const CONFIG = {
   PROB_PARRY_RECARGA: 0.2,
   PROB_LLAMA_BOLA: 0.3,         // Una llama que se apaga escupe otra bola
   PROB_BOLA_EXTRA: 0.2,
-  ESPERA_EXTENSION_TRAMPA: 1500, // Una trampa se extiende como mucho una vez cada este tiempo (ms)
+  ESPERA_EXTENSION_TRAMPA: 5000, // Una trampa se extiende como mucho una vez cada este tiempo (ms); la nueva también espera
   PLATAFORMA_ANCHO: 3,          // Doble salto nivel 2: tiles de la plataforma fantasma
   PLATAFORMA_DURACION: 3000,    // Lo que dura la plataforma fantasma (ms); el último segundo titila
   BOLA_CELESTE_DURACION: 2500,  // Caída pesada nivel 2: lo que vive cada bola celeste (ms)
@@ -200,6 +201,10 @@ export const CONFIG = {
   // rompan. duracion: 0 salta directo (pixel perfect todo el tiempo); más, se acerca de a poco (los cuadros del medio
   // tienen zoom fraccionario). salida: al pasar de nivel, lo que tarda en volver a 1 antes del pase (ms).
   GOLPE_FINAL: { zoom: 2, duracion: 0, esperaPanel: 600, salida: 300 },
+  // Bomba de humo (sistemas/BombaHumo.js): Moncho aparece con humo si su spawn está en la zona visible y desaparece con
+  // humo al terminar el nivel. fps: velocidad de la animación (19 cuadros); cuadro: en cuál aparece o desaparece
+  // (el 8 es el más tapado). activa: false, como antes (cae desde el spawn y el nivel cambia sin humo)
+  BOMBA_HUMO: { activa: true, fps: 20, cuadro: 8 },
   APARICION_JEFE: 1000,         // El jefe aparece a este tiempo de empezada la intro (ms)
 
   BONO_POR_SEGUNDO: 100,
@@ -260,7 +265,7 @@ export const CONFIG = {
   },
 
   // Vida que le saca cada cosa a un jefe
-  DAÑO_GOLPE: { katana: 1, proyectil: 1, pisoton: 2, explosion: 3, boulder: 2 }
+  DAÑO_GOLPE: { katana: 1, proyectil: 1, pisoton: 2, explosion: 3, boulder: 2, llama: 1 }
 };
 
 // Parámetros de movimiento del ninja. Gravedad efectiva = gravedadMundo + gravedadJugador = 800 px/s².
@@ -301,7 +306,7 @@ export const FISICA = {
   velocidadItemLanzado: 120,           // Un ítem empujado golpea hasta que anda más lento que esto (px/s)
   // Un ítem empujado es letal (con aura) hasta rebotar 'rebotes' veces contra el escenario o pasar 'duracion' ms;
   // después sigue golpeando hasta frenar, pero solo aturde (también en la Cacería) y ya no lleva aura
-  itemLetal: { activo: true, rebotes: 2, duracion: 1200 },
+  itemLetal: { activo: true, rebotes: 2, duracion: 2000 },
   estelaPeligro: { activa: true, cada: 35, dura: 220, alfa: 0.55 },  // La estela de lo que vuela y daña: cada cuántos ms deja una copia y lo que dura
   auraPeligro: { activa: false, alfa: 0.9 },  // El aura de llama alrededor de lo que vuela y daña (graficos/aura.png)
   // Brillo que sigue la forma del dibujo de lo que vuela y daña, del color de a quién daña (solo con WebGL).

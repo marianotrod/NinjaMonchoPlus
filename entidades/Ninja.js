@@ -12,6 +12,7 @@ import { Sonido } from '../sistemas/Sonido.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { arrojarLlave } from '../mundo/Rescate.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion } from '../datos/Animaciones.js';
+import { aparecerConHumo } from '../sistemas/BombaHumo.js';
 
 export const ESTADO = {
   APARECIENDO: 'apareciendo',   // Cae hasta tocar el piso, sin control
@@ -1049,6 +1050,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
     this.body.reset(x, y);
     this.dashDisponible = true;
+    aparecerConHumo(this.sceneRef, this);  // Con el punto a la vista, aparece con humo (si no, cae desde arriba)
   }
 
   // Rescatado: vuelve a la partida desde donde estaba la jaula, como al reaparecer

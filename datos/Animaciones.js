@@ -61,8 +61,8 @@ export const ANIMACIONES = {
     aturdido:     { cuadros: '27-28', fps: 8 },
     despertar:    { cuadros: '30-31', fps: 8 },
     muerto:       { cuadros: '33-36', fps: 8 },
-    brinco:       { cuadros: '38' },                       // Los dos saltitos antes de la carga
-    carga:        { cuadros: '39-40', fps: 14, loop: true },  // Boulder roll
+    brinco:       { cuadros: '38' },                       // Subiendo del primer brinco antes de la carga
+    carga:        { cuadros: '39-40', fps: 14, loop: true },  // Bolita: desde que baja del primer brinco y en el boulder roll
     preparaCarga: { cuadros: '21' }                        // Solo si la carga no tiene saltos
   },
   volador: {

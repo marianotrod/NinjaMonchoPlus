@@ -20,11 +20,14 @@
 //
 // Los textos están en i18n.js como perg_<id>.
 import { equiparEnPartida } from '../entidades/Armas.js';
+import { CONFIG } from '../config.js';
 
 export const POSITIVO = 'positivo';
 export const NEGATIVO = 'negativo';
 
-export const TOPE_TIEMPO_EXTRA = 10;  // Los segundos de más o de menos dejan de salir al llegar a este valor
+// Más y menos tiempo: segundos que suma o resta cada pergamino (solo a la Recolección). Dejan de salir al llegar al tope
+export const SEGUNDOS_PERGAMINO = 3;
+export const TOPE_TIEMPO_EXTRA = 12;
 
 const jugador = (partida, j) => partida.mods.jugadores[j];
 const global = (partida) => partida.mods.global;
@@ -68,14 +71,20 @@ export const EFECTOS = [
   {
     id: 'masTiempo', tipo: POSITIVO, incompatible: ['menosTiempo'],
     disponible: (partida) => global(partida).tiempoExtra < TOPE_TIEMPO_EXTRA,
-    aplicar: (partida) => { global(partida).tiempoExtra++; }
+    aplicar: (partida) => { global(partida).tiempoExtra += SEGUNDOS_PERGAMINO; }
   },
   arma('shuriken'),
   arma('bumeran'),
   arma('bomba'),
   { id: 'escudo', tipo: POSITIVO, aplicar: (partida, j) => { jugador(partida, j).escudos++; } },
   marca('furiaTemporal', POSITIVO, 'todos', 'alguno'),
-  marca('iman', POSITIVO, 'jugador', 'ambos'),
+  // Imán: niveles que se suman (CONFIG.IMAN); sale mientras algún jugador en juego no lo tenga al máximo
+  {
+    id: 'iman', tipo: POSITIVO,
+    disponible: (partida, enJuego) => enJuego.some(j => jugador(partida, j).iman < CONFIG.IMAN.length),
+    aplicar: (partida, j) => { jugador(partida, j).iman = Math.min(CONFIG.IMAN.length, jugador(partida, j).iman + 1); }
+  },
+  marca('fuegoAzul', POSITIVO, 'jugador', 'ambos'),
   marca('municionGratis', POSITIVO, 'jugador', 'ambos'),
   marca('trampaPiedra', POSITIVO, 'jugador', 'ambos'),
   marca('bombaAlMorir', POSITIVO, 'jugador', 'ambos'),
@@ -93,7 +102,7 @@ export const EFECTOS = [
   {
     id: 'menosTiempo', tipo: NEGATIVO, incompatible: ['masTiempo'],
     disponible: (partida) => global(partida).tiempoExtra > -TOPE_TIEMPO_EXTRA,
-    aplicar: (partida) => { global(partida).tiempoExtra--; }
+    aplicar: (partida) => { global(partida).tiempoExtra -= SEGUNDOS_PERGAMINO; }
   },
   marca('pisarEnfurece', NEGATIVO, 'jugador', 'ambos'),
   marca('contagio', NEGATIVO, 'todos', 'alguno'),

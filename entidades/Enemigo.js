@@ -3,6 +3,7 @@ import { BANDO, CONFIG, FISICA } from '../config.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion, listaDeCuadros } from '../datos/Animaciones.js';
 import { envolverX, fueraDeVista } from '../mundo/Mundo.js';
 import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
+import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 
 export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, configConfiguracion) {
@@ -523,6 +524,11 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         // Qué animación va con cada acción
         const deAccion = { risa: 'risa', aviso: 'lanzar', apuntar: 'preparaArco', disparo: 'disparar', preparaSalto: 'preparaSalto',
             preparar: 'preparaCarga', brinco: 'brinco', carga: 'carga', tiro: this.accion && this.accion.animacion };
+        // Samurái: sube del primer brinco estirado y, al empezar a bajar, se hace bolita hasta el final de la carga
+        if (tipo === 'brinco' && (this.accion.paso > 0 || this.accion.bolita || (this.accion.despego && this.body.velocity.y >= 0))) {
+            this.accion.bolita = true;
+            if (this.animar('carga')) return;
+        }
         if (tipo && deAccion[tipo] && this.animar(deAccion[tipo])) return;
         if (!enPiso) {
             this.animar(this.body.velocity.y < 0 ? 'subir' : 'caer');
@@ -622,7 +628,10 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (this.enfurecido || this.muerto) return;
         if (this.scene.modsGlobal.furiaTemporal) {
             if (this.timerFuria) this.timerFuria.remove();
-            this.timerFuria = this.scene.time.delayedCall(CONFIG.DURACION_FURIA, () => this.calmar());
+            this.timerFuria = this.scene.time.delayedCall(CONFIG.DURACION_FURIA, () => {
+                if (this.enfurecido && !this.muerto) anotarPergamino(this.scene, 'furiaTemporal');
+                this.calmar();
+            });
         }
         this.enfurecido = true;
         this.multVelocidad = multiplicador;

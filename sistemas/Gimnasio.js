@@ -34,7 +34,7 @@ const VIDAS = 9;  // Se rellenan solas: en el gimnasio no se pierde
 // Lo de Moncho que está en CONFIG y en MUNDO (el resto de CONFIG queda en "Otros")
 const CONFIG_MONCHO = ['CAIDA_ALTA', 'BOULDER', 'PISAR_PROYECTIL', 'PARRY_DEVUELVE', 'PROB_PARRY_RECARGA', 'PROYECTILES_BUSCAN',
   'ESPERA_RESPAWN', 'INVUL_RESPAWN', 'INVUL_INICIO', 'PLATAFORMA_ANCHO', 'PLATAFORMA_DURACION', 'BOLA_CELESTE_DURACION',
-  'RADIO_IMAN', 'FUERZA_IMAN'];
+  'IMAN'];
 const CONFIG_ENEMIGOS = ['ENTRADA_ENEMIGO', 'DURACION_FURIA', 'ESPERA_BOMBA_FURIOSO'];
 const CONFIG_JEFES = ['DAÑO_GOLPE', 'APARICION_JEFE'];
 const MUNDO_FIJO = ['columnas', 'filas', 'columnasOcultas', 'filasOcultas', 'tile'];  // Forma del mapa: no se calibra
@@ -645,7 +645,7 @@ const AYUDA_MODS = {
   explotanAlMorir: 'Un demonio furioso suelta una bomba al morir (CONFIG.ESPERA_BOMBA_FURIOSO).',
   minas: 'A veces, en vez de una moneda, cae una mina (CONFIG.PROB_MINA).',
   bombasEspeciales: 'A veces, en vez de una moneda, cae una bomba que explota sola (CONFIG.PROB_BOMBA_ESPECIAL).',
-  proyectilDejaBola: 'Los tiros enemigos, al romperse, dejan una bola de fuego.',
+  proyectilDejaBola: 'Los tiros enemigos dejan fuego (una llama) en el primer toque con el piso; las paredes y el techo no cuentan.',
   llamaBola: 'Las llamas que se apagan a veces escupen otra bola de fuego (CONFIG.PROB_LLAMA_BOLA).',
   trampaSeExtiende: 'Tocar una trampa (un jugador o un enemigo) la extiende a un bloque vecino (CONFIG.ESPERA_EXTENSION_TRAMPA).',
   bolaExtra: 'Los tiles de fuego a veces escupen dos bolas en vez de una (CONFIG.PROB_BOLA_EXTRA).',
@@ -656,7 +656,8 @@ const AYUDA_MODS = {
   knockback: 'Multiplica cuánto lo empuja un golpe recibido (1 = normal).',
   rebotesExtra: 'Rebotes de más para los tiros de sus armas, contra el escenario.',
   escudos: 'Veces que sobrevive a un golpe que lo mataría (no sirve contra el fantasma).',
-  iman: 'Atrae los talismanes cercanos (CONFIG.RADIO_IMAN y FUERZA_IMAN).',
+  iman: 'Nivel del imán (0 a 3): atrae los talismanes cercanos y lo que lanzan las explosiones enemigas, más fuerte y desde más lejos con cada nivel (CONFIG.IMAN).',
+  fuegoAzul: 'Lo que tirás o empujás deja fuego azul en el primer toque con el piso: golpea a los demonios (a vos, solo con fuego amigo).',
   municionGratis: 'A veces un tiro no gasta munición (CONFIG.PROB_MUNICION_GRATIS).',
   trampaPiedra: 'Las trampas que toca se vuelven piedra en lugar de golpearlo.',
   bombaAlMorir: 'Al morir suelta una bomba.',

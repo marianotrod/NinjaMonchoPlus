@@ -38,6 +38,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.spritesheet('coin', `${A}sprites/coin.png`, { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('demonio', `${A}sprites/demonio.png`, { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('escudo_roto', `${A}sprites/escudo_roto-Sheet.png`, { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('bomba-humo', `${A}sprites/SmokeBomb-Sheet.png`, { frameWidth: 48, frameHeight: 48 });
 
     GRAFICOS.forEach(clave => this.load.image(clave, `${A}graficos/${clave}.png`));
     // Íconos de los pergaminos: el de la carta y el grabado en la pared de la sala (archivos distintos, para cambiar uno sin el otro)
@@ -110,5 +111,7 @@ export default class BootScene extends Phaser.Scene {
 
     crearAnimaciones(this.anims);  // Las de Moncho y las de los enemigos con hoja de cuadros (datos/Animaciones.js)
     this.anims.create({ key: 'escudo-roto', frames: this.anims.generateFrameNumbers('escudo_roto', { start: 0, end: 3 }), frameRate: 8 });
+    // Bomba de humo: 19 cuadros en dos filas de 16 (sistemas/BombaHumo.js)
+    this.anims.create({ key: 'bomba-humo', frames: this.anims.generateFrameNumbers('bomba-humo', { start: 0, end: 18 }), frameRate: CONFIG.BOMBA_HUMO.fps });
   }
 }

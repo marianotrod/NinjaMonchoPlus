@@ -5,6 +5,7 @@
 // La trampa y el fuego son bloques sólidos. Lo que hacen está en NinjaMonchoScene y en mundo/Fuego.js.
 import { LOGICA, MUNDO, TILES } from '../config.js';
 import { CARAS } from './Fuego.js';
+import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 
 const aX = (col) => (col - MUNDO.columnasOcultas) * MUNDO.tile + MUNDO.tile / 2;
 const aY = (fila) => (fila - MUNDO.filasOcultas) * MUNDO.tile + MUNDO.tile / 2;
@@ -88,7 +89,9 @@ export function puedeSerTrampa(scene, c, f) {
 export function trampasAlAzar(scene, cantidad) {
   const candidatos = [];
   scene.logica.forEach((fila, f) => fila.forEach((tipo, c) => { if (puedeSerTrampa(scene, c, f)) candidatos.push([c, f]); }));
-  Phaser.Utils.Array.Shuffle(candidatos).slice(0, cantidad).forEach(([c, f]) => cambiarTile(scene, c, f, LOGICA.TRAMPA, TILES.TRAMPA));
+  const elegidos = Phaser.Utils.Array.Shuffle(candidatos).slice(0, cantidad);
+  elegidos.forEach(([c, f]) => cambiarTile(scene, c, f, LOGICA.TRAMPA, TILES.TRAMPA));
+  if (elegidos.length) anotarPergamino(scene, 'trampasAlAzar', { bloques: elegidos.length });
 }
 
 // Una trampa tocada contagia a un bloque vecino
@@ -101,6 +104,10 @@ export function extenderTrampa(scene, bloque) {
   if (posibles.length) {
     const [c, f] = Phaser.Utils.Array.GetRandom(posibles);
     cambiarTile(scene, c, f, LOGICA.TRAMPA, TILES.TRAMPA);
+    // La recién contagiada no contagia enseguida: si no, crece en cadena
+    const nueva = scene.bloquesPorCelda.get(`${c},${f}`);
+    if (nueva) nueva.proximaExtension = ahora + scene.esperaExtension;
+    anotarPergamino(scene, 'trampaSeExtiende', { col: c, fila: f, trampas: scene.logica.flat().filter(t => t === LOGICA.TRAMPA).length });
   }
 }
 

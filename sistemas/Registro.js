@@ -2,12 +2,14 @@
 // Registro de la partida, para revisar algo raro después (CONFIG.REGISTRO). Guarda siempre los últimos segundos:
 //   cuadros: cada cuadro, por jugador, dónde está, a qué velocidad, en qué estado y animación, y qué botones aprieta
 //   eventos: saltos, rebotes (y por qué), pisotones, aterrizajes, daño, cambios de fase...
+//   pergaminos: cada vez que uno actúa queda un evento 'pergamino' (efecto); al cerrar cada nivel, un 'resumen de
+//   pergaminos' con cuántas veces actuó cada uno y qué pergaminos tenía cada jugador
 // Los eventos se guardan desde que se abre el juego; los cuadros, solo los últimos segundos (pesan más).
 // Con F8 (o "Guardar registro" en la pausa) se descarga un .json con todo eso, más los números de config del momento;
 // también solo al perder una vida o en el game over (descargaAutomatica). Vive fuera de la escena: sobrevive a los cambios de nivel.
 import { CONFIG, FISICA } from '../config.js';
 
-const memoria = { cuadros: [], eventos: [] };
+const memoria = { cuadros: [], eventos: [], efectos: {} };
 const ahoraReal = () => Math.round(performance.now());
 
 // Teclas de la escena del juego (se llama en create)
@@ -17,6 +19,27 @@ export function prepararRegistro(escena) {
   tecla.on('down', () => descargarRegistro(escena));
   escena.events.once('shutdown', () => tecla.removeAllListeners());
   anotar(escena, 'nivel', { nivel: escena.nivelActual, mapa: escena.partida && escena.partida.datosNivel && escena.partida.datosNivel.id, sala: !!escena.esSala });
+  memoria.efectos = {};
+  escena.events.once('shutdown', () => {
+    if (Object.keys(memoria.efectos).length || pergaminosTomados(escena)) anotar(escena, 'resumen de pergaminos', resumenPergaminos(escena));
+  });
+}
+
+// Un pergamino actuó: id del efecto (el de datos/Pergaminos.js) y lo que ayude a entenderlo. quien: el ninja (o null)
+export function efecto(escena, id, datos = {}, quien = null) {
+  if (!CONFIG.REGISTRO.activo || !escena) return;
+  memoria.efectos[id] = (memoria.efectos[id] || 0) + 1;
+  anotar(escena, 'pergamino', { efecto: id, ...datos }, quien);
+}
+
+// Qué pergaminos tomó cada jugador en la partida: { id: [J1, J2] }
+function pergaminosTomados(escena) {
+  const tomados = escena.partida && escena.partida.tomados;
+  return tomados && Object.keys(tomados).length ? tomados : null;
+}
+
+export function resumenPergaminos(escena) {
+  return { nivelDe: escena.nivelActual, vecesQueActuo: { ...memoria.efectos }, tomados: pergaminosTomados(escena) };
 }
 
 // Un evento: tipo y lo que haga falta para entenderlo. quien: el ninja (o null)
@@ -53,6 +76,7 @@ export function armarRegistro(escena) {
     botones: 'I izquierda, D derecha, A arriba, B abajo, S salto, K katana, E especial, H dash; en minúscula, recién apretado',
     cuadros: memoria.cuadros,
     eventos: memoria.eventos,
+    pergaminos: resumenPergaminos(escena),
     config: { FISICA, CONFIG }
   };
 }

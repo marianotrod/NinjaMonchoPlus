@@ -177,6 +177,8 @@ const ASIGNADAS = [
   ['menu_mover', 'Menú: mover el cursor', 'TitleScene / HowToPlay', [b(440, 0.04, 0.06)]],
   ['menu_elegir', 'Menú: elegir', 'TitleScene', [b(880, 0.06, 0.08)]],
   ['menu_volumen', 'Opciones: probar volumen de sonido', 'OptionsScene', [b(660, 0.08, 0.12)]],
+  ['aviso_disparo', 'Aviso: un enemigo va a disparar', 'AvisoDisparo.js', [s(520, 1040, 0.2, 0.06)]],
+  ['bomba_humo', 'Bomba de humo (Moncho aparece o desaparece)', 'BombaHumo.js', [r(0.25, 0.12)]],
 ];
 
 const POSIBLES = [
@@ -303,7 +305,7 @@ const PANEO_SUGERIDO = new Set([
   // Peligros: avisan de dónde vienen
   'demonio_aparece', 'esqueleto_lanza', 'samurai_ataca', 'volador_explota', 'proyectil_enemigo', 'explosion', 'lanzar_bola_fuego',
   'fantasma_aparece', 'fantasma_enojado', 'jefe_embestida', 'jefe_pared', 'jefe_aterriza', 'jefe_dispara', 'jefe_golpeado',
-  'llave_suelta', 'rescate',
+  'llave_suelta', 'rescate', 'aviso_disparo', 'bomba_humo',
   // Moncho (con 2 jugadores, cada uno sabe que fue suyo)
   'salto', 'doble_salto', 'salto_pared', 'trepar', 'agarrarse_pared', 'dash', 'katana', 'katana_fallo', 'katana_choca', 'aturdir_katana',
   'lanzar_shuriken', 'lanzar_bumeran', 'lanzar_bomba', 'sin_municion', 'aterrizaje', 'aterrizaje_justo', 'aterrizaje_pesado',

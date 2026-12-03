@@ -1,0 +1,37 @@
+{
+  "descripcion": "Fuego azul (pergamino fuegoAzul) y naranja (proyectilDejaBola): el primer toque con el piso deja una llama; la azul golpea a los demonios (aturde en la Recolección, mata en la Cacería) y no a Moncho",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"wait": 2000, "eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.Rv = await import('./reglas/Resolvedor.js'); window.Fu = await import('./mundo/Fuego.js'); prueba.sinEnemigos(); prueba.sinItems(); prueba.ponerTiempo(90); prueba.ponerJugador(1, 40, 264); prueba.proteger(1); prueba.tomarEfecto(1, 'fuegoAzul'); window.azules = () => S.llamas.getChildren().filter(l => l.bando === 'jugadores' && l.body && l.body.enable); window.naranjas = () => S.llamas.getChildren().filter(l => !l.bando && l.body && l.body.enable); return true; })()"},
+
+    {"eval": "(prueba.crearItem('coin', 150, 180), Rv.resolverGolpe(S, S.items.getChildren()[0], Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 60, vy: 120 } })), true)"},
+    {"hasta": "azules().length > 0", "timeout": 2000, "nombre": "la moneda empujada toca el piso"},
+    {"verificar": "lo que empujás deja una llama azul donde toca el piso", "eval": "({ azules: azules().length, x: Math.abs(azules()[0].x - S.items.getChildren()[0].x) < 40, piso: azules()[0].y > 250 })", "espera": {"azules": 1, "x": true, "piso": true}},
+    {"wait": 600},
+    {"verificar": "solo el primer toque con el piso", "eval": "({ azules: azules().length })", "espera": {"azules": 1}},
+
+    {"eval": "(window.llama = azules()[0], prueba.quitarProteccion(1), prueba.ponerJugador(1, llama.x, 264), true)"},
+    {"wait": 150},
+    {"verificar": "la llama azul no quema a Moncho", "eval": "({ aturdido: prueba.jugador(1).aturdido, muerto: prueba.jugador(1).muerto })", "espera": {"aturdido": false, "muerto": false}},
+    {"eval": "(prueba.proteger(1), prueba.ponerJugador(1, 40, 264), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', llama.x, 264)], e.intocable = false, true)"},
+    {"hasta": "e.aturdido", "timeout": 1500, "nombre": "el demonio pisa la llama azul"},
+    {"verificar": "en la Recolección, la llama azul aturde al demonio (no lo enfurece ni lo mata)", "eval": "({ aturdido: !!e.aturdido, enfurecido: !!e.enfurecido, muerto: !!e.muerto })", "espera": {"aturdido": true, "enfurecido": false, "muerto": false}},
+    {"eval": "(prueba.sinEnemigos(), S.llamas.clear(true, true), true)"},
+
+    {"eval": "(prueba.ponerModGlobal('proyectilDejaBola', true), window.p = S.dispararProyectilEnemigo(300, 200, 0, 150, { gravedad: true }), true)"},
+    {"hasta": "!p.active", "timeout": 2000, "nombre": "el tiro enemigo cae al piso"},
+    {"verificar": "un tiro enemigo que toca el piso deja una llama naranja", "eval": "({ naranjas: naranjas().length, azules: azules().length })", "espera": {"naranjas": 1, "azules": 0}},
+    {"eval": "(S.llamas.clear(true, true), window.p = S.dispararProyectilEnemigo(60, 240, -250, 0), true)"},
+    {"hasta": "!p.active", "timeout": 2000, "nombre": "el tiro enemigo choca contra la pared"},
+    {"verificar": "contra la pared no deja fuego", "eval": "({ naranjas: naranjas().length })", "espera": {"naranjas": 0}},
+    {"eval": "(prueba.ponerModGlobal('proyectilDejaBola', false), true)"},
+
+    {"eval": "(prueba.completarRecoleccion(), true)"},
+    {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "empieza la Cacería"},
+    {"wait": 600},
+    {"eval": "(prueba.sinEnemigos(), prueba.proteger(1), prueba.ponerJugador(1, 40, 264), Fu.encenderLlama(S, 300, 272, S.jugador), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 300, 264)], e.intocable = false, e.escudo = false, true)"},
+    {"hasta": "!e.active || e.muerto", "timeout": 1500, "nombre": "el demonio pisa la llama azul en la Cacería"},
+    {"verificar": "en la Cacería, la llama azul mata", "eval": "({ muerto: !e.active || !!e.muerto })", "espera": {"muerto": true}}
+  ]
+}

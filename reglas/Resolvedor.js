@@ -14,7 +14,7 @@ import { i18n } from '../i18n.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { GOLPE_AL_NINJA } from './Fases.js';
 import { soltarLlave } from '../mundo/Rescate.js';
-import { anotar } from '../sistemas/Registro.js';
+import { anotar, efecto as anotarPergamino } from '../sistemas/Registro.js';
 
 // normal: lo aturden y lo dañan. invulnerable: lo aturden, pero no recibe daño. intocable: no le pasa nada.
 export const PROTECCION = { NORMAL: 'normal', INVULNERABLE: 'invulnerable', INTOCABLE: 'intocable' };
@@ -47,14 +47,18 @@ function empujeDesde(origen, objetivo) {
 // Un proyectil o una explosión de un jugador solo golpea a un jugador si algún modificador lo permite.
 // Con fuego amigo todo es negro y golpea a todos, incluido quien lo lanzó.
 export function golpeaAliado(escena, golpe, ninja) {
-  if (golpe.tipo !== 'proyectil' && golpe.tipo !== 'explosion') return false;
+  if (golpe.tipo !== 'proyectil' && golpe.tipo !== 'explosion' && golpe.tipo !== 'llama') return false;  // llama: el fuego azul
   const { fuegoAmigo, dañoPropio } = escena.modsGlobal;
   return fuegoAmigo || (golpe.duenio === ninja && dañoPropio);
 }
 
 function golpearNinja(escena, ninja, golpe) {
-  if (golpe.bando === ninja.bando && !golpeaAliado(escena, golpe, ninja)) {
-    if (golpe.tipo === 'proyectil') return;
+  const aliado = golpe.bando === ninja.bando;
+  if (aliado && golpeaAliado(escena, golpe, ninja) && !ninja.muerto && !ninja.eliminado && escena.reglas.jugable) {
+    anotarPergamino(escena, escena.modsGlobal.fuegoAmigo ? 'fuegoAmigo' : 'dañoPropio', { golpe: golpe.tipo, de: golpe.duenio ? golpe.duenio.indice + 1 : null }, ninja);
+  }
+  if (aliado && !golpeaAliado(escena, golpe, ninja)) {
+    if (golpe.tipo === 'proyectil' || golpe.tipo === 'llama') return;
     const { vx, vy } = empujeDe(golpe, FISICA.empujeNinja);
     ninja.empujar(vx, vy);
     return;
@@ -75,6 +79,7 @@ function golpearNinja(escena, ninja, golpe) {
   // Pergamino: el escudo se gasta y salva de una muerte. Al fantasma no le importa.
   if (muere && !esFantasma && ninja.mods.escudos > 0) {
     ninja.mods.escudos--;
+    anotarPergamino(escena, 'escudo', { quedan: ninja.mods.escudos }, ninja);
     escena.mostrarTextoFlotante(ninja.x, ninja.y - 16, i18n.t('escudo_usado'), '#93C5FD');
     muere = false;
   }
@@ -156,12 +161,17 @@ function lanzarItem(escena, item, golpe) {
   const { vx, vy } = golpe.empuje ?? empujeDesde(golpe.origen, item);
   item.setVelocity(vx, vy);
   item.lanzador = golpe.duenio ?? null;
+  item.lanzadoEn = escena.time.now;
+  item.fuegoDejado = false;  // Fuego azul: lo deja el primer toque con el piso de cada empujón
   item.golpeados = new Set();
-  // Letal por unos rebotes o un rato (FISICA.itemLetal); lo lleva la escena (contarRebotesItem)
+  // Letal por unos rebotes o un rato (FISICA.itemLetal); lo lleva la escena (contarRebotesItem).
+  // Los rebotes de más de quien lo empuja (pergamino 'rebotes') también cuentan, y cada uno suma su parte del rato
   const { activo, rebotes, duracion } = FISICA.itemLetal;
+  const extra = (golpe.duenio && golpe.duenio.mods && golpe.duenio.mods.rebotesExtra) || 0;
   item.letal = true;
-  item.rebotesLetales = activo ? rebotes : Infinity;
-  item.letalHasta = activo ? escena.time.now + duracion : Infinity;
+  item.rebotesLetales = activo ? rebotes + extra : Infinity;
+  item.rebotesExtraLetales = activo ? extra : 0;
+  item.letalHasta = activo ? escena.time.now + duracion * (1 + extra / Math.max(1, rebotes)) : Infinity;
   item.tocaba = true;  // Si sale desde el piso, eso no cuenta como rebote
 }
 

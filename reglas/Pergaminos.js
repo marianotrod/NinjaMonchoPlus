@@ -8,7 +8,9 @@ export const MODS_JUGADOR_BASE = {
   velocidad: 1, salto: 1, knockback: 1, municionInfinitaCaceria: false,
   rebotesExtra: 0,      // Rebotes de más para sus proyectiles
   escudos: 0,           // Veces que sobrevive a una muerte (no al fantasma)
-  iman: false, municionGratis: false, trampaPiedra: false, bombaAlMorir: false,
+  iman: 0,              // Nivel del imán (0 a CONFIG.IMAN.length)
+  fuegoAzul: false,     // Lo que tira o empuja deja fuego azul en el primer toque con el piso
+  municionGratis: false, trampaPiedra: false, bombaAlMorir: false,
   saltoPisoton: false, parryRecarga: false, katanaLarga: false, katanaAlta: false, katanaAtrae: false, parry360: false, parryDevuelve: false,
   proyectilesBuscan: false,
   pisarEnfurece: false, fantasmaRapido: false

@@ -74,7 +74,8 @@ export const Bestiario = {
                 pesos: { seguir: 5, pausa: 2, salto: 2, bajar: 1 },
                 pausa: 900,
                 salto: -260,
-                // Carga (boulder roll): ve al ninja delante, brinca en el lugar (saltos: alturas en px, su altura y la mitad)
+                // Carga (boulder roll): ve al ninja delante, brinca en el lugar (saltos: alturas en px, su altura y la mitad;
+                // al bajar del primero ya se hace bolita)
                 // y se larga a rodar. Sin saltos, espera 'aviso' ms
                 carga: { distancia: 128, saltos: [16, 8], aviso: 350, velocidad: 240, duracion: 700, espera: 1500 },
                 // Cada tanto se da vuelta hacia el ninja más cercano y tira una flecha en arco hacia adelante

@@ -37,6 +37,9 @@ Hace falta un servidor estático (los módulos ES no cargan desde `file://`):
 - `tools/editor/`: editor de niveles. Con el juego servido, abrir http://localhost:5501/tools/editor/ en Chrome o Edge.
   Online, Probar no guarda: le pasa el nivel al juego por localStorage (`?debug&borrador`). Junto a Probar se elige en qué
   fase empieza (`&fase=caceria`), si corre el reloj (`&sinTiempo`) y qué enemigos aparecen (`&enemigos=nivel:5`, `esqueleto:2,samurai:1` o `ninguno`).
+- `tools/interacciones/`: mapa de interacciones de los pergaminos (http://localhost:5501/tools/interacciones/): qué sistema
+  toca cada uno, combos, huecos. Escrito a mano en `datos.js`: al agregar o cambiar un pergamino, actualizarlo (el
+  escenario `interacciones` falla si falta uno).
 - `tools/`: scripts de soporte (no son parte del juego). `.venv/` y `node_modules/` no se versionan.
 
 ## Para ahorrar tokens
@@ -50,7 +53,7 @@ Hace falta un servidor estático (los módulos ES no cargan desde `file://`):
 - Los escenarios hablan con el juego a través de `window.prueba` (`sistemas/PuertaPruebas.js`, solo con `?debug`), no con
   las variables internas. Al reorganizar código se adapta la puerta, no los escenarios. Formato de los pasos: ver `probar.js`.
 - Algo raro en una partida de Mariano: F8 (o "Guardar registro" en la pausa) descarga `registro_FECHA.json` (eventos de la sesión y cuadros de
-  los últimos 90 s; también se baja solo al perder una vida; `sistemas/Registro.js`). Está en Descargas: leerlo en vez de adivinar.
+  los últimos 90 s; cada vez que actúa un pergamino y un resumen por nivel; también se baja solo al perder una vida; `sistemas/Registro.js`). Está en Descargas: leerlo en vez de adivinar.
 - Revisar sintaxis rápido: copiar el `.js` a un `.mjs` temporal y `node --check`.
 - Inventario de assets en lugar de abrir imágenes: `.venv/Scripts/python tools/assets_info.py`
 - Documentos docx/pdf/pptx/xlsx: dejarlos en `Docs/fuentes/` y correr `.venv/Scripts/python tools/convertir_docs.py`;

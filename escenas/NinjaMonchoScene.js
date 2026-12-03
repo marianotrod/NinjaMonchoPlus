@@ -6,7 +6,7 @@ import Fantasma from '../entidades/Fantasma.js';
 import Jefe from '../entidades/Jefe.js';
 import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, trampasAlAzar } from '../mundo/CargadorNivel.js';
 import { bordeVerticalOpuesto, costadoLibre, wrapear } from '../mundo/Mundo.js';
-import { actualizarFuego, crearBola, crearBolaCeleste } from '../mundo/Fuego.js';
+import { actualizarFuego, crearBolaCeleste, fuegoAlPiso } from '../mundo/Fuego.js';
 import { actualizarRescate, objetosSueltos, prepararRescate } from '../mundo/Rescate.js';
 import { ARRANQUE_DEBUG, BANDO, COLORES, CONFIG, DEBUG, FISICA, LOGICA, MUNDO, PAD, PROFUNDIDAD, TECLAS, TILES } from '../config.js';
 import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel } from '../reglas/Partida.js';
@@ -21,7 +21,8 @@ import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
 import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Ambiente.js';
 import { actualizarUltimoTalisman } from '../sistemas/UltimoTalisman.js';
 import { entrarAlNivel, salirDelNivel } from '../sistemas/TransicionNivel.js';
-import { anotar, descargaAutomatica, prepararRegistro, registrarCuadro } from '../sistemas/Registro.js';
+import { aparecerConHumo, desaparecerConHumo, ocultarNinja, spawnVisible } from '../sistemas/BombaHumo.js';
+import { anotar, descargaAutomatica, prepararRegistro, registrarCuadro, efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
 import { ARMAS, actualizarProyectiles, chocarProyectil, empujarItem, romperProyectil, soltarBomba } from '../entidades/Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -126,6 +127,9 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.jugadores.push(this.jugador);
     this.conectarFisicasJugador(this.jugador);
     if (partida.vidas[0] <= 0) this.jugador.retirar();
+    // Con el spawn a la vista, Moncho espera oculto a que termine el pase entre niveles y aparece con humo
+    this.esperandoEntrada = true;
+    if (CONFIG.BOMBA_HUMO.activa && spawnVisible(this.spawns[0]) && this.jugador.active) ocultarNinja(this.jugador);
 
     if (this.cantidadJugadores === 2) {
       this.crearPlayer2();
@@ -148,9 +152,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       },
       // Los voladores no chocan; los caminantes atraviesan las pasarelas mientras bajan de una
       (enemigo, bloque) => !enemigo.rasgos.volador.activo && !(bloque.esOneWay && this.time.now < enemigo.atravesando), this);
-    this.physics.add.overlap(this.enemigos, this.llamas, (enemigo) => enemigo.enfurecer(), (enemigo) => !enemigo.intocable);
+    // El fuego naranja enfurece a los demonios; el azul (de un jugador) los golpea
+    this.physics.add.overlap(this.enemigos, this.llamas, (enemigo, llama) => (llama.bando === BANDO.JUGADORES ? this.quemarDemonio(enemigo, llama) : enemigo.enfurecer()),
+      (enemigo) => !enemigo.intocable);
     // Pergamino: la furia se contagia entre demonios
-    this.physics.add.overlap(this.enemigos, this.enemigos, (a, b) => { a.enfurecer(); b.enfurecer(); },
+    this.physics.add.overlap(this.enemigos, this.enemigos, (a, b) => { a.enfurecer(); b.enfurecer(); anotarPergamino(this, 'contagio'); },
       (a, b) => this.modsGlobal.contagio && a !== b && a.enfurecido !== b.enfurecido && !a.intocable && !b.intocable);
     this.physics.add.overlap(this.items, this.enemigos, this.impactoItem, (item) => itemLanzado(item) && item.lanzador.bando !== BANDO.DEMONIOS, this);
     // Boulder nivel 2: un enemigo disparado golpea a los otros
@@ -163,9 +169,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       this.detonarPeligro(peligro);
     }, (proyectil) => proyectil.bando === BANDO.JUGADORES, this);
     this.physics.add.collider(this.proyectiles, this.bloquesFisicos,
-      (proyectil) => {
-        if (proyectil.bando === BANDO.JUGADORES) chocarProyectil(this, proyectil);
-        else if (!proyectil.rebota) this.chocarProyectilEnemigo(proyectil);
+      (proyectil, bloque) => {
+        if (proyectil.bando === BANDO.JUGADORES) {
+          if (this.tocaPiso(proyectil, bloque)) fuegoAlPiso(this, proyectil, bloque.body.top);
+          chocarProyectil(this, proyectil);
+        } else if (!proyectil.rebota) this.chocarProyectilEnemigo(proyectil, bloque);
       },
       (proyectil, bloque) => (proyectil.bando === BANDO.DEMONIOS
         ? proyectil.rebota || (!proyectil.atraviesaBloques && !bloque.esOneWay)
@@ -202,7 +210,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.events.off('resume', alReanudar));
 
     // Si viene de otro nivel, primero el desplazamiento (el nivel anterior baja y este entra desde arriba)
-    this.events.once(EVENTOS.UI_LISTA, () => entrarAlNivel(this, () => this.mostrarIntro()));
+    this.events.once(EVENTOS.UI_LISTA, () => entrarAlNivel(this, () => {
+      this.esperandoEntrada = false;
+      this.jugadores.filter(j => j.enHumo).forEach(j => aparecerConHumo(this, j));
+      this.mostrarIntro();
+    }));
     prepararRegistro(this);
     const anotarFase = (fase) => anotar(this, 'fase', { fase });
     this.events.on(EVENTOS.FASE, anotarFase);
@@ -449,10 +461,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     partida.datosNivel = null;
     partida.enSala = true;
     partida.cartas = armarCartas(partida);
-    salirDelNivel(this, () => {
+    desaparecerConHumo(this, () => salirDelNivel(this, () => {
       this.scene.stop('UIScene');
       this.scene.restart();
-    });
+    }));
   }
 
   // ==========================================
@@ -557,10 +569,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       partida.enSala = false;
       partida.cartas = null;
       partida.datosNivel = null;
-      salirDelNivel(this, () => {
+      desaparecerConHumo(this, () => salirDelNivel(this, () => {
         this.scene.stop('UIScene');
         this.scene.restart();
-      });
+      }));
     });
   }
 
@@ -757,7 +769,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // Cada jugador tiene su fantasma: muera como muera, el suyo desaparece, y nunca quedan dos para uno solo
   alMorirNinja(jugador) {
     if (this.persecucion) anularCombo(this, jugador.indice);  // Morir con el reloj en cero anula el combo máximo
-    if (jugador.mods.bombaAlMorir) soltarBomba(this, jugador);
+    if (jugador.mods.bombaAlMorir) {
+      soltarBomba(this, jugador);
+      anotarPergamino(this, 'bombaAlMorir', {}, jugador);
+    }
     this.fantasmas.filter(fantasma => fantasma.objetivo === jugador).forEach(fantasma => this.quitarFantasma(fantasma));
   }
 
@@ -847,7 +862,9 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.physics.add.overlap(jugador, this.items, this.tocarItem, enJuego, this);
 
     this.physics.add.overlap(jugador, this.peligros, (j, peligro) => { if (peligro.explotaAlTocar) this.detonarPeligro(peligro); }, enJuego, this);
-    this.physics.add.overlap(jugador, this.llamas, (j, llama) => this.golpearConTile(j, 'llama', llama.x), enJuego, this);
+    this.physics.add.overlap(jugador, this.llamas, (j, llama) => (llama.bando === BANDO.JUGADORES
+      ? resolverGolpe(this, j, crearGolpe('llama', { duenio: llama.duenio, fuenteX: llama.x }))
+      : this.golpearConTile(j, 'llama', llama.x)), enJuego, this);
 
     this.physics.add.overlap(jugador, this.enemigos, (j, demonio) => {
       this.tocarDemonio(j, demonio);
@@ -906,6 +923,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
 
     this.jugador2 = new Ninja(this, this.spawns[1].x, this.spawns[1].y, 'ninja_coop', TECLAS.J2, 'coop', 1);
     if (this.padIndexP2 !== null) this.jugador2.control.asignarPad(this.padIndexP2);
+    // Con el spawn a la vista, aparece con humo (al empezar el nivel, junto con el J1)
+    if (CONFIG.BOMBA_HUMO.activa && spawnVisible(this.spawns[1])) {
+      if (this.esperandoEntrada) ocultarNinja(this.jugador2);
+      else aparecerConHumo(this, this.jugador2);
+    }
 
     this.jugadores.push(this.jugador2);
     this.brillar(this.jugador2, !!this.reglas.brilloInmortal);
@@ -1078,7 +1100,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
 
     actualizarCombos(this, delta * (this.velocidadJuego ?? 1));
     this.items.getChildren().forEach(item => {
-      if (item.esTalisman) this.atraerConIman(item, delta);
+      // El imán atrae talismanes y también lo que lanzan las explosiones de los demonios (que daña: un riesgo)
+      if (item.esTalisman || (item.lanzador === LANZADOR_DEMONIOS && itemLanzado(item))) this.atraerConIman(item, delta);
       if (item.lanzador && !itemLanzado(item)) {
         item.lanzador = null;
         this.colorearItem(item);
@@ -1197,15 +1220,16 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     [-1, 1].forEach(direccion => crearBolaCeleste(this, ninja, ninja.x + direccion * 8, ninja.y - 4, direccion * 120, -160));
   }
 
-  // Pergamino: el imán atrae los talismanes cercanos hacia quien lo tiene
+  // Pergamino: el imán atrae los talismanes cercanos hacia quien lo tiene, más fuerte y desde más lejos con cada nivel
   atraerConIman(item, delta) {
     this.jugadores.forEach(j => {
       if (!j.mods.iman || !j.active || j.muerto) return;
+      const nivel = CONFIG.IMAN[Math.min(j.mods.iman, CONFIG.IMAN.length) - 1];
       const dx = j.x - item.x;
       const dy = j.y - item.y;
       const distancia = Math.hypot(dx, dy);
-      if (distancia > CONFIG.RADIO_IMAN || distancia < 1) return;
-      const fuerza = CONFIG.FUERZA_IMAN * delta / 1000;
+      if (distancia > nivel.radio || distancia < 1) return;
+      const fuerza = nivel.fuerza * delta / 1000;
       item.setVelocity(item.body.velocity.x + dx / distancia * fuerza, item.body.velocity.y + dy / distancia * fuerza);
     });
   }
@@ -1243,8 +1267,14 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // Pergaminos negativos: a veces cae una mina o una bomba especial en vez de la moneda
   spawnearMoneda({ conPeligros = true } = {}) {
     const g = this.modsGlobal;
-    if (conPeligros && g.minas && Math.random() < CONFIG.PROB_MINA) return this.soltarPeligro('mina');
-    if (conPeligros && g.bombasEspeciales && Math.random() < CONFIG.PROB_BOMBA_ESPECIAL) return this.soltarPeligro('bomba-especial');
+    if (conPeligros && g.minas && Math.random() < CONFIG.PROB_MINA) {
+      anotarPergamino(this, 'minas');
+      return this.soltarPeligro('mina');
+    }
+    if (conPeligros && g.bombasEspeciales && Math.random() < CONFIG.PROB_BOMBA_ESPECIAL) {
+      anotarPergamino(this, 'bombasEspeciales');
+      return this.soltarPeligro('bomba-especial');
+    }
     const xAleatoria = Phaser.Math.Between(32, 480);
     const item = this.items.create(xAleatoria, -8, 'coin');
 
@@ -1409,7 +1439,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     demonio.setCollideWorldBounds(true);
     demonio.arrancar();
     this.brillar(demonio, !!this.reglas.brilloInmortal);
-    if (this.modsGlobal.primerEnemigoEscudo && !this.primerEnemigoCreado) demonio.ponerEscudo();
+    if (this.modsGlobal.primerEnemigoEscudo && !this.primerEnemigoCreado) {
+      demonio.ponerEscudo();
+      anotarPergamino(this, 'primerEnemigoEscudo');
+    }
     this.primerEnemigoCreado = true;
     if (enfurecido) demonio.enfurecer();
 
@@ -1529,7 +1562,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       this.hitStop(50);
       Sonido.efecto(this, 'snd-grito', 0.25);
       resolverGolpe(this, demonio, crearGolpe('pisoton', { duenio: jugador }));
-      if (jugador.mods.pisarEnfurece && !demonio.muerto) demonio.enfurecer(); // Pergamino negativo
+      if (jugador.mods.pisarEnfurece && !demonio.muerto && !demonio.enfurecido) { // Pergamino negativo
+        demonio.enfurecer();
+        anotarPergamino(this, 'pisarEnfurece', {}, jugador);
+      }
       return;
     }
 
@@ -1566,6 +1602,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   matarEnemigo(enemigo, jugador) {
     if (enemigo.muerto) return;
     const sueltaBomba = enemigo.enfurecido && this.modsGlobal.explotanAlMorir; // Pergamino negativo
+    if (sueltaBomba) anotarPergamino(this, 'explotanAlMorir');
     const puntos = CONFIG.PUNTOS_BAJA * this.modsGlobal.multPuntos;
     if (jugador) {
       this.sumarPuntos(jugador.indice, puntos);
@@ -1640,12 +1677,15 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.efectoChispas(p.x, p.y, 0xffffff);
     const bumeranAjeno = p.tipo === 'bumeran';  // El bumerán de otro jugador se rompe siempre: no cambia de dueño
     if (bumeranAjeno && p.duenio) p.duenio.bumeranActivo = null;
-    if (!bumeranAjeno && (ninja.mods.parryDevuelve || CONFIG.PARRY_DEVUELVE.siempre)) this.devolverProyectil(ninja, p);
-    else romperProyectil(this, p);
+    if (!bumeranAjeno && (ninja.mods.parryDevuelve || CONFIG.PARRY_DEVUELVE.siempre)) {
+      this.devolverProyectil(ninja, p);
+      if (ninja.mods.parryDevuelve) anotarPergamino(this, 'parryDevuelve', {}, ninja);
+    } else romperProyectil(this, p);
     // Pergamino: el parry a veces da un tiro más por este nivel
     if (ninja.mods.parryRecarga && ninja.arma && Math.random() < CONFIG.PROB_PARRY_RECARGA) {
       ninja.municion++;
       this.events.emit(EVENTOS.ARMA, ninja.indice, ninja.arma, ninja.municion);
+      anotarPergamino(this, 'parryRecarga', { municion: ninja.municion }, ninja);
     }
   }
 
@@ -1663,6 +1703,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     p.autor = null;
     p.golpeados = new Set();
     p.nacimiento = this.time.now;
+    // Es un tiro nuevo y tuyo: los rebotes de un tiro enemigo (ninguno) más los tuyos de pergamino, como cualquier arma tuya
+    p.rebotesRestantes = ninja.mods.rebotesExtra;
+    p.rebotesExtra = ninja.mods.rebotesExtra;
+    p.ultimoChoque = -Infinity;
+    p.fuegoDejado = false;
     p.setVelocity(vx, vy);
   }
 
@@ -1711,11 +1756,14 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.enemigos.getChildren().slice().forEach(enemigo => golpeA(enemigo, impulso(enemigo)));
     // Pergamino negativo: la explosión de los demonios lanza monedas y talismanes como proyectiles suyos (rosas)
     const lanzaItems = bando === BANDO.DEMONIOS && this.modsGlobal.explosionesLanzan;
+    let lanzados = 0;
     this.items.getChildren().forEach(item => {
       const empuje = impulso(item);
       if (!empuje) return;
+      lanzados++;
       resolverGolpe(this, item, crearGolpe('explosion', { duenio: lanzaItems ? LANZADOR_DEMONIOS : duenio, bando, empuje, fuenteX: x }));
     });
+    if (lanzaItems && lanzados) anotarPergamino(this, 'explosionesLanzan', { items: lanzados });
     objetosSueltos(this).forEach(objeto => {
       const empuje = impulso(objeto);
       if (empuje) objeto.setVelocity(empuje.vx, empuje.vy);
@@ -1759,6 +1807,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   tocarTrampa(jugador, bloque) {
     if (jugador.mods.trampaPiedra) {
       cambiarTile(this, bloque.col, bloque.fila, LOGICA.SOLIDO, TILES.PIEDRA);
+      anotarPergamino(this, 'trampaPiedra', {}, jugador);
       this.efectoChispas(bloque.x, bloque.y, 0x9ca3af);
       return;
     }
@@ -1778,10 +1827,22 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     return adentro;
   }
 
-  chocarProyectilEnemigo(proyectil) {
-    const { x, y } = proyectil;
+  // Pergamino negativo: el primer toque con el piso deja fuego (naranja). Romperlo de otro modo (la katana) lo anula
+  chocarProyectilEnemigo(proyectil, bloque) {
+    if (this.tocaPiso(proyectil, bloque)) fuegoAlPiso(this, proyectil, bloque.body.top);
     chocarProyectil(this, proyectil);
-    if (!proyectil.active && this.modsGlobal.proyectilDejaBola && !proyectil.atraviesaBloques) crearBola(this, x, y - 4, 0, -80);
+  }
+
+  // Pegó desde arriba: es el piso (no una pared ni el techo). Por la posición: después del choque la velocidad ya cambió
+  tocaPiso(objeto, bloque) {
+    return objeto.body.bottom <= bloque.body.top + 4;
+  }
+
+  // Fuego azul: golpea a cada demonio una vez, con las reglas de la fase (aturde en la Recolección, mata en la Cacería)
+  quemarDemonio(enemigo, llama) {
+    if (llama.golpeados.has(enemigo)) return;
+    llama.golpeados.add(enemigo);
+    resolverGolpe(this, enemigo, crearGolpe('llama', { duenio: llama.duenio, fuenteX: llama.x, direccion: Math.sign(enemigo.x - llama.x) || 1 }));
   }
 
   golpearConTile(jugador, tipo, fuenteX) {
@@ -1832,10 +1893,19 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // Un ítem empujado es letal hasta rebotar unas veces o pasar un rato (FISICA.itemLetal); después solo aturde.
   // Cuenta cada vez que empieza a tocar el escenario (no mientras sigue tocándolo, rodando por el piso)
   contarRebotesItem(item) {
-    if (item.letal === false) return;
+    // Fuego azul: lo que empujás deja fuego en el primer toque con el piso
+    if (item.body.blocked.down && !item.tocaba && itemLanzado(item)) fuegoAlPiso(this, item, item.body.bottom);
+    if (item.letal === false) {
+      item.tocaba = item.body.blocked.down || item.body.blocked.up || item.body.blocked.left || item.body.blocked.right;
+      return;
+    }
     const b = item.body.blocked;
     const toca = b.down || b.up || b.left || b.right;
-    if (toca && !item.tocaba) item.rebotesLetales--;
+    if (toca && !item.tocaba) {
+      item.rebotesLetales--;
+      // Rebote letal de más por el pergamino de rebotes de quien lo empujó
+      if (item.rebotesLetales >= 0 && item.rebotesLetales < (item.rebotesExtraLetales || 0)) anotarPergamino(this, 'rebotes', { de: 'item' }, item.lanzador);
+    }
     item.tocaba = toca;
     if (item.rebotesLetales < 0 || this.time.now > item.letalHasta) item.letal = false;
   }
@@ -1855,7 +1925,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   tocarItem(jugador, item) {
     if (itemLanzado(item)) {
       const golpe = crearGolpe('proyectil', { duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, fuenteX: item.x });
-      if (golpe.bando === BANDO.DEMONIOS || golpeaAliado(this, golpe, jugador)) {
+      const propioReciente = item.lanzador === jugador && this.time.now - (item.lanzadoEn ?? -Infinity) < 150;
+      if (!propioReciente && (golpe.bando === BANDO.DEMONIOS || golpeaAliado(this, golpe, jugador))) {
         if (this.pisarProyectil(jugador, item)) return;
         this.impactoItem(item, jugador);
         return;

@@ -1,0 +1,17 @@
+{
+  "descripcion": "Mapa de interacciones de pergaminos (tools/interacciones/): todos los pergaminos del juego están mapeados y la página los muestra",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego()", "timeout": 8000, "nombre": "arranca"},
+    {"verificar": "datos completos", "eval": "(async () => { const D = await import('./tools/interacciones/datos.js'); const P = await import('./datos/Pergaminos.js'); const ids = P.EFECTOS.map(e => e.id); return { sinMapa: ids.filter(i => !D.EFECTOS_MAPA[i]).join(','), sobran: Object.keys(D.EFECTOS_MAPA).filter(i => !ids.includes(i)).join(','), malos: [...D.COMBOS, ...D.HUECOS].flatMap(c => c.ids).filter(i => !ids.includes(i)).join(','), sistemas: Object.values(D.EFECTOS_MAPA).flatMap(m => m.toca).filter(s => !D.SISTEMAS[s]).join(',') }; })()", "espera": {"sinMapa": "", "sobran": "", "malos": "", "sistemas": ""}},
+    {"eval": "(() => { const f = document.createElement('iframe'); f.id = 'mapa'; f.style.cssText = 'position:fixed;left:0;top:0;width:1100px;height:800px;z-index:9999;background:#fff'; f.src = './tools/interacciones/'; document.body.appendChild(f); return true; })()"},
+    {"wait": 2500},
+    {"verificar": "la página dibuja combos y la lista", "eval": "(() => { const d = document.getElementById('mapa').contentDocument; return { tarjetas: d.querySelectorAll('.tarjeta').length > 30, casillas: d.querySelectorAll('input[type=checkbox]').length === document.getElementById('mapa').contentWindow.document.querySelectorAll('.lista label').length, aviso: d.querySelectorAll('.aviso').length }; })()", "espera": {"tarjetas": true, "casillas": true, "aviso": 0}},
+    {"eval": "(() => { const d = document.getElementById('mapa').contentDocument; ['trampasAlAzar', 'trampaSeExtiende', 'contagio'].forEach(id => { const c = d.querySelector(`input[data-id=${id}]`); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()"},
+    {"wait": 300},
+    {"verificar": "con tres elegidos muestra sus combos", "eval": "(() => { const d = document.getElementById('mapa').contentDocument; return { entre: [...d.querySelectorAll('h2')].some(h => h.textContent.includes('Entre los elegidos')), cadena: d.querySelectorAll('.tarjeta.cadena').length >= 2 }; })()", "espera": {"entre": true, "cadena": true}},
+    {"eval": "(() => { const d = document.getElementById('mapa').contentDocument; d.getElementById('limpiar').click(); ['shuriken', 'rebotes'].forEach(id => { const c = d.querySelector(`input[data-id=${id}]`); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); d.querySelector('[data-mas=rebotes]').click(); return true; })()"},
+    {"wait": 300, "shot": "numeros"},
+    {"verificar": "muestra los números del arma con lo que suman los pergaminos (shuriken + 2 rebotes)", "eval": "(() => { const d = document.getElementById('mapa').contentDocument; const t = d.getElementById('detalle').textContent; return { rebotes: t.includes('0 + 2 = 2'), municion: t.includes('Munición'), items: t.includes('2 + 2 = 4 rebotes') }; })()", "espera": {"rebotes": true, "municion": true, "items": true}}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "descripcion": "Bomba de humo (sistemas/BombaHumo.js): Moncho desaparece con humo al terminar el nivel y aparece con humo si su spawn está a la vista (la sala); si no, cae como siempre",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"verificar": "con el spawn en las filas ocultas, cae como siempre (sin humo)", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return { visible: S.jugador.visible, enHumo: !!S.jugador.enHumo }; })()", "espera": {"visible": true, "enHumo": false}},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "Moncho en el piso"},
+    {"eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); window.humos = 0; window.oculto = false; const add = S.add.sprite.bind(S.add); S.add.sprite = (...a) => { const s = add(...a); if (a[2] === 'bomba-humo') { humos++; s.on('animationcomplete', () => { window.oculto = !S.jugador.visible; }); } return s; }; S.avanzarNivel(); return true; })()"},
+    {"hasta": "humos > 0", "timeout": 2000, "nombre": "sale el humo"},
+    {"verificar": "al terminar el nivel, Moncho sigue a la vista hasta el cuadro del humo", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return { visible: S.jugador.visible }; })()", "espera": {"visible": true}},
+    {"hasta": "oculto", "timeout": 3000, "nombre": "el humo termina con Moncho oculto"},
+    {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.esSala && S.jugador && S.jugador.enHumo; })()", "timeout": 8000, "nombre": "llega a la sala y espera oculto"},
+    {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.esSala && S.children.list.some(c => c.texture && c.texture.key === 'bomba-humo'); })()", "timeout": 4000, "nombre": "en la sala sale el humo en el spawn"},
+    {"verificar": "en la sala (spawn a la vista), Moncho espera oculto el cuadro del humo", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); const h = S.children.list.find(c => c.texture && c.texture.key === 'bomba-humo'); return { visible: S.jugador.visible, debajo: Math.abs(h.y - S.jugador.body.bottom) <= 1, centro: Math.abs(h.x - S.jugador.x) <= 1 }; })()", "espera": {"visible": false, "debajo": true, "centro": true}},
+    {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.jugador.visible && !S.jugador.enHumo; })()", "timeout": 2000, "nombre": "aparece con el humo"},
+    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "y queda listo en el piso"}
+  ]
+}

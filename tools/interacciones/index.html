@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interacciones de pergaminos</title>
+  <style>
+    :root {
+      --fondo: #14121a; --panel: #1e1b26; --borde: #2e2a3a; --texto: #e7e3ef; --suave: #9a93ab;
+      --positivo: #4ade80; --negativo: #f87171; --potencia: #4ade80; --peligro: #f87171; --contrarresta: #60a5fa;
+      --cadena: #fbbf24; --hueco: #c084fc; --elegido: #3b2f5c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 system-ui, sans-serif; }
+    header { padding: 12px 16px; border-bottom: 1px solid var(--borde); display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+    header h1 { font-size: 18px; margin: 0; }
+    header small { color: var(--suave); }
+    main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 50px); }
+    @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+    aside { border-right: 1px solid var(--borde); padding: 12px; overflow-y: auto; max-height: calc(100vh - 50px); }
+    section { padding: 12px 16px; overflow-y: auto; max-height: calc(100vh - 50px); }
+    input[type=search] { width: 100%; padding: 6px 8px; background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 4px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin: 14px 0 6px; }
+    .lista label { display: flex; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+    .lista label:hover { background: var(--panel); }
+    .lista label.elegido { background: var(--elegido); }
+    .punto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .sistemas { display: flex; flex-wrap: wrap; gap: 4px; }
+    .chip { border: 1px solid var(--borde); background: var(--panel); color: var(--texto); border-radius: 12px; padding: 2px 9px; font-size: 12px; cursor: pointer; }
+    .chip.activo { background: var(--elegido); border-color: #6d5ba8; }
+    .chip.chico { cursor: default; font-size: 11px; padding: 0 7px; }
+    .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; }
+    .tarjeta b { font-weight: 600; }
+    .tarjeta .ids { color: var(--suave); font-size: 12px; margin-bottom: 2px; }
+    .potencia { border-left-color: var(--potencia); } .peligro { border-left-color: var(--peligro); }
+    .contrarresta { border-left-color: var(--contrarresta); } .cadena { border-left-color: var(--cadena); } .hueco { border-left-color: var(--hueco); }
+    .tipo { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .tipo.potencia { color: var(--potencia); } .tipo.peligro { color: var(--peligro); } .tipo.contrarresta { color: var(--contrarresta); }
+    .tipo.cadena { color: var(--cadena); } .tipo.hueco { color: var(--hueco); }
+    .aviso { background: #3a1d1d; border: 1px solid #7f2d2d; padding: 6px 10px; border-radius: 4px; margin-bottom: 10px; }
+    .vacio { color: var(--suave); font-style: italic; }
+    .registro { color: var(--suave); font-size: 11px; }
+    button.limpiar { background: none; border: 1px solid var(--borde); color: var(--suave); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+    table.numeros { border-collapse: collapse; margin: 6px 0 2px; font-size: 12px; }
+    table.numeros td { padding: 1px 10px 1px 0; vertical-align: top; }
+    table.numeros td:first-child { color: var(--suave); }
+    .contador { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+    .contador button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 3px; width: 18px; padding: 0; cursor: pointer; }
+    .leyenda { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Interacciones de pergaminos</h1>
+    <small>Elegí pergaminos para ver qué tocan, sus números (leídos del juego) y cómo se combinan. Los que se acumulan tienen − y +. Sin elegir nada, se ven todos los combos.</small>
+    <div class="leyenda">
+      <span class="tipo potencia">potencia</span><span class="tipo peligro">peligro</span>
+      <span class="tipo contrarresta">contrarresta</span><span class="tipo cadena">cadena</span><span class="tipo hueco">hueco</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <input type="search" id="buscar" placeholder="Buscar pergamino..." />
+      <h2>Sistemas</h2>
+      <div class="sistemas" id="sistemas"></div>
+      <h2>Pergaminos <button class="limpiar" id="limpiar">limpiar</button></h2>
+      <div class="lista" id="lista"></div>
+    </aside>
+    <section id="detalle"></section>
+  </main>
+  <script type="module" src="interacciones.js"></script>
+</body>
+</html>

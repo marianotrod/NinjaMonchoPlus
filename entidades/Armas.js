@@ -10,6 +10,7 @@
 import { BANDO, CONFIG, FISICA } from '../config.js';
 import { proyectilVencido } from '../mundo/Mundo.js';
 import { Sonido } from '../sistemas/Sonido.js';
+import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { crearGolpe, itemLanzado, resolverGolpe } from '../reglas/Resolvedor.js';
 
 export const ARMAS = {
@@ -79,6 +80,7 @@ export function dispararArma(scene, ninja, fuerza = 1) {
   }
 
   const gratis = ninja.mods.municionGratis && Math.random() < CONFIG.PROB_MUNICION_GRATIS;
+  if (gratis && !ninja.municionInfinita()) anotarPergamino(scene, 'municionGratis', { arma: ninja.arma }, ninja);
   if (!ninja.municionInfinita() && !gratis) ninja.municion--;
   return true;
 }
@@ -92,6 +94,7 @@ function crearProyectil(scene, tipo, x, y, duenio) {
   proyectil.golpeados = new Set();
   proyectil.nacimiento = scene.time.now;
   proyectil.rebotesRestantes = ARMAS[tipo].rebotes + duenio.mods.rebotesExtra;
+  proyectil.rebotesExtra = duenio.mods.rebotesExtra;  // Los últimos rebotes son los del pergamino (para el registro)
   proyectil.setBounce(1);  // No se tiñe: lleva aura y estela del color de a quién daña (mundo/Peligros.js)
   return proyectil;
 }
@@ -116,6 +119,9 @@ export function chocarProyectil(scene, proyectil) {
   if (ahora - (proyectil.ultimoChoque ?? -Infinity) < 120) return;
   proyectil.ultimoChoque = ahora;
   if (proyectil.rebotesRestantes > 0) {
+    // Los rebotes del pergamino van al final: los de las armas de los jugadores y los de los tiros enemigos (todos)
+    if (proyectil.bando === BANDO.DEMONIOS) anotarPergamino(scene, 'rebotesEnemigos');
+    else if (proyectil.rebotesRestantes <= (proyectil.rebotesExtra || 0)) anotarPergamino(scene, 'rebotes', { de: proyectil.tipo }, proyectil.duenio);
     proyectil.rebotesRestantes--;
     if (proyectil.tipo === 'bumeran') nuevaIda(scene, proyectil);
     return;
