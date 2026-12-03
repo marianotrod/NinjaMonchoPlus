@@ -1,0 +1,21 @@
+{
+  "descripcion": "Katana con puntería asistida (FISICA.katanaAsistida): sin apuntar, el tajo va hacia el enemigo que está más o menos hacia donde mira Moncho",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.F = (await import('./config.js')).FISICA; prueba.gimnasio.todoAlDefault(); prueba.sinEnemigos(); S.enemigosCongelados = true; prueba.proteger(1); prueba.ponerJugador(1, 120, 240); prueba.mirar(1, 1); return true; })()"},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "Moncho en el piso"},
+    {"wait": 300},
+    {"eval": "(window.poner = (dx, dy) => { const e = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)]; e.body.moves = false; e.body.allowGravity = false; e.body.reset(S.jugador.x + dx, S.jugador.y + dy); e.intocable = false; return e; }, window.tajo = () => { S.jugador.ultimoAtaque = -9999; prueba.atacar(1, false, null); const j = S.jugador; const r = { angulo: j.katanaAngulo, asistida: !!j.katanaAsistida }; j.katana.destroy(); j.katana = null; return r; }, window.limpiar = () => S.enemigos.getChildren().slice().forEach(e => e.destroy()), true)"},
+    {"verificar": "sin nadie cerca: el tajo de siempre", "eval": "(limpiar(), tajo())", "espera": {"angulo": 0, "asistida": false}},
+    {"verificar": "enemigo arriba adelante: el tajo sube hacia él", "eval": "(limpiar(), poner(20, -20), tajo())", "espera": {"angulo": {"min": 40, "max": 50}, "asistida": true}},
+    {"verificar": "enemigo abajo adelante: el tajo baja hacia él", "eval": "(limpiar(), poner(24, 14), tajo())", "espera": {"angulo": {"min": -35, "max": -20}, "asistida": true}},
+    {"verificar": "enemigo casi derecho: sale derecho", "eval": "(limpiar(), poner(24, -2), tajo())", "espera": {"angulo": 0, "asistida": true}},
+    {"verificar": "enemigo atrás o lejos: nada", "eval": "(() => { limpiar(); poner(-20, -10); const atras = tajo(); limpiar(); poner(70, -10); const lejos = tajo(); return { atras: atras.asistida, lejos: lejos.asistida }; })()", "espera": {"atras": false, "lejos": false}},
+    {"verificar": "apuntando con el stick manda el stick", "eval": "(() => { limpiar(); poner(24, 14); S.jugador.ultimoAtaque = -9999; prueba.atacar(1, false, { x: 0.7, y: -0.7, analogico: true }); const a = S.jugador.katanaAngulo; S.jugador.katana.destroy(); S.jugador.katana = null; return { angulo: a }; })()", "espera": {"angulo": 45}},
+    {"eval": "(limpiar(), window.e1 = poner(20, -20), S.jugador.ultimoAtaque = -9999, prueba.atacar(1, false, null), true)"},
+    {"wait": 200},
+    {"verificar": "y le pega", "eval": "({ pego: !e1.active || e1.muerto || !!e1.aturdido })", "espera": {"pego": true}},
+    {"verificar": "apagada, el tajo de siempre", "eval": "(() => { limpiar(); poner(20, -20); F.katanaAsistida.activa = false; const r = tajo(); F.katanaAsistida.activa = true; return r; })()", "espera": {"angulo": 0, "asistida": false}}
+  ]
+}

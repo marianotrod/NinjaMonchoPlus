@@ -7,7 +7,7 @@ import Control from '../entrada/Control.js';
 import { fueraDeVista } from '../mundo/Mundo.js';
 import { anotar } from '../sistemas/Registro.js';
 import { PROTECCION } from '../reglas/Resolvedor.js';
-import { ARMAS, dispararArma, equiparEnPartida } from './Armas.js';
+import { ARMAS, dispararArma, equiparEnPartida, puedeDisparar } from './Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { arrojarLlave } from '../mundo/Rescate.js';
@@ -295,7 +295,11 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (input.recienAtaque || input.recienEspecial || input.recienDash) this.dejarDeMirarPared();
     if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
     else if (this.ataquePendiente) this.atacarPendiente();
-    if (input.recienEspecial) this.usarEspecial();
+    if (input.recienEspecial) {
+      if (this.puedeCargarBomba()) this.empezarCarga();
+      else this.usarEspecial();
+    }
+    if (this.cargaBomba) this.seguirCarga(input.especial);
 
     const ahora = this.sceneRef.time.now;
     // Parado en el piso no hay rebote alto: cayendo sobre una moneda (que no lo hace rebotar) la ventana quedaba
@@ -829,7 +833,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
     if (this.katana) this.katana.destroy();
     this.katanaGolpeados = new Set();
-    this.katanaAngulo = forzar ? 0 : this.anguloDeKatana(arriba, apunte);  // 0: adelante; 90: arriba
+    this.katanaAngulo = forzar ? 0 : this.anguloDeKatana(arriba, apunte);  // 0: adelante; 90: arriba; negativo: abajo
+    this.katanaAsistida = null;
+    if (!forzar && !this.apuntaKatana(arriba, apunte)) this.asistirKatana();
     this.katanaArriba = this.katanaAngulo === 90;
     arriba = this.katanaArriba;
     // Pergaminos: la katana llega un tile más adelante o un tile más arriba. La zona del golpe es el dibujo estirado.
@@ -884,6 +890,35 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     return Math.round(angulo);
   }
 
+  // Apuntó a propósito: arriba, o el stick (o la cruz) hacia arriba con la katana dirigida
+  apuntaKatana(arriba, apunte) {
+    return arriba || (FISICA.katanaDirigida.activa && !!apunte && apunte.y < 0);
+  }
+
+  // Puntería asistida (FISICA.katanaAsistida): el tajo va hacia el enemigo golpeable más cercano que esté más o menos
+  // hacia donde mira, dentro del alcance. Si está casi derecho, sale derecho como siempre.
+  asistirKatana() {
+    const { activa, alcance, arriba, abajo, recto } = FISICA.katanaAsistida;
+    if (!activa) return;
+    const escena = this.sceneRef;
+    const direccion = this.flipX ? -1 : 1;
+    const objetivos = escena.enemigos.getChildren().filter(e => e.active && !e.muerto && !e.intocable);
+    if (escena.jefe && escena.jefe.active && !escena.jefe.muerto) objetivos.push(escena.jefe);
+    let mejor = null;
+    objetivos.forEach(objetivo => {
+      const dx = (objetivo.x - this.x) * direccion, dy = this.y - objetivo.y;
+      if (dx <= 0) return;
+      const distancia = Math.hypot(dx, dy);
+      if (distancia > alcance) return;
+      const angulo = Phaser.Math.RadToDeg(Math.atan2(dy, dx));
+      if (angulo > arriba || angulo < -abajo) return;
+      if (!mejor || distancia < mejor.distancia) mejor = { objetivo, distancia, angulo };
+    });
+    if (!mejor) return;
+    this.katanaAsistida = mejor.objetivo;
+    if (Math.abs(mejor.angulo) >= recto) this.katanaAngulo = Math.round(mejor.angulo);
+  }
+
   // La katana sigue al ninja: delante, y más arriba si es más alta (crece hacia arriba desde la altura del ninja).
   // Hacia arriba o en diagonal es el mismo tajo girado: el largo va en la dirección del golpe y el alto, de costado.
   posicionarKatana() {
@@ -897,13 +932,55 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       .setPosition(this.x + direccion * (adelante * cos + arriba * sen), this.y - (adelante * sen + arriba * cos));
   }
 
-  usarEspecial() {
+  // Bomba con carga (ARMAS.bomba.carga): al apretar empieza a cargar y se tira al soltar
+  puedeCargarBomba() {
+    return this.arma === 'bomba' && ARMAS.bomba.carga.activa && this.municion > 0 && !this.sceneRef.reglas.soloBasico
+      && puedeDisparar(this.sceneRef, this)
+      && !(this.sceneRef.rescate && this.sceneRef.rescate.portador === this);  // Con la llave, el botón la arroja
+  }
+
+  empezarCarga() {
+    this.cargaBomba = { desde: this.sceneRef.time.now };
+    if (!this.barraCarga) this.barraCarga = this.sceneRef.add.graphics().setDepth(70);
+  }
+
+  // Cuánto va cargado (0 a 1)
+  get nivelCarga() {
+    if (!this.cargaBomba) return 0;
+    return Math.min(1, (this.sceneRef.time.now - this.cargaBomba.desde) / ARMAS.bomba.carga.tiempo);
+  }
+
+  seguirCarga(apretado) {
+    // Un golpe o cualquier cosa que le saque el control corta la carga sin tirar
+    if (this.estado !== ESTADO.LIBRE || this.arma !== 'bomba') {
+      this.cortarCarga();
+      return;
+    }
+    const nivel = this.nivelCarga;
+    if (apretado) {
+      // Barrita sobre la cabeza que se llena; llena, parpadea
+      const lleno = nivel >= 1 && Math.floor(this.sceneRef.time.now / 80) % 2 === 0;
+      this.barraCarga.clear().fillStyle(0x000000, 0.6).fillRect(this.x - 7, this.y - 15, 14, 3)
+        .fillStyle(lleno ? 0xffffff : 0xfde047, 1).fillRect(this.x - 6, this.y - 14, Math.round(12 * nivel), 1);
+      return;
+    }
+    const { minimo, maximo } = ARMAS.bomba.carga;
+    this.cortarCarga();
+    this.usarEspecial(minimo + (maximo - minimo) * nivel);
+  }
+
+  cortarCarga() {
+    this.cargaBomba = null;
+    if (this.barraCarga) this.barraCarga.clear();
+  }
+
+  usarEspecial(fuerza = 1) {
     if (arrojarLlave(this.sceneRef, this)) return;
     if (!this.arma || this.municion <= 0 || this.sceneRef.reglas.soloBasico) {
       Sonido.beep(this.sceneRef, 140, 0.08, 0.08);
       return;
     }
-    if (dispararArma(this.sceneRef, this)) {
+    if (dispararArma(this.sceneRef, this, fuerza)) {
       this.finLanzar = this.sceneRef.time.now + this.duracionDe('lanzar');
       this.reproducir('lanzar', true);
       this.sceneRef.events.emit(EVENTOS.ARMA, this.indice, this.arma, this.municion);

@@ -4,11 +4,12 @@
 //   azul eléctrico: a los demonios (lo que tira o empuja un jugador)
 //   a todos (lo de un jugador con fuego amigo o daño propio): rosa como lo que daña a los jugadores, porque también te daña
 // Vale para los proyectiles, los ítems lanzados y los enemigos lanzados por el boulder. Cuando deja de ser peligroso
-// (un ítem que frena o se pisa), pierde las dos y vuelve a su capa.
+// (un ítem que frena o se pisa) o deja de ser letal (FISICA.itemLetal: solo aturde), pierde las dos y vuelve a su capa.
 // El aura es graficos/aura.png (blanca: se tiñe acá). Colores en COLORES_PELIGRO; se apagan en FISICA.auraPeligro y estelaPeligro.
 // El brillo (FISICA.brilloPeligro) es un contorno que sigue la forma del dibujo, cuadro a cuadro: no hay que dibujarlo.
+// Lo que la katana no puede parar (sinParry) lleva el contorno de COLORES_PELIGRO.SIN_PARRY, distinto de todo lo demás.
 import { BANDO, COLORES_PELIGRO, FISICA, PROFUNDIDAD } from '../config.js';
-import { itemLanzado } from '../reglas/Resolvedor.js';
+import { itemLetal } from '../reglas/Resolvedor.js';
 
 // Capas de dibujo: el peligro va arriba de su aura y su estela, y las tres arriba del fondo y del mapa
 const CAPA_RASTRO = PROFUNDIDAD.RASTRO_PELIGRO;  // Lo que vuela y daña va delante de Moncho
@@ -24,7 +25,7 @@ export function colorDePeligro(escena, bando) {
 // Por grupo, el bando de quien volvió peligroso al objeto, o null si ahora no daña
 const BANDO_DEL_PELIGRO = [
   ['proyectiles', p => p.bando],
-  ['items', item => (itemLanzado(item) ? item.lanzador.bando ?? BANDO.JUGADORES : null)],
+  ['items', item => (itemLetal(item) ? item.lanzador.bando ?? BANDO.JUGADORES : null)],  // Sin letalidad, sin aura
   ['enemigos', enemigo => (enemigo.lanzado ? enemigo.lanzado.duenio?.bando ?? BANDO.JUGADORES : null)]
 ];
 
@@ -48,7 +49,7 @@ function seguirAura(escena, objeto, color) {
     objeto.aura = null;
     objeto.once('destroy', () => apagar(objeto));
   }
-  ponerBrillo(objeto, color);
+  ponerBrillo(objeto, objeto.sinParry ? COLORES_PELIGRO.SIN_PARRY : color);  // Lo que no se para, con otro contorno
   const { activa, alfa } = FISICA.auraPeligro;
   if (!activa) return;
   if (!objeto.aura) objeto.aura = escena.add.sprite(objeto.x, objeto.y, 'aura').play('aura').setAlpha(alfa).setDepth(CAPA_RASTRO);

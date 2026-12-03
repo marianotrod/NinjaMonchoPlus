@@ -1,0 +1,32 @@
+{
+  "descripcion": "Aviso antes de disparar (CONFIG.AVISO_DISPARO): el esqueleto, el samurái y el lanzador se quedan quietos un momento con un '!' y la silueta destellando, y recién después tiran; un golpe corta el aviso",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.C = (await import('./config.js')).CONFIG; prueba.gimnasio.todoAlDefault(); prueba.sinEnemigos(); prueba.proteger(1); prueba.ponerJugador(1, 100, 240); return true; })()"},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "Moncho en el piso"},
+    {"eval": "(window.disparos = 0, window.original = S.dispararProyectilEnemigo.bind(S), S.dispararProyectilEnemigo = (...a) => { const r = original(...a); if (r) disparos++; return r; }, window.tiros = () => disparos, window.signos = () => S.children.list.filter(o => o.type === 'Text' && o.text === '!').length, true)"},
+    {"eval": "(window.e = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 220, 240)], e.intocable = false, true)"},
+    {"hasta": "e.body.blocked.down", "timeout": 3000, "nombre": "el esqueleto en el piso"},
+    {"eval": "(window.antes = tiros(), window.tipo = prueba.accionEnemigo(S.enemigos.getChildren().indexOf(e), 'lanzar'), true)"},
+    {"wait": 50},
+    {"verificar": "esqueleto: primero el aviso, quieto y con el '!', sin tirar", "eval": "({ tipo, signo: signos() > 0, tiro: tiros() > antes, quieto: e.body.velocity.x === 0 })", "espera": {"tipo": "anuncio", "signo": true, "tiro": false, "quieto": true}},
+    {"hasta": "tiros() > antes", "timeout": 2500, "nombre": "después tira la cuchilla"},
+    {"wait": 400},
+    {"verificar": "terminado el tiro, el '!' se va", "eval": "({ signo: signos() })", "espera": {"signo": 0}},
+    {"eval": "(prueba.sinEnemigos(), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('lanzador', 220, 200)], e.intocable = false, e.proximoDisparo = 0, window.antes = tiros(), true)"},
+    {"wait": 80},
+    {"verificar": "lanzador: avisa antes de tirar", "eval": "({ avisando: !!e.tiroLanzador, signo: signos() > 0, tiro: tiros() > antes })", "espera": {"avisando": true, "signo": true, "tiro": false}},
+    {"hasta": "tiros() > antes", "timeout": 1500, "nombre": "y después tira"},
+    {"eval": "(e.proximoDisparo = 0, window.antes = tiros(), true)"},
+    {"wait": 80},
+    {"eval": "(e.aturdir(800), true)"},
+    {"wait": 600},
+    {"verificar": "un golpe corta el aviso: no tira", "eval": "({ tiro: tiros() > antes, avisando: !!e.tiroLanzador, signo: signos() })", "espera": {"tiro": false, "avisando": false, "signo": 0}},
+    {"eval": "(prueba.sinEnemigos(), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('samurai', 220, 240)], e.intocable = false, true)"},
+    {"hasta": "e.body.blocked.down", "timeout": 3000, "nombre": "el samurái en el piso"},
+    {"eval": "(e.accion = null, e.apuntar(e.rasgos.caminante.arco, S.time.now), window.antes = tiros(), true)"},
+    {"verificar": "samurái: aviso antes de apuntar", "eval": "({ tipo: e.accion && e.accion.tipo, signo: signos() > 0 })", "espera": {"tipo": "anuncio", "signo": true}},
+    {"hasta": "tiros() > antes", "timeout": 2500, "nombre": "y después la flecha"}
+  ]
+}

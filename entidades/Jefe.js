@@ -6,6 +6,7 @@
 import { BANDO, PROFUNDIDAD } from '../config.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { EVENTOS } from '../datos/Eventos.js';
+import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
 
 export const JEFES = {
   ogro: { textura: 'jefe-ogro', hp: 24, patrones: ['embestida'], vuela: false, velocidad: 240 },
@@ -214,6 +215,7 @@ export default class Jefe extends Phaser.Physics.Arcade.Sprite {
   // --- RÁFAGA DE FUEGO ---
   iniciarRafaga() {
     this.estado = 'rafaga';
+    anunciarDisparo(this, 550);  // El primer tiro sale a los 550 ms (CONFIG.AVISO_DISPARO)
     const disparos = this.tipo === 'rey' ? 7 : 5;
     const repeticiones = this.furia() > 1 ? 3 : 2;
     const velocidad = 120 * (this.scene.modsGlobal ? this.scene.modsGlobal.velProyectiles : 1);

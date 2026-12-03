@@ -1,0 +1,17 @@
+{
+  "descripcion": "Golpe final (CONFIG.GOLPE_FINAL): zoom entero (2x) y centrado en un píxel entero; al pasar de nivel primero vuelve a 1 y después el pase",
+  "query": "?debug&nivel=3&enemigos=ninguno",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), S.ultimaBaja = { x: 200.4, y: 150.6 }, S.completarNivel({ bonoTiempo: 0 }), true)"},
+    {"wait": 100},
+    {"shot": "zoom"},
+    {"verificar": "zoom 2 al instante, con el scroll en píxeles enteros", "eval": "(() => { const c = S.cameras.main; return { zoom: c.zoom, enteroX: Number.isInteger(c.scrollX), enteroY: Number.isInteger(c.scrollY) }; })()", "espera": {"zoom": 2, "enteroX": true, "enteroY": true}},
+    {"wait": 1500},
+    {"eval": "(S.avanzarNivel(), true)"},
+    {"wait": 120},
+    {"verificar": "primero sale del zoom, todavía sin el pase", "eval": "({ saliendo: S.cameras.main.zoom > 1 && S.cameras.main.zoom < 2, pase: S.textures.exists('nivel-anterior') })", "espera": {"saliendo": true, "pase": false}},
+    {"hasta": "S.enTransicionNivel === true", "timeout": 4000, "nombre": "después empieza el pase"},
+    {"verificar": "el pase con zoom 1", "eval": "({ zoom: S.cameras.main.zoom })", "espera": {"zoom": 1}}
+  ]
+}

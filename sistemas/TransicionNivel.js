@@ -16,6 +16,21 @@ export function salirDelNivel(escena, cambiar) {
     return;
   }
   escena.saliendoDelNivel = true;
+  // Si la cámara está acercada (golpe final), primero vuelve a 1 y después la foto
+  const camara = escena.cameras && escena.cameras.main;
+  const salida = CONFIG.GOLPE_FINAL.salida;
+  if (camara && camara.zoom !== 1 && salida > 0) {
+    const { width, height } = escena.scale;
+    camara.pan(width / 2, height / 2, salida, 'Quad.easeInOut');
+    camara.zoomTo(1, salida, 'Quad.easeInOut');
+    escena.time.delayedCall(salida + 20, () => fotoYCambiar(escena, cambiar));
+    return;
+  }
+  if (camara && camara.zoom !== 1) camara.setZoom(1).centerOn(escena.scale.width / 2, escena.scale.height / 2);
+  fotoYCambiar(escena, cambiar);
+}
+
+function fotoYCambiar(escena, cambiar) {
   // La UI (HUD, carteles, el panel del nivel) no va en la foto
   if (escena.scene.isActive('UIScene')) escena.scene.setVisible(false, 'UIScene');
   escena.game.renderer.snapshot((imagen) => {

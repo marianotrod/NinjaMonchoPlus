@@ -32,7 +32,7 @@ function empujeDe(golpe, fuerza) {
   if (golpe.angulo) {
     // En diagonal: entre el empuje de costado y el de arriba, según el ángulo
     const { subida, lado } = FISICA.katanaArriba;
-    const t = golpe.angulo / 90;
+    const t = Math.max(0, golpe.angulo) / 90;  // Hacia abajo (puntería asistida) empuja como de costado
     return { vx: (golpe.direccion ?? 1) * fuerza.x * (1 - t * (1 - lado)), vy: fuerza.y + (-subida - fuerza.y) * t };
   }
   return { vx: (golpe.direccion ?? 1) * fuerza.x, vy: fuerza.y };
@@ -70,7 +70,7 @@ function golpearNinja(escena, ninja, golpe) {
   const efecto = esFantasma ? GOLPE_AL_NINJA.VIDA : reglas.golpeAlNinja;
   if (efecto === GOLPE_AL_NINJA.NADA) return;
 
-  let muere = efecto === GOLPE_AL_NINJA.VIDA && (esFantasma || ninja.proteccion === PROTECCION.NORMAL);
+  let muere = efecto === GOLPE_AL_NINJA.VIDA && !golpe.soloAturde && (esFantasma || ninja.proteccion === PROTECCION.NORMAL);
   anotarGolpe(escena, ninja, golpe, muere);
   // Pergamino: el escudo se gasta y salva de una muerte. Al fantasma no le importa.
   if (muere && !esFantasma && ninja.mods.escudos > 0) {
@@ -131,7 +131,7 @@ function golpearEnemigo(escena, enemigo, golpe) {
     escena.lanzarEnemigo(enemigo, golpe);
     return;
   }
-  if (escena.reglas.enemigosVulnerables) {
+  if (escena.reglas.enemigosVulnerables && !golpe.soloAturde) {
     enemigo.hp -= golpe.daño;
     if (enemigo.hp <= 0) {
       escena.matarEnemigo(enemigo, golpe.duenio);
@@ -157,7 +157,16 @@ function lanzarItem(escena, item, golpe) {
   item.setVelocity(vx, vy);
   item.lanzador = golpe.duenio ?? null;
   item.golpeados = new Set();
+  // Letal por unos rebotes o un rato (FISICA.itemLetal); lo lleva la escena (contarRebotesItem)
+  const { activo, rebotes, duracion } = FISICA.itemLetal;
+  item.letal = true;
+  item.rebotesLetales = activo ? rebotes : Infinity;
+  item.letalHasta = activo ? escena.time.now + duracion : Infinity;
+  item.tocaba = true;  // Si sale desde el piso, eso no cuenta como rebote
 }
+
+// Ítem empujado que ya no es letal: golpea, pero solo aturde
+export const itemLetal = (item) => itemLanzado(item) && item.letal !== false;
 
 export const itemLanzado = (item) =>
   !!item.lanzador && Math.hypot(item.body.velocity.x, item.body.velocity.y) >= FISICA.velocidadItemLanzado;

@@ -2,6 +2,7 @@
 import { BANDO, CONFIG, FISICA } from '../config.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion, listaDeCuadros } from '../datos/Animaciones.js';
 import { envolverX, fueraDeVista } from '../mundo/Mundo.js';
+import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
 
 export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, configConfiguracion) {
@@ -100,7 +101,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             this.setVelocityX(config.velocidadX * direccion);
             this.setFlipX(direccion < 0);
             if (config.gravedad) this.body.setGravityY(config.gravedad);
-            this.accion = null;          // pausa | aviso | preparar | carga: mientras dura, manda sobre el caminar
+            this.accion = null;          // pausa | aviso | brinco | preparar | carga: mientras dura, manda sobre el caminar
             this.proximaDecision = this.scene.time.now + this.esperaDecision();
             this.proximoGiro = 0;
             this.proximaCarga = 0;
@@ -309,11 +310,13 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
                 const objetivo = this.scene.jugadorMasCercano(this.x, this.y);
                 if (objetivo) this.setFlipX(objetivo.x < this.x);
             }
-            // Con animación, la cuchilla sale cuando llega a su último cuadro
+            // Con animación, la cuchilla sale cuando llega a su último cuadro. Antes, el aviso (CONFIG.AVISO_DISPARO)
             const animacion = this.tieneAnimacion('lanzar') && this.animaciones.lanzar;
             const aviso = animacion ? duracionAnimacion(animacion) - 1000 / (animacion.fps ?? 10) : config.lanza.aviso;
-            this.accion = { tipo: 'aviso', fin: ahora + aviso };
-            this.animar('lanzar', { reiniciar: true });
+            this.anunciar(ahora, aviso, (cuando) => {
+                this.accion = { tipo: 'aviso', fin: cuando + aviso };
+                this.animar('lanzar', { reiniciar: true });
+            });
         }
     }
 
@@ -324,9 +327,60 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (!objetivo) return;
         const dx = objetivo.x - this.x;
         const delante = Math.sign(dx) === this.direccion;
-        if (delante && Math.abs(dx) <= carga.distancia && Math.abs(objetivo.y - this.y) < 12) {
+        if (!delante || Math.abs(dx) > carga.distancia || Math.abs(objetivo.y - this.y) >= 12) return;
+        // Con saltos: brinca en el lugar (cada uno de esa altura, en px) y al caer del último se larga a rodar.
+        // Sin saltos: espera 'aviso' ms. El aviso de disparo va durante esa preparación
+        const saltos = carga.saltos || [];
+        if (saltos.length) {
+            this.accion = { tipo: 'brinco', fin: ahora + 3000, direccion: this.direccion, saltos, paso: 0, despego: false };
+            anunciarDisparo(this, this.duracionSaltos(saltos));
+        } else {
             this.accion = { tipo: 'preparar', fin: ahora + carga.aviso, direccion: this.direccion };
+            anunciarDisparo(this, carga.aviso);
         }
+    }
+
+    get gravedadTotal() {
+        return this.scene.physics.world.gravity.y + this.body.gravity.y;
+    }
+
+    // Velocidad para subir 'altura' px (la física avanza de a pasos y pierde un poco: se compensa), y lo que tardan
+    // los saltos en subir y bajar (ms)
+    velocidadSalto(altura) {
+        const g = this.gravedadTotal;
+        const medioPaso = g / this.scene.physics.world.fps / 2;
+        return medioPaso + Math.sqrt(medioPaso * medioPaso + 2 * g * altura);
+    }
+
+    duracionSaltos(saltos) {
+        return saltos.reduce((total, altura) => total + 2 * this.velocidadSalto(altura) / this.gravedadTotal * 1000, 0);
+    }
+
+    // Brinca en el lugar las veces que diga 'saltos'; al caer del último empieza la carga
+    seguirBrinco(config, accion, ahora, enPiso) {
+        this.setVelocityX(0);
+        if (!accion.despego) {
+            if (enPiso) {
+                this.setVelocityY(-this.velocidadSalto(accion.saltos[accion.paso]));
+                accion.despego = true;
+                accion.desde = ahora;
+            }
+        } else if (enPiso && ahora - accion.desde > 60) {
+            accion.paso++;
+            accion.despego = false;
+            if (accion.paso >= accion.saltos.length) {
+                this.empezarCarga(config, accion.direccion, ahora);
+                return true;
+            }
+        }
+        if (ahora < accion.fin) return true;
+        this.accion = null;  // Por las dudas (no llegó a caer): no carga
+        return false;
+    }
+
+    empezarCarga(config, direccion, ahora) {
+        this.accion = { tipo: 'carga', fin: ahora + config.carga.duracion, direccion };
+        this.setVelocityX(direccion * config.carga.velocidad * this.multVelocidad);
     }
 
     // Samurái: se da vuelta hacia el ninja más cercano y apunta; después dispara (ver seguirAccion)
@@ -335,7 +389,21 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         const objetivo = this.scene.jugadorMasCercano(this.x, this.y);
         if (!objetivo) return;
         this.setFlipX(objetivo.x < this.x);
-        this.accion = { tipo: 'apuntar', fin: ahora + this.duracionDe('preparaArco', 300) };
+        const apuntar = this.duracionDe('preparaArco', 300);
+        this.anunciar(ahora, apuntar, (cuando) => { this.accion = { tipo: 'apuntar', fin: cuando + apuntar }; });
+    }
+
+    // Aviso antes de tirar (CONFIG.AVISO_DISPARO): se queda quieto 'anticipo' ms avisando y después sigue (con el
+    // momento en que sigue). El aviso dura también lo que viene después (la animación de tiro): 'despues' ms
+    anunciar(ahora, despues, sigue) {
+        const { activo, anticipo } = CONFIG.AVISO_DISPARO;
+        if (!activo || anticipo <= 0) {
+            anunciarDisparo(this, despues);
+            sigue(ahora);
+            return;
+        }
+        anunciarDisparo(this, anticipo + despues);
+        this.accion = { tipo: 'anuncio', fin: ahora + anticipo, sigue };
     }
 
     // Lo que tarda una animación hasta su último cuadro (ahí sale lo que tira); sin animación, 'porDefecto' ms
@@ -377,10 +445,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             this.setVelocityX(-accion.direccion * config.velocidadX * this.multVelocidad);
             return false;
         }
+        if (accion.tipo === 'brinco') return this.seguirBrinco(config, accion, ahora, enPiso);
 
         this.setVelocityX(0);
         if (ahora < accion.fin) return true;
         this.accion = null;
+        if (accion.tipo === 'anuncio') {
+            accion.sigue(ahora);
+            return true;
+        }
         if (accion.tipo === 'aviso') {
             this.lanzarCuchilla(config.lanza);
             // Se queda un momento en el último cuadro, con el brazo estirado
@@ -403,8 +476,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         }
         if (accion.tipo === 'preparaSalto') this.setVelocityY(config.salto);
         if (accion.tipo === 'preparar') {
-            this.accion = { tipo: 'carga', fin: ahora + config.carga.duracion, direccion: accion.direccion };
-            this.setVelocityX(accion.direccion * config.carga.velocidad * this.multVelocidad);
+            this.empezarCarga(config, accion.direccion, ahora);
             return true;
         }
         this.setVelocityX(this.direccion * config.velocidadX * this.multVelocidad);
@@ -450,7 +522,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         const tipo = this.accion && this.accion.tipo;
         // Qué animación va con cada acción
         const deAccion = { risa: 'risa', aviso: 'lanzar', apuntar: 'preparaArco', disparo: 'disparar', preparaSalto: 'preparaSalto',
-            preparar: 'preparaCarga', carga: 'carga', tiro: this.accion && this.accion.animacion };
+            preparar: 'preparaCarga', brinco: 'brinco', carga: 'carga', tiro: this.accion && this.accion.animacion };
         if (tipo && deAccion[tipo] && this.animar(deAccion[tipo])) return;
         if (!enPiso) {
             this.animar(this.body.velocity.y < 0 ? 'subir' : 'caer');
@@ -481,9 +553,27 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (this.body.blocked.down || this.body.touching.down) this.setVelocityX(0);
 
         const ahora = this.scene.time.now;
+        // Avisando (CONFIG.AVISO_DISPARO): tira cuando termina el aviso; un golpe lo corta
+        if (this.tiroLanzador) {
+            if (ahora >= this.tiroLanzador) {
+                this.tiroLanzador = null;
+                this.tirarLanzador();
+            }
+            return;
+        }
         if (ahora < this.proximoDisparo) return;
         this.proximoDisparo = ahora + (this.enfurecido ? config.intervaloEnfurecido : config.intervalo);
+        if (!this.scene.jugadorMasCercano(this.x, this.y)) return;
+        const { activo, anticipo } = CONFIG.AVISO_DISPARO;
+        if (activo && anticipo > 0) {
+            anunciarDisparo(this, anticipo);
+            this.tiroLanzador = ahora + anticipo;
+            return;
+        }
+        this.tirarLanzador();
+    }
 
+    tirarLanzador() {
         const objetivo = this.scene.jugadorMasCercano(this.x, this.y);
         if (!objetivo) return;
         this.setFlipX(objetivo.x < this.x);
@@ -539,10 +629,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.setVelocityX(this.body.velocity.x * multiplicador);
         this.setTint(0xff9999);
 
-        // El escudo con calavera se rompe sobre su cabeza: ya no es inmune. Solo si lo es por la fase, no por una trampa
+        // El escudo con calavera se rompe sobre su cabeza: ya no es inmune. Solo si lo es por la fase, no por una trampa.
+        // Se mueve con él mientras se rompe (después de la física, para no ir un cuadro atrás): así se entiende de quién era
         if (!this.scene.reglas.enemigosVulnerables) return;
-        const escudo = this.scene.add.sprite(this.x, this.y - 16, 'escudo_roto').setDepth(60);
+        const escena = this.scene;
+        const escudo = escena.add.sprite(this.x, this.y - 16, 'escudo_roto').setDepth(60);
+        const seguir = () => { if (this.active) escudo.setPosition(this.x, this.y - 16); };
+        escena.events.on('postupdate', seguir);
         escudo.play('escudo-roto');
+        escudo.once('destroy', () => escena.events.off('postupdate', seguir));
         escudo.once('animationcomplete', () => escudo.destroy());
     }
 
@@ -552,6 +647,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (this.inmuneStun) return;
 
         this.accion = null;  // Un golpe corta lo que estaba haciendo (el aviso, la carga)
+        this.tiroLanzador = null;  // También el tiro que el lanzador estaba avisando
         this.aturdido = true;
         // Con su dibujo de aturdido no hace falta el tinte celeste
         if (!this.animar('aturdido', { reiniciar: true })) this.setTint(0x88ccff);

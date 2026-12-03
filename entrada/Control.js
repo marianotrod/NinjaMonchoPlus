@@ -76,6 +76,7 @@ export default class Control {
       abajo: down.isDown || !!pad.abajo,
       arriba: up.isDown || !!pad.arriba,
       salto: salto.isDown || !!pad.salto,
+      especial: especial.isDown || !!pad.especial,  // Mantenido: carga la bomba
 
       recienIzquierda: toqueIzquierda || recien('izquierda'),
       recienDerecha: toqueDerecha || recien('derecha'),

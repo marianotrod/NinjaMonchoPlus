@@ -5,6 +5,38 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-02 - Claude (Mariano probando): las notas de Mariano, menos el "extend"
+
+- Mariano lo probó: "más fácil pero no FÁCIL", se siente mucho más fluido y natural. Quedan así los valores.
+- Samurái con cuadros nuevos (38: salto, 39-40: bola girando): antes de la carga brinca dos veces en el lugar (su altura, 16 px, y la mitad) y al caer se larga a rodar (boulder roll). `carga.saltos` en `datos/Bestiario.js`; la velocidad del salto compensa lo que pierde la física por andar de a pasos. Escenario `enemigos_nuevos` mide las dos alturas.
+- Menos bombas y minas: `PROB_MINA` y `PROB_BOMBA_ESPECIAL` de 0.25 a 0.1.
+- Zoom del golpe final pixel perfect: `GOLPE_FINAL.zoom` 2 y `duracion` 0 (salta directo, centrado en un píxel entero;
+  con duracion > 0 vuelve a acercarse de a poco, con cuadros fraccionarios). Al pasar de nivel, primero vuelve a 1
+  (`GOLPE_FINAL.salida`, 300 ms) y después el pase (`sistemas/TransicionNivel.js`). Escenario `zoom_golpe_final`.
+- El escudo con calavera que se rompe al enfurecerse sigue al enemigo mientras se rompe.
+- Katana con puntería asistida (`FISICA.katanaAsistida`): sin apuntar (ni arriba ni con el stick), si hay un enemigo
+  golpeable a 40 px o menos hacia donde mira Moncho (de 35° abajo a 60° arriba), el tajo va hacia él; si está casi
+  derecho, sale derecho. Apuntando manda el stick. Escenario `katana_asistida`.
+- Ítems empujados con letalidad limitada (`FISICA.itemLetal`): letales (con aura) hasta 2 rebotes contra el escenario
+  o 1,2 s; después siguen golpeando hasta frenar, pero solo aturden (también en la Cacería) y sin aura. Escenario
+  `item_letal`. Los enemigos lanzados por el boulder siguen como antes.
+- Bomba con carga (`ARMAS.bomba.carga` en `entidades/Armas.js`): toque corto, la mitad de lejos; manteniendo, una
+  barrita sobre Moncho se llena en 0,7 s hasta 1,1 veces la distancia de antes; se tira al soltar. Un golpe corta la
+  carga. Escenario `bomba_carga`.
+- Parry: la katana ya paraba todos los proyectiles enemigos (menos la bomba). Ahora hay excepciones marcadas:
+  `proyectil.sinParry`, con el contorno verde lima `COLORES_PELIGRO.SIN_PARRY`. Por ahora solo la onda del jefe (va
+  por el piso: se salta). Escenario `parry_todo`.
+- Aviso antes de disparar (`CONFIG.AVISO_DISPARO`, `sistemas/AvisoDisparo.js`): "!" sobre la cabeza, la silueta que
+  destella en blanco y un silbido que sube. El esqueleto, el samurái (arco) y el lanzador se quedan quietos 350 ms
+  avisando antes de su animación de tiro; la carga del samurái y la ráfaga del jefe avisan durante su espera. Un golpe
+  corta el aviso. Es un aviso genérico: cuando Mariano tenga dibujo y sonido, van ahí. Escenario `aviso_disparo`;
+  adaptado `enemigos_nuevos`.
+- Arreglada la intermitencia de `parry_fuego_amigo` (encontrada con el registro): a veces el shuriken mataba a J1 antes
+  del katanazo y la prueba no lo veía (la vida se descuenta al caer). Ahora ataca antes y verifica que siga vivo.
+  Pasan las de combate, golpes, armas, coop, efectos, pergaminos, gimnasio, jefes oni y ogro, parry, ítems, katana,
+  boulder y pisotones.
+- Pendiente: charlar la fase tipo "extend" (qué la dispara, cuánto dura, qué cae).
+
 ## 2026-12-01 - Mariano y Claude: pisar esqueletos y parpadeo de lo intocable
 
 - Mariano sintió que pisar esqueletos en el piso no funcionaba. Probado en el gimnasio (escenario `pisar_desde_alto`):

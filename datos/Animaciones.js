@@ -11,7 +11,7 @@
 //   aturdidoPiso, rodar
 // Nombres que usan los enemigos (el que falte, se reemplaza por el comportamiento de antes):
 //   quieto, caminar, volar, preparaSalto, subir, caer, lanzar, aturdido, despertar, risa, muerto,
-//   preparaArco y disparar (el arco del samurái), preparaCarga y carga (la embestida del samurái)
+//   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái)
 const MONCHO = {
   idle:            { cuadros: '9' },                           // Recién quieto
   // Quieto un rato (espera, ms): poses. fps 0.5 = cada pose dura 2 segundos
@@ -61,9 +61,9 @@ export const ANIMACIONES = {
     aturdido:     { cuadros: '27-28', fps: 8 },
     despertar:    { cuadros: '30-31', fps: 8 },
     muerto:       { cuadros: '33-36', fps: 8 },
-    // Provisorios hasta que tenga cuadros propios: se agacha y corre con los de caminar, más rápido
-    preparaCarga: { cuadros: '21' },
-    carga:        { cuadros: '8-13', fps: 20, loop: true }
+    brinco:       { cuadros: '38' },                       // Los dos saltitos antes de la carga
+    carga:        { cuadros: '39-40', fps: 14, loop: true },  // Boulder roll
+    preparaCarga: { cuadros: '21' }                        // Solo si la carga no tiene saltos
   },
   volador: {
     volar:        { cuadros: '0-3', fps: 10, loop: true },

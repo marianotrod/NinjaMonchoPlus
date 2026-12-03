@@ -53,7 +53,8 @@ export const BANDO = { JUGADORES: 'jugadores', DEMONIOS: 'demonios' };
 // Color de lo que golpea: azul daña a los enemigos, rojo a los jugadores y negro a todos (con fuego amigo)
 export const COLORES = { JUGADORES: 0x60a5fa, DEMONIOS: 0xf87171, TODOS: 0x4b5563, INMORTAL: 0xfacc15 };
 // Aura y estela de todo lo que vuela y daña: del color de a quién daña (mundo/Peligros.js)
-export const COLORES_PELIGRO = { A_JUGADORES: 0xff3df0, A_DEMONIOS: 0x00b3ff, A_TODOS: 0xff3df0 };
+// SIN_PARRY: el contorno de lo que la katana no puede parar (proyectil.sinParry); todo lo demás se para
+export const COLORES_PELIGRO = { A_JUGADORES: 0xff3df0, A_DEMONIOS: 0x00b3ff, A_TODOS: 0xff3df0, SIN_PARRY: 0xb6ff00 };
 
 export const MUNDO = {
   columnas: 34, filas: 20, columnasOcultas: 1, filasOcultas: 2, tile: 16,
@@ -109,6 +110,10 @@ export const CONFIG = {
   // de cada jugador de los últimos 'segundos'. Con la tecla (o "Guardar registro" en la pausa) se descarga un .json;
   // también solo al perder una vida o en el game over. Solo para probar: apagarlo (activo: false) en la versión final.
   REGISTRO: { activo: true, segundos: 90, tecla: 'F8', alPerderVida: true, alGameOver: true },
+  // Aviso antes de que un enemigo dispare o cargue (sistemas/AvisoDisparo.js): '!' sobre la cabeza, la silueta que
+  // destella (cambia cada 'cada' ms) y un sonido. anticipo: ms que se queda quieto avisando antes de su animación de
+  // tiro (el esqueleto, el arquero, el lanzador); el jefe avisa durante la espera antes de su ráfaga
+  AVISO_DISPARO: { activo: true, anticipo: 350, signo: true, destello: true, sonido: true, colorSigno: '#FDE047', cada: 70 },
   ULTIMO_TALISMAN: { activo: true, color: 0xfde047, halo: { escala: 1.6, alfa: 0.8, latidos: 2 }, chispas: 900, hud: true },
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
@@ -130,8 +135,8 @@ export const CONFIG = {
   PLATAFORMA_ANCHO: 3,          // Doble salto nivel 2: tiles de la plataforma fantasma
   PLATAFORMA_DURACION: 3000,    // Lo que dura la plataforma fantasma (ms); el último segundo titila
   BOLA_CELESTE_DURACION: 2500,  // Caída pesada nivel 2: lo que vive cada bola celeste (ms)
-  PROB_MINA: 0.25,              // Con el pergamino: probabilidad de que caiga una mina en vez de una moneda
-  PROB_BOMBA_ESPECIAL: 0.25,    // Con el pergamino: lo mismo con la bomba especial
+  PROB_MINA: 0.1,               // Con el pergamino: probabilidad de que caiga una mina en vez de una moneda
+  PROB_BOMBA_ESPECIAL: 0.1,     // Con el pergamino: lo mismo con la bomba especial
   ESPERA_BOMBA_ESPECIAL: 4000,  // La bomba especial explota sola después de esto (ms)
   ESPERA_BOMBA_FURIOSO: 1800,   // Pergamino negativo: la bomba que suelta un furioso al morir explota después de esto (ms)
   ESPERA_RESPAWN: 2000,         // Tras caer fuera de la pantalla, el ninja reaparece arriba después de esto (ms)
@@ -191,8 +196,10 @@ export const CONFIG = {
     }
   },
   // Golpe final: al completar el nivel la cámara se acerca a la última baja con un destello y el panel sale un momento
-  // después. zoom: 1 lo apaga (el panel igual espera esperaPanel ms).
-  GOLPE_FINAL: { zoom: 1.4, duracion: 350, esperaPanel: 600 },
+  // después. zoom: 1 lo apaga (el panel igual espera esperaPanel ms); que sea entero (2, 3) para que los píxeles no se
+  // rompan. duracion: 0 salta directo (pixel perfect todo el tiempo); más, se acerca de a poco (los cuadros del medio
+  // tienen zoom fraccionario). salida: al pasar de nivel, lo que tarda en volver a 1 antes del pase (ms).
+  GOLPE_FINAL: { zoom: 2, duracion: 0, esperaPanel: 600, salida: 300 },
   APARICION_JEFE: 1000,         // El jefe aparece a este tiempo de empezada la intro (ms)
 
   BONO_POR_SEGUNDO: 100,
@@ -292,6 +299,9 @@ export const FISICA = {
   empujeEnemigo: { x: 200, y: -150 },  // Golpe de katana o proyectil a un enemigo que no muere
   empujeItem: { fuerza: 300, subidaMinima: -120 },  // Katana a un talismán o una moneda: se aleja del centro del ninja
   velocidadItemLanzado: 120,           // Un ítem empujado golpea hasta que anda más lento que esto (px/s)
+  // Un ítem empujado es letal (con aura) hasta rebotar 'rebotes' veces contra el escenario o pasar 'duracion' ms;
+  // después sigue golpeando hasta frenar, pero solo aturde (también en la Cacería) y ya no lleva aura
+  itemLetal: { activo: true, rebotes: 2, duracion: 1200 },
   estelaPeligro: { activa: true, cada: 35, dura: 220, alfa: 0.55 },  // La estela de lo que vuela y daña: cada cuántos ms deja una copia y lo que dura
   auraPeligro: { activa: false, alfa: 0.9 },  // El aura de llama alrededor de lo que vuela y daña (graficos/aura.png)
   // Brillo que sigue la forma del dibujo de lo que vuela y daña, del color de a quién daña (solo con WebGL).
@@ -344,6 +354,10 @@ export const FISICA = {
   // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).
   // Lo que toca sale empujado en esa dirección (mezcla del empuje de costado y el de arriba)
   katanaDirigida: { activa: true, minimo: 20, maximo: 70, teclado: true },
+  // Puntería asistida: si no apuntás (ni arriba ni con el stick) y hay un enemigo golpeable más o menos hacia donde
+  // mirás, el tajo va hacia él. alcance: distancia máxima entre centros (px); arriba / abajo: cuánto puede subir o bajar
+  // el tajo (grados desde adelante); recto: por debajo de esto, el tajo sale derecho como siempre
+  katanaAsistida: { activa: true, alcance: 40, arriba: 60, abajo: 35, recto: 10 },
   radioParry360: 22             // Pergamino: el parry alcanza esto alrededor del centro del ninja (px)
 };
 

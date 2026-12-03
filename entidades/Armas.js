@@ -24,7 +24,10 @@ export const ARMAS = {
   },
   bomba: {
     icono: 'icono-bomba', municion: 3, rebotes: Infinity, cooldown: 600, velocidadX: 160, velocidadY: -200, rebote: 0.4,
-    espera: 2400, radio: 48, impulso: 300, impulsoMinimo: -150
+    espera: 2400, radio: 48, impulso: 300, impulsoMinimo: -150,
+    // Toque corto: sale con 'minimo' de la velocidad de costado; manteniendo apretado carga en 'tiempo' ms hasta 'maximo'
+    // (1 = la distancia de antes). Se tira al soltar. activa: false, siempre como antes
+    carga: { activa: true, minimo: 0.5, maximo: 1.1, tiempo: 700 }
   }
 };
 
@@ -38,7 +41,14 @@ export function equiparEnPartida(partida, j, tipo) {
   return misma;
 }
 
-export function dispararArma(scene, ninja) {
+// fuerza: cuánto de la velocidad de costado (la carga de la bomba)
+// Se puede tirar ahora (sin mirar el cooldown de la carga)
+export function puedeDisparar(scene, ninja) {
+  if (ninja.arma === 'bumeran' && ninja.bumeranActivo && ninja.bumeranActivo.active) return false;
+  return scene.time.now >= ninja.proximoDisparo;
+}
+
+export function dispararArma(scene, ninja, fuerza = 1) {
   if (ninja.arma === 'bumeran' && ninja.bumeranActivo && ninja.bumeranActivo.active) return false;
   if (scene.time.now < ninja.proximoDisparo) return false;
   ninja.proximoDisparo = scene.time.now + ARMAS[ninja.arma].cooldown;
@@ -64,7 +74,7 @@ export function dispararArma(scene, ninja) {
     ninja.bumeranActivo = proyectil;
     Sonido.efecto(scene, 'snd-shuriken', 0.3, { rate: 0.7 });
   } else {
-    armarBomba(scene, proyectil, direccion * datos.velocidadX, datos.velocidadY);
+    armarBomba(scene, proyectil, direccion * datos.velocidadX * fuerza, datos.velocidadY);
     Sonido.beep(scene, 330, 0.1, 0.08, 'triangle');
   }
 

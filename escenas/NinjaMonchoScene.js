@@ -420,8 +420,15 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       const camara = this.cameras.main;
       camara.setBounds(0, 0, this.scale.width, this.scale.height);  // Que el zoom no muestre lo que está fuera de la pantalla
       camara.flash(150, 255, 255, 255);
-      camara.pan(this.ultimaBaja.x, this.ultimaBaja.y, duracion, 'Quad.easeOut');
-      camara.zoomTo(zoom, duracion, 'Quad.easeOut');
+      // Centrado en un píxel entero: con zoom entero, cada píxel del juego queda en píxeles enteros de la pantalla
+      const x = Math.round(this.ultimaBaja.x), y = Math.round(this.ultimaBaja.y);
+      if (duracion > 0) {
+        camara.pan(x, y, duracion, 'Quad.easeOut');
+        camara.zoomTo(zoom, duracion, 'Quad.easeOut');
+      } else {
+        camara.setZoom(zoom);
+        camara.centerOn(x, y);
+      }
       Sonido.beep(this, 196, 0.35, 0.12, 'square');
     }
     this.time.delayedCall(esperaPanel, () => this.events.emit(EVENTOS.NIVEL_COMPLETADO, {
@@ -1076,6 +1083,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
         item.lanzador = null;
         this.colorearItem(item);
       }
+      if (item.lanzador) this.contarRebotesItem(item);
       if (item.body.touching.down) {
         item.setVelocityX(item.body.velocity.x * FISICA.roceItem);
         if (Math.abs(item.body.velocity.x) < 1) item.setVelocityX(0);
@@ -1608,8 +1616,9 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       objeto.setVelocity(Math.cos(angulo) * fuerza, Math.min(subidaMinima, Math.sin(angulo) * fuerza));
     }));
     // Se para todo lo que podría dañar a este ninja: lo de los demonios y, con fuego amigo o daño propio, también los
-    // tiros del otro jugador y los propios (la bomba no: explota por tiempo)
-    this.proyectiles.getChildren().filter(p => p.tipo !== 'bomba' && this.proyectilGolpea(p, ninja)).forEach(p => {
+    // tiros del otro jugador y los propios. Salvo la bomba (explota por tiempo) y lo marcado sinParry (contorno
+    // COLORES_PELIGRO.SIN_PARRY), como la onda del jefe
+    this.proyectiles.getChildren().filter(p => p.tipo !== 'bomba' && !p.sinParry && this.proyectilGolpea(p, ninja)).forEach(p => {
       // Pergamino: el parry alcanza a todo lo que esté alrededor del ninja, no solo delante
       const cerca = ninja.mods.parry360 && Phaser.Math.Distance.Between(ninja.x, ninja.y, p.x, p.y) <= FISICA.radioParry360;
       if (cerca && !ninja.katanaGolpeados.has(p)) {
@@ -1741,6 +1750,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     onda.setVelocity(vx, 0);
     onda.setFlipX(vx < 0);
     onda.atraviesaBloques = true;
+    onda.sinParry = true;  // Va por el piso: se salta
     onda.nacimiento = this.time.now;
     return onda;
   }
@@ -1793,7 +1803,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   impactoProyectilEnemigo(jugador, proyectil) {
     if (!proyectil.active) return;
     // Dash nivel 2: durante el dash los proyectiles enemigos se paran como con la katana
-    if (proyectil.bando === BANDO.DEMONIOS && jugador.estado === ESTADO.DASH && jugador.habilidades.dash >= 2) {
+    if (proyectil.bando === BANDO.DEMONIOS && !proyectil.sinParry && jugador.estado === ESTADO.DASH && jugador.habilidades.dash >= 2) {
       this.pararProyectil(jugador, proyectil);
       return;
     }
@@ -1819,12 +1829,24 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     return true;
   }
 
+  // Un ítem empujado es letal hasta rebotar unas veces o pasar un rato (FISICA.itemLetal); después solo aturde.
+  // Cuenta cada vez que empieza a tocar el escenario (no mientras sigue tocándolo, rodando por el piso)
+  contarRebotesItem(item) {
+    if (item.letal === false) return;
+    const b = item.body.blocked;
+    const toca = b.down || b.up || b.left || b.right;
+    if (toca && !item.tocaba) item.rebotesLetales--;
+    item.tocaba = toca;
+    if (item.rebotesLetales < 0 || this.time.now > item.letalHasta) item.letal = false;
+  }
+
   // Un ítem lanzado golpea una sola vez a cada objetivo y sigue su camino: no se rompe, porque hay que poder juntarlo
   impactoItem(item, objetivo) {
     if (objetivo.muerto || objetivo.intocable || item.golpeados.has(objetivo)) return;
     item.golpeados.add(objetivo);
     const golpe = crearGolpe('proyectil', {
-      duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, direccion: Math.sign(item.body.velocity.x) || 1, fuenteX: item.x
+      duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, direccion: Math.sign(item.body.velocity.x) || 1, fuenteX: item.x,
+      soloAturde: item.letal === false
     });
     resolverGolpe(this, objetivo, golpe);
   }
