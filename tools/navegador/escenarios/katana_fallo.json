@@ -1,9 +1,10 @@
 {
-  "descripcion": "Katana: fallar (no tocar nada) agrega una pausa antes del próximo ataque; pegar no; se puede apagar",
+  "descripcion": "(Con el combo de katana apagado) Katana: fallar (no tocar nada) agrega una pausa antes del próximo ataque; pegar no; se puede apagar",
   "query": "?debug&gimnasio",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
     {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), S.enemigosCongelados = true, true)"},
+    {"eval": "(async () => { (await import('./config.js')).FISICA.comboKatana.activo = false; return true; })()", "nombre": "el ataque de antes, sin el combo (FISICA.comboKatana)"},
     {"hasta": "prueba.jugador(1).enPiso && !prueba.jugador(1).apareciendo", "timeout": 4000, "nombre": "Moncho aterrizó"},
     {"eval": "(prueba.proteger(1), prueba.ponerJugador(1, 200, 240), prueba.mirar(1, 1), true)"},
     {"eval": "(async () => { const { Sonido } = await import('./sistemas/Sonido.js'); window.fallos = 0; const original = Sonido.silbido; Sonido.silbido = (...a) => { if (a[1] === 420) window.fallos++; return original.apply(Sonido, a); }; return true; })()"},

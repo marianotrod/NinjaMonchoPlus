@@ -781,6 +781,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.setFlipX(this.agarre.lado < 0);  // Dibujado con la pared a la derecha
       animacion = this.agarre.trepando ? 'trepar' : 'colgado';
     } else if (ahora < this.finLanzar) animacion = 'lanzar';
+    else if (ahora < this.finCombo) animacion = `combo${this.pasoCombo}`;  // El tajo del combo (FISICA.comboKatana)
     else if (this.miraPared) animacion = 'saltoPared';
     else if (!enElPiso) animacion = velocity.y < 0 ? 'saltar' : (this.cayendoAlto ? 'caidaAlta' : 'caer');
     else if (ahora < this.finAterrizajeJusto) animacion = 'aterrizajeJusto';
@@ -819,16 +820,53 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   // --- KATANA: tajo corto delante del ninja, arriba de la cabeza con arriba apretado, o en diagonal con el stick
   // (FISICA.katanaDirigida). Lo que toca lo resuelve la escena en procesarKatana() ---
+  // Cuándo puede salir el próximo tajo. Con el combo (FISICA.comboKatana): poco después del anterior mientras siga el
+  // combo y más después del último; sin el combo, el cooldown de siempre más el castigo por fallar
+  proximoAtaqueLibre() {
+    const combo = FISICA.comboKatana;
+    if (!combo.activo) return this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0);
+    if ((this.golpeCombo || 0) >= this.golpesDelCombo()) return this.ultimoAtaque + this.duracionTajo + combo.alFinal;
+    return this.ultimoAtaque + Math.max(combo.entreGolpes, combo.tajoEntero ? this.duracionTajo : 0);
+  }
+
+  // Tajos del combo entero: las vueltas de la animación (golpes) por las veces que se puede repetir (rondas)
+  golpesDelCombo() {
+    const { golpes, rondas = 1 } = FISICA.comboKatana;
+    return golpes * Math.max(1, rondas);
+  }
+
+  // Qué tajo del combo toca ahora (1 si se cortó o se terminó). pasoCombo es el de la animación (1 a golpes)
+  siguienteGolpeCombo(ahora) {
+    const golpe = this.golpeCombo || 0;
+    const sigue = golpe > 0 && golpe < this.golpesDelCombo()
+      && ahora <= this.ultimoAtaque + this.duracionTajo + FISICA.comboKatana.ventana;
+    return sigue ? golpe + 1 : 1;
+  }
+
   atacar({ forzar = false, duracion = FISICA.katanaDuracion, arriba = false, apunte = null } = {}) {
     if (!forzar && arrojarLlave(this.sceneRef, this)) return;  // Rescate: con la llave en la mano, la arroja
     const ahora = this.sceneRef.time.now;
-    const libre = this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0);
+    const libre = this.proximoAtaqueLibre();
     if (!forzar && ahora < libre) {
       // Apretó un poco antes de poder: se guarda y sale apenas se pueda (FISICA.katanaGenerosa.buffer)
       if (libre - ahora <= FISICA.katanaGenerosa.buffer) this.ataquePendiente = { hasta: libre + 1, arriba, apunte };
       return;
     }
     this.ataquePendiente = null;
+    const combo = FISICA.comboKatana;
+    if (combo.activo && !forzar) {
+      this.golpeCombo = this.siguienteGolpeCombo(ahora);
+      this.pasoCombo = (this.golpeCombo - 1) % combo.golpes + 1;
+      duracion = combo.duraciones[this.pasoCombo - 1] ?? duracion;
+      this.finCombo = ahora + duracion;
+      this.reproducir(`combo${this.pasoCombo}`, true);
+      // Los gritos: "ei!" en el segundo tajo de cada vuelta y "ataa!" en el último del combo
+      const ultimo = this.golpeCombo >= this.golpesDelCombo();
+      if (combo.voces > 0 && (ultimo || this.pasoCombo === 2)) {
+        Sonido.efecto(this.sceneRef, ultimo ? 'snd-kiai-final' : 'snd-kiai', combo.voces);
+      }
+    }
+    this.duracionTajo = duracion;
     this.ultimoAtaque = ahora;
     this.castigoKatana = 0;
 
@@ -844,6 +882,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.katana = this.sceneRef.add.image(this.x, this.y, 'katana-corte').setDepth(15);
     if (this.mods.katanaLarga) this.katana.scaleX = (this.katana.width + katanaExtra) / this.katana.width;
     if (this.mods.katanaAlta) this.katana.scaleY = (this.katana.height + katanaExtra) / this.katana.height;
+    if (combo.activo && !forzar && this.pasoCombo === 2) this.katana.setFlipY(true);  // El segundo tajo, de abajo para arriba
     this.posicionarKatana();
     if (!forzar && !arriba) this.atraerHaciaObjetivo();
     Sonido.ruido(this.sceneRef, 0.06, 0.12);
@@ -858,7 +897,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.sceneRef.time.delayedCall(duracion, () => {
       // Falló (no tocó nada): el próximo ataque tarda más (FISICA.katanaFallo)
       const { activa, pausa, sonido } = FISICA.katanaFallo;
-      if (activa && !forzar && golpeados.size === 0 && this.ultimoAtaque === ahora) {
+      if (activa && !FISICA.comboKatana.activo && !forzar && golpeados.size === 0 && this.ultimoAtaque === ahora) {
         this.castigoKatana = pausa;
         if (sonido) Sonido.silbido(this.sceneRef, 420, 160, 0.09, 0.07, 'triangle');
       }
@@ -876,7 +915,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.ataquePendiente = null;
       return;
     }
-    if (ahora < this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0)) return;
+    if (ahora < this.proximoAtaqueLibre()) return;
     this.atacar({ arriba: pendiente.arriba, apunte: pendiente.apunte });
   }
 

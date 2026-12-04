@@ -1,0 +1,11 @@
+{
+  "descripcion": "La UI y el canvas sin pixeles deformados: los corazones y talismanes del HUD con los bordes en pixeles enteros, y el escalado entero contado en pixeles de pantalla (Windows al 125 %)",
+  "query": "?debug&nivel=1&jugadores=2",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"verificar": "corazones (llenos y vacíos) y talismanes con los bordes en pixeles enteros", "eval": "(() => { const ui = window.game.scene.getScene('UIScene'); const imgs = [...ui.corazones, ...Object.values(ui.hudTalismanes).flat()]; const mal = imgs.filter(i => { const x = i.x - i.displayWidth * i.originX, y = i.y - i.displayHeight * i.originY; return x !== Math.round(x) || y !== Math.round(y); }); return { cuantos: imgs.length > 6, mal: mal.length }; })()", "espera": {"cuantos": true, "mal": 0}},
+    {"eval": "(Object.defineProperty(window, 'devicePixelRatio', { get: () => 1.25, configurable: true }), window.dispatchEvent(new Event('resize')), true)"},
+    {"wait": 100},
+    {"verificar": "con la pantalla al 125 %, cada pixel del juego es un número entero de pixeles de pantalla", "eval": "(() => { const ancho = parseFloat(window.game.canvas.style.width) * 1.25; return { entero: Math.abs(ancho / 512 - Math.round(ancho / 512)) < 1e-6, escala: Math.round(ancho / 512) >= 1 }; })()", "espera": {"entero": true, "escala": true}}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "descripcion": "Demonios que se despiertan y lo que Moncho pisó (CONFIG.DESPERTAR, CONFIG.PISADO_SIN_DAÑO): parpadea antes de despertarse; si se despierta tocando a Moncho lo empuja sin dañarlo; lo pisado no daña mientras sigan tocándose",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "Moncho en el piso"},
+    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.sinEnemigos(), prueba.sinItems(), prueba.ponerTiempo && prueba.ponerTiempo(99), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 200, 264)], e.intocable = false, e.aturdir(900, 0, 0), window.alfas = [], window.mira = setInterval(() => alfas.push(e.alpha), 20), true)"},
+    {"eval": "(prueba.quitarProteccion(1), prueba.ponerJugador(1, 203, 264), true)"},
+    {"hasta": "!e.aturdido", "timeout": 2000, "nombre": "se despierta"},
+    {"eval": "(clearInterval(mira), true)"},
+    {"verificar": "antes de despertarse parpadea", "eval": "({ parpadea: alfas.some(a => a < 0.5), alDespertar: e.alpha })", "espera": {"parpadea": true, "alDespertar": 1}},
+    {"wait": 250},
+    {"verificar": "al despertarse tocando a Moncho lo empuja y no lo daña", "eval": "({ aturdido: prueba.jugador(1).aturdido, lejos: Math.abs(S.jugador.x - e.x) > 12 })", "espera": {"aturdido": false, "lejos": true}},
+
+    {"eval": "(prueba.sinEnemigos(), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 420, 264)], e.intocable = false, prueba.ponerJugador(1, 100, 264), prueba.quitarProteccion(1), S.marcarPisado(S.jugador, e), window.roce = setInterval(() => S.tocarDemonio(S.jugador, e), 50), true)"},
+    {"wait": 900},
+    {"verificar": "lo pisado no lo daña mientras sigan tocándose, aunque ya pasó el parpadeo", "eval": "({ aturdido: prueba.jugador(1).aturdido })", "espera": {"aturdido": false}},
+    {"eval": "(clearInterval(roce), true)"},
+    {"wait": 300},
+    {"eval": "(S.tocarDemonio(S.jugador, e), true)"},
+    {"verificar": "si se separaron, tocarlo de nuevo daña", "eval": "({ aturdido: prueba.jugador(1).aturdido })", "espera": {"aturdido": true}}
+  ]
+}

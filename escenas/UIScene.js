@@ -8,6 +8,13 @@ import { formaQueFalta } from '../sistemas/UltimoTalisman.js';
 
 const TIPOS = ['cuadrado', 'triangulo', 'rombo'];
 
+// Un dibujo de ancho o alto impar centrado en un número entero queda con el borde a medio pixel y se deforma un poco
+// (una columna repetida, otra que falta). Esto corre el centro lo justo para que el borde caiga en un pixel entero.
+function alPixel(imagen) {
+  const ancho = imagen.displayWidth * imagen.originX, alto = imagen.displayHeight * imagen.originY;
+  return imagen.setPosition(Math.round(imagen.x - ancho) + ancho, Math.round(imagen.y - alto) + alto);
+}
+
 export default class UIScene extends Phaser.Scene {
   constructor() {
     super("UIScene");
@@ -41,7 +48,7 @@ export default class UIScene extends Phaser.Scene {
     const configuracionGrupos = { cuadrado: 175, triangulo: 235, rombo: 295 };
     const separacionX = 16;
     TIPOS.forEach(tipo => {
-      this.hudTalismanes[tipo] = [0, 1, 2].map(i => this.add.image(configuracionGrupos[tipo] + i * separacionX, 8, tipo).setDepth(1));
+      this.hudTalismanes[tipo] = [0, 1, 2].map(i => alPixel(this.add.image(configuracionGrupos[tipo] + i * separacionX, 8, tipo).setDepth(1)));
     });
     this.mostrarInventario(this.conteoPrevio);
 
@@ -184,7 +191,7 @@ export default class UIScene extends Phaser.Scene {
       const lleno = j === 0 ? 'corazon' : 'corazon-coop';
       const grupo = [];
       for (let i = 0; i < Math.max(CONFIG.VIDAS_INICIALES, vidas[j]); i++) {
-        grupo.push(this.add.image(344 + j * 40 + i * 10, 8, i < vidas[j] ? lleno : 'corazon-vacio'));
+        grupo.push(alPixel(this.add.image(344 + j * 40 + i * 10, 8, i < vidas[j] ? lleno : 'corazon-vacio')));
       }
       // Late el corazón que se acaba de perder (es el único aviso de una vida perdida: no hay cartel)
       const perdido = vidas[j] < this.vidasPrevias[j] ? grupo[vidas[j]] : null;

@@ -5,6 +5,7 @@
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'sala'", "timeout": 8000, "nombre": "arranca la sala"},
     {"eval": "(window.S = () => window.game.scene.getScene('NinjaMonchoScene'), true)"},
     {"verificar": "cada carta tiene el ícono de su positivo y de su negativo", "eval": "({ iconos: S().cartas.getChildren().every(c => c.iconoPositivo.texture.key === `icono-perg-${c.datos.positivo}` && c.iconoNegativo.texture.key === `icono-perg-${c.datos.negativo}`) })", "espera": {"iconos": true}},
+    {"verificar": "Moncho queda por delante de las cartas (carta, textos e íconos)", "eval": "(() => { const j = S().jugador.depth; const cs = S().cartas.getChildren(); return { delante: cs.every(c => c.depth < j && c.iconoPositivo.depth < j && c.iconoNegativo.depth < j) }; })()", "espera": {"delante": true}},
     {"shot": "sala"},
     {"eval": "(window.carta = S().cartas.getChildren()[1], window.y0 = carta.y, prueba.tocarCarta(1, 1))"},
     {"wait": 400},

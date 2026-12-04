@@ -284,6 +284,8 @@ export function instalarPuertaPruebas(game) {
     atacar(n = 1, arriba = false, apunte = null) {
       const j = jugador(n);
       j.ultimoAtaque = -9999;
+      j.pasoCombo = 0;
+      j.golpeCombo = 0;
       j.atacar({ arriba, apunte });
       return true;
     },

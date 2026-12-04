@@ -13,7 +13,7 @@
     {"eval": "prueba.sinEnemigos()"},
     {"eval": "(prueba.crearEnemigo('demonio_caminante', 120, 264), prueba.quitarProteccion(1), prueba.ponerJugador(1, 120, 236, 0, 200))"},
     {"wait": 150},
-    {"verificar": "Recolección: pisotón hace rebotar al ninja y no mata al demonio", "eval": "({ vy: prueba.jugador(1).vy, muerto: prueba.enemigo(0) ? prueba.enemigo(0).muerto : true, enemigos: prueba.estado().enemigos })", "espera": {"vy": {"max": -100}, "muerto": false, "enemigos": 1}},
+    {"verificar": "Recolección: pisotón hace rebotar al ninja, aturde al demonio y no lo mata", "eval": "({ vy: prueba.jugador(1).vy, aturdido: prueba.enemigo(0) ? prueba.enemigo(0).aturdido : false, muerto: prueba.enemigo(0) ? prueba.enemigo(0).muerto : true, enemigos: prueba.estado().enemigos })", "espera": {"vy": {"max": -100}, "aturdido": true, "muerto": false, "enemigos": 1}},
     {"wait": 800},
     {"eval": "prueba.sinEnemigos()"},
     {"eval": "(prueba.ponerJugador(1, 60, 264), prueba.mirar(1, 1), prueba.crearItem('coin', 76, 262), prueba.atacar(1))"},

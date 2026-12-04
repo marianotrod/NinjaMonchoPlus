@@ -18,6 +18,7 @@
     {"hasta": "e.aturdido", "timeout": 1500, "nombre": "el demonio pisa la llama azul"},
     {"verificar": "en la Recolección, la llama azul aturde al demonio (no lo enfurece ni lo mata)", "eval": "({ aturdido: !!e.aturdido, enfurecido: !!e.enfurecido, muerto: !!e.muerto })", "espera": {"aturdido": true, "enfurecido": false, "muerto": false}},
     {"eval": "(prueba.sinEnemigos(), S.llamas.clear(true, true), true)"},
+    {"verificar": "la bola azul usa su dibujo", "eval": "(() => { const b = Fu.crearBolaAzul(S, S.jugador, 200, 150, 0, 0); const r = { dibujo: b.texture.key, sinTinte: !b.isTinted }; b.destroy(); return r; })()", "espera": {"dibujo": "bola-fuegoAzul", "sinTinte": true}},
 
     {"eval": "(prueba.ponerModGlobal('proyectilDejaBola', true), window.p = S.dispararProyectilEnemigo(300, 200, 0, 150, { gravedad: true }), true)"},
     {"hasta": "!p.active", "timeout": 2000, "nombre": "el tiro enemigo cae al piso"},

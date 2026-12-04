@@ -6,9 +6,10 @@
 //   fps:     cuadros por segundo (si no está, 10)
 //   loop:    se repite; si no, queda en el último cuadro
 //   cae:     solo en 'muerto'. false: muere en su lugar (explota) y desaparece al terminar; si no, cae fuera de la pantalla
+//   espejo:  los cuadros están dibujados mirando al revés que el resto de la hoja: al cargar se dan vuelta
 // Nombres que usa Moncho (NinjaSpriteSheet.png y NinjaCoopSprite.png, con los mismos números de cuadro):
 //   idle, poses, caminar, saltar, caer, caidaAlta, stun, lanzar, saltoPared, colgado, trepar, aterrizajeJusto, golpePiso,
-//   aturdidoPiso, rodar
+//   aturdidoPiso, rodar, combo1, combo2, combo3
 // Nombres que usan los enemigos (el que falte, se reemplaza por el comportamiento de antes):
 //   quieto, caminar, volar, preparaSalto, subir, caer, lanzar, aturdido, despertar, risa, muerto,
 //   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái)
@@ -30,8 +31,11 @@ const MONCHO = {
   aterrizajeJusto: { cuadros: '29-30', fps: 8 },              // Boulder: saltó apenas a tiempo, aterriza sin perder el control
   golpePiso:       { cuadros: '37', fps: 8 },                 // Aterrizaje pesado: el golpe contra el piso...
   aturdidoPiso:    { cuadros: '38-39', fps: 6, loop: true },  // ...y queda aturdido hasta que termina el castigo
-  rodar:           { cuadros: '32-35', fps: 14, loop: true }  // Boulder
-  // 41-48: combo de ataques (todavía no se usa)
+  rodar:           { cuadros: '32-35', fps: 14, loop: true }, // Boulder
+  // Combo de katana (FISICA.comboKatana): un golpe por tramo. Dibujados mirando a la izquierda (espejo)
+  combo1:          { cuadros: '41-42', fps: 10, espejo: true },
+  combo2:          { cuadros: '43-45', fps: 14, espejo: true },
+  combo3:          { cuadros: '46-48', fps: 12, espejo: true }
 };
 
 export const ANIMACIONES = {
@@ -86,6 +90,35 @@ export function listaDeCuadros(texto) {
 export const duracionAnimacion = (animacion) => listaDeCuadros(animacion.cuadros).length / (animacion.fps ?? 10) * 1000;
 
 // Las crea BootScene una sola vez
+// Da vuelta en la hoja los cuadros de las animaciones con 'espejo' (antes de crear las animaciones)
+export function espejarCuadros(textures) {
+  Object.entries(ANIMACIONES).forEach(([clave, lista]) => {
+    const cuadros = [...new Set(Object.values(lista).filter(a => a.espejo).flatMap(a => listaDeCuadros(a.cuadros)))];
+    if (!cuadros.length || !textures.exists(clave)) return;
+    const textura = textures.get(clave);
+    const imagen = textura.getSourceImage();
+    const { width: ancho, height: alto } = textura.get(0);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = imagen.width;
+    lienzo.height = imagen.height;
+    const ctx = lienzo.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(imagen, 0, 0);
+    const columnas = Math.floor(imagen.width / ancho);
+    cuadros.forEach(n => {
+      const x = (n % columnas) * ancho, y = Math.floor(n / columnas) * alto;
+      ctx.clearRect(x, y, ancho, alto);
+      ctx.save();
+      ctx.translate(x + ancho, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(imagen, x, y, ancho, alto, 0, 0, ancho, alto);
+      ctx.restore();
+    });
+    textures.remove(clave);
+    textures.addSpriteSheet(clave, lienzo, { frameWidth: ancho, frameHeight: alto });
+  });
+}
+
 export function crearAnimaciones(anims) {
   Object.entries(ANIMACIONES).forEach(([textura, lista]) => {
     Object.entries(lista).forEach(([nombre, animacion]) => {

@@ -64,7 +64,8 @@ export const MUNDO = {
 
 // Orden de dibujo, de atrás hacia adelante: tiles (CargadorNivel: -3 a -1) → ítems (0) → Moncho → enemigos y jefe → todo
 // lo que daña → efectos, textos y fantasma (70 y más). Moncho queda detrás de enemigos y peligros; lo demás, detrás de Moncho.
-export const PROFUNDIDAD = { NINJA: 10, ENEMIGOS: 30, JEFE: 32, RASTRO_PELIGRO: 33, PELIGROS: 34 };
+// CARTA: las cartas de la sala de pergaminos (la carta, +1 el texto, +2 los íconos, +3 la cadena): detrás de Moncho
+export const PROFUNDIDAD = { CARTA: 6, NINJA: 10, ENEMIGOS: 30, JEFE: 32, RASTRO_PELIGRO: 33, PELIGROS: 34 };
 
 // Tipos de la capa "logica" de los niveles
 export const LOGICA = { VACIO: 0, SOLIDO: 1, PASARELA: 2, TRAMPA: 3, FUEGO: 4 };
@@ -95,6 +96,13 @@ export const CONFIG = {
   // transparente ('alfaEnemigo'; el de Moncho depende de la protección). duro: prende y apaga de golpe (false: fundido).
   // Antes: 100 ms con fundido, que se notaba poco
   PARPADEO: { duracion: 180, alfaEnemigo: 0.15, duro: true },
+  // Un demonio que se despierta del aturdimiento parpadea los últimos 'aviso' ms ('cada' ms prende y apaga, 'alfa' el
+  // apagado). Si al despertarse está tocando a Moncho, no lo daña: lo empuja (x hacia afuera, y para arriba, durante 'duracion' ms) y por 'inmune' ms no
+  // lo daña al tocarlo
+  DESPERTAR: { aviso: 500, cada: 80, alfa: 0.3, empuje: { x: 160, y: -180, duracion: 200 }, inmune: 300 },
+  // Lo que Moncho pisó no lo daña mientras sigan tocándose después del pisotón (hasta 'maximo' ms): así un jefe o un
+  // demonio que sube no lo mata justo cuando se termina el parpadeo del pisotón
+  PISADO_SIN_DAÑO: { maximo: 1500 },
   // Cuando falta un solo talismán (sistemas/UltimoTalisman.js): los de esa forma en el mapa tienen un halo que late
   // ('latidos' por segundo, 'escala' del tamaño, 'alfa' máximo) y sueltan chispas cada 'chispas' ms (0: sin chispas);
   // hud: el casillero vacío de esa forma parpadea arriba
@@ -203,8 +211,9 @@ export const CONFIG = {
   GOLPE_FINAL: { zoom: 2, duracion: 0, esperaPanel: 600, salida: 300 },
   // Bomba de humo (sistemas/BombaHumo.js): Moncho aparece con humo si su spawn está en la zona visible y desaparece con
   // humo al terminar el nivel. fps: velocidad de la animación (19 cuadros); cuadro: en cuál aparece o desaparece
-  // (el 8 es el más tapado). activa: false, como antes (cae desde el spawn y el nivel cambia sin humo)
-  BOMBA_HUMO: { activa: true, fps: 20, cuadro: 8 },
+  // (el 8 es el más tapado); cuadroAire: lo mismo con el humo sin base, cuando no hay piso cerca (14 cuadros, el 3 y 4 son
+  // los más tapados). activa: false, como antes (cae desde el spawn y el nivel cambia sin humo)
+  BOMBA_HUMO: { activa: true, fps: 20, cuadro: 8, cuadroAire: 3 },
   APARICION_JEFE: 1000,         // El jefe aparece a este tiempo de empezada la intro (ms)
 
   BONO_POR_SEGUNDO: 100,
@@ -274,7 +283,7 @@ export const FISICA = {
   gravedadMundo: 200,
   gravedadJugador: 600,
 
-  velocidadCarrera: 140,
+  velocidadCarrera: 112,        // Era 140: 20 % menos, para probar (Mariano, 2026-12-04)
   suavizado: 0.3,
   suavizadoAire: 0.4,           // En el aire, qué tan rápido responde al cambiar de dirección
   frenadoAire: 0.12,            // En el aire sin apretar nada, cuánto frena por cuadro (0 = sigue derecho)
@@ -338,6 +347,17 @@ export const FISICA = {
   // Castigo por fallar: si el golpe termina sin tocar nada, el próximo ataque espera 'pausa' ms más que el cooldown
   // (no cuenta el katanazo del dash). activa: false para sacarlo. sonido: un tono corto que baja al terminar el golpe fallado
   katanaFallo: { activa: true, pausa: 250, sonido: true },
+  // Combo de katana (para probar; activo: false vuelve a lo de arriba, con katanaCooldown y el castigo por fallar).
+  // Hasta 'golpes' tajos seguidos, cada uno con su animación (combo1, combo2, combo3 en datos/Animaciones.js). Entre un
+  // tajo y el siguiente del combo esperan 'entreGolpes' ms; si se aprieta hasta 'ventana' ms después de terminar un tajo,
+  // sigue el combo; si no, vuelve a empezar. Después del último (de la última ronda), 'alFinal' ms. Fallar no castiga.
+  // duraciones: lo que dura cada tajo (ms), en orden
+  // voces: volumen de los gritos ("ei!" en los del medio, "ataa!" en el último; 0: sin voces).
+  // tajoEntero: el siguiente tajo espera a que termine el anterior (lo apretado durante el tajo se guarda y sale al
+  // terminar, con katanaGenerosa.buffer); false: el siguiente corta al anterior a los 'entreGolpes' ms (se puede machacar)
+  // rondas: cuántas veces seguidas se pueden hacer los 'golpes' (2: seis tajos) antes de la espera de 'alFinal'
+  comboKatana: { activo: true, golpes: 3, rondas: 2, entreGolpes: 120, ventana: 300, alFinal: 320, duraciones: [180, 200, 240],
+    voces: 0.5, tajoEntero: true },
   // Katana más generosa con el tiempo. buffer: apretar hasta estos ms antes de que termine la espera entre golpes no se
   // pierde, el golpe sale apenas se puede (0: como antes, se pierde). empate: si un enemigo toca a la vez a Moncho y a
   // la katana, primero se resuelve el katanazo (false: como antes, la física ve primero el choque)

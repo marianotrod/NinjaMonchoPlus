@@ -34,8 +34,8 @@ const VIDAS = 9;  // Se rellenan solas: en el gimnasio no se pierde
 // Lo de Moncho que está en CONFIG y en MUNDO (el resto de CONFIG queda en "Otros")
 const CONFIG_MONCHO = ['CAIDA_ALTA', 'BOULDER', 'PISAR_PROYECTIL', 'PARRY_DEVUELVE', 'PROB_PARRY_RECARGA', 'PROYECTILES_BUSCAN',
   'ESPERA_RESPAWN', 'INVUL_RESPAWN', 'INVUL_INICIO', 'PLATAFORMA_ANCHO', 'PLATAFORMA_DURACION', 'BOLA_CELESTE_DURACION',
-  'IMAN'];
-const CONFIG_ENEMIGOS = ['ENTRADA_ENEMIGO', 'DURACION_FURIA', 'ESPERA_BOMBA_FURIOSO'];
+  'IMAN', 'PISADO_SIN_DAÑO'];
+const CONFIG_ENEMIGOS = ['ENTRADA_ENEMIGO', 'DURACION_FURIA', 'ESPERA_BOMBA_FURIOSO', 'DESPERTAR'];
 const CONFIG_JEFES = ['DAÑO_GOLPE', 'APARICION_JEFE'];
 const MUNDO_FIJO = ['columnas', 'filas', 'columnasOcultas', 'filasOcultas', 'tile'];  // Forma del mapa: no se calibra
 // Datos que no son números para calibrar (o que cambiarían qué es el enemigo)

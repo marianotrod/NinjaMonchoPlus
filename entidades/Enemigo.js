@@ -148,6 +148,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
 
         if (this.aturdido) {
             if (this.rasgos.volador.activo) this.setVelocity(this.body.velocity.x * 0.95, this.body.velocity.y * 0.95);
+            this.avisarDespertar();
             return;
         }
 
@@ -658,6 +659,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.accion = null;  // Un golpe corta lo que estaba haciendo (el aviso, la carga)
         this.tiroLanzador = null;  // También el tiro que el lanzador estaba avisando
         this.aturdido = true;
+        this.finAturdido = this.scene.time.now + duracion;
         // Con su dibujo de aturdido no hace falta el tinte celeste
         if (!this.animar('aturdido', { reiniciar: true })) this.setTint(0x88ccff);
         if (!this.estrellaStun) this.estrellaStun = this.scene.add.image(this.x, this.y - 12, 'estrella').setDepth(61);
@@ -676,8 +678,32 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
+    // Los últimos ms del aturdimiento parpadea: está por despertarse (CONFIG.DESPERTAR)
+    avisarDespertar() {
+        if (this.parpadeo) return;  // El de la entrada manda
+        const { aviso, cada, alfa } = CONFIG.DESPERTAR;
+        const ahora = this.scene.time.now;
+        this.setAlpha(this.finAturdido - ahora < aviso && Math.floor(ahora / cada) % 2 ? alfa : 1);
+    }
+
+    // Al despertarse pegado a Moncho no lo daña: lo empuja hacia afuera
+    empujarAlDespertar() {
+        const { empuje, inmune } = CONFIG.DESPERTAR;
+        const ahora = this.scene.time.now;
+        (this.scene.jugadores || []).forEach(jugador => {
+            if (!jugador.active || jugador.muerto || jugador.eliminado || !jugador.body || !jugador.body.enable) return;
+            if (!Phaser.Geom.Intersects.RectangleToRectangle(this.body, jugador.body)) return;
+            const afuera = Math.sign(jugador.x - this.x) || 1;
+            jugador.empujar(afuera * empuje.x, empuje.y);
+            jugador.impulsar('retroceso', afuera * empuje.x, empuje.duracion);
+            jugador.inmuneContacto = { objetivo: this, hasta: ahora + inmune };
+        });
+    }
+
     terminarAturdimiento() {
         this.aturdido = false;
+        if (!this.parpadeo) this.setAlpha(1);
+        this.empujarAlDespertar();
         if (this.enfurecido) this.setTint(0xff9999); else this.clearTint();
         if (this.estrellaStun) { this.estrellaStun.destroy(); this.estrellaStun = null; }
         if (this.rasgos.caminante.activo) {

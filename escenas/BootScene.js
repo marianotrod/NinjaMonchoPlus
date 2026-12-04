@@ -1,7 +1,7 @@
 import { i18n } from '../i18n.js';
 import { ARRANQUE_DEBUG, CONFIG, TILES } from '../config.js';
 import { GRAFICOS, GRAFICOS_ANIMADOS, GRAFICOS_ANIMADOS_24, GRAFICOS_CUADROS, GRAFICOS_UNA_VEZ } from '../datos/Graficos.js';
-import { crearAnimaciones } from '../datos/Animaciones.js';
+import { crearAnimaciones, espejarCuadros } from '../datos/Animaciones.js';
 import { armarCartas } from '../reglas/Pergaminos.js';
 import { EFECTOS } from '../datos/Pergaminos.js';
 import { Guardado } from '../sistemas/Guardado.js';
@@ -39,6 +39,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.spritesheet('demonio', `${A}sprites/demonio.png`, { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('escudo_roto', `${A}sprites/escudo_roto-Sheet.png`, { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('bomba-humo', `${A}sprites/SmokeBomb-Sheet.png`, { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('bomba-humo-aire', `${A}sprites/SmokeBomb-Aire-Sheet.png`, { frameWidth: 48, frameHeight: 48 });
 
     GRAFICOS.forEach(clave => this.load.image(clave, `${A}graficos/${clave}.png`));
     // Íconos de los pergaminos: el de la carta y el grabado en la pared de la sala (archivos distintos, para cambiar uno sin el otro)
@@ -63,6 +64,8 @@ export default class BootScene extends Phaser.Scene {
     this.load.audio('snd-shuriken', [`${A}sonidos/Shuriken.ogg`, `${A}sonidos/Shuriken.mp3`]);
     this.load.audio('snd-stun', [`${A}sonidos/Stun.ogg`, `${A}sonidos/Stun.mp3`]);
     this.load.audio('snd-aterrizaje-bien', [`${A}sonidos/aterrizaje_bien.wav`]);  // pcm_01 de los ripeados (provisorio)
+    this.load.audio('snd-kiai', [`${A}sonidos/kiai_ei.wav`]);         // pcm_06 "ei!": el segundo tajo del combo de katana
+    this.load.audio('snd-kiai-final', [`${A}sonidos/kiai_ataa.wav`]);  // pcm_04 "ataa!": el último tajo del combo
   }
 
   create() {
@@ -109,9 +112,14 @@ export default class BootScene extends Phaser.Scene {
       frames: this.anims.generateFrameNumbers('MapTileSet', { start: TILES.FUEGO, end: TILES.FUEGO + TILES.CUADROS_FUEGO - 1 })
     });
 
+    espejarCuadros(this.textures);  // Los cuadros dibujados al revés (espejo en datos/Animaciones.js)
     crearAnimaciones(this.anims);  // Las de Moncho y las de los enemigos con hoja de cuadros (datos/Animaciones.js)
     this.anims.create({ key: 'escudo-roto', frames: this.anims.generateFrameNumbers('escudo_roto', { start: 0, end: 3 }), frameRate: 8 });
     // Bomba de humo: 19 cuadros en dos filas de 16 (sistemas/BombaHumo.js)
     this.anims.create({ key: 'bomba-humo', frames: this.anims.generateFrameNumbers('bomba-humo', { start: 0, end: 18 }), frameRate: CONFIG.BOMBA_HUMO.fps });
+    // La de sin base (en el aire): todos los cuadros que tenga. Mientras no exista la hoja, BombaHumo usa la de base
+    if (this.textures.exists('bomba-humo-aire')) {
+      this.anims.create({ key: 'bomba-humo-aire', frames: this.anims.generateFrameNumbers('bomba-humo-aire'), frameRate: CONFIG.BOMBA_HUMO.fps });
+    }
   }
 }

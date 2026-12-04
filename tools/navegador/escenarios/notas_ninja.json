@@ -8,6 +8,7 @@
     {"eval": "(prueba.sinEnemigos(), prueba.sinItems(), prueba.ponerTiempo(90), true)"},
     {"hasta": "!prueba.jugador(1).invulnerable", "timeout": 3000, "nombre": "termina la protección del comienzo"},
 
+    {"eval": "(async () => { (await import('./config.js')).FISICA.comboKatana.activo = false; return true; })()", "nombre": "la katana de siempre, sin el combo (FISICA.comboKatana)"},
     {"eval": "(prueba.ponerJugador(1, 100, 264), prueba.mirar(1, 1), prueba.atacar(1), window.base = prueba.jugador(1).katana, true)"},
     {"verificar": "el katanazo dura más que antes", "eval": "(window.base !== null)"},
     {"wait": 180},

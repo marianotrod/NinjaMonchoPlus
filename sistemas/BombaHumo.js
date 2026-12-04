@@ -1,30 +1,54 @@
 // BombaHumo.js
 // La bomba de humo (sprites/SmokeBomb-Sheet.png, cuadros de 48x48; CONFIG.BOMBA_HUMO). Moncho aparece con humo si su
 // spawn está en la zona visible (no en las filas ocultas de arriba: ahí cae como siempre) y desaparece con humo al
-// terminar el nivel. El humo sale con el centro de abajo en los pies de Moncho; en el cuadro 'cuadro' (el más tapado)
-// Moncho aparece o desaparece.
+// terminar el nivel. En el cuadro 'cuadro' (el más tapado) Moncho aparece o desaparece.
+// Dónde sale: si hay piso pegado debajo de Moncho o a un tile, el humo con base, apoyado sobre ese piso; si no, el humo
+// sin base (sprites/SmokeBomb-Aire-Sheet.png, 48x48; Moncho cambia en 'cuadroAire') centrado en el cuerpo. Sin esa hoja, usa la de base.
 import { CONFIG, PROFUNDIDAD } from '../config.js';
 import { Sonido } from './Sonido.js';
 
 // Las filas ocultas de arriba quedan en y negativa
 export const spawnVisible = (punto) => punto.y > 0;
 
-// El humo en (x, pies). alCuadro: al llegar al cuadro de CONFIG.BOMBA_HUMO; alTerminar: al terminar la animación
-export function humo(escena, x, pies, alCuadro, alTerminar) {
-  const nube = escena.add.sprite(Math.round(x), Math.round(pies), 'bomba-humo').setOrigin(0.5, 1).setDepth(PROFUNDIDAD.NINJA + 1);
+// Hasta dónde se busca piso debajo de los pies: pegado o a un tile
+const BUSCAR_PISO = 16 + 2;
+
+// La parte de arriba del piso bajo el cuerpo (bloques y pasarelas), o null si no hay a menos de un tile
+function pisoDebajo(escena, body) {
+  const cuerpos = escena.physics.overlapRect(body.left + 2, body.bottom - 1, body.width - 4, BUSCAR_PISO, false, true)
+    .filter(cuerpo => cuerpo.top >= body.bottom - 1);
+  return cuerpos.length ? Math.min(...cuerpos.map(cuerpo => cuerpo.top)) : null;
+}
+
+// El humo para este ninja: apoyado en el piso si lo hay cerca, si no en el aire (centrado en el cuerpo)
+function humoPara(escena, ninja, alCuadro, alTerminar) {
+  const { body } = ninja;
+  const piso = pisoDebajo(escena, body);
+  if (piso !== null || !escena.textures.exists('bomba-humo-aire')) {
+    return humo(escena, ninja.x, piso ?? body.bottom, alCuadro, alTerminar);
+  }
+  return humo(escena, ninja.x, body.center.y, alCuadro, alTerminar, true);
+}
+
+// El humo en (x, y): con base, y es el piso; en el aire, el centro. alCuadro: al llegar al cuadro de CONFIG.BOMBA_HUMO;
+// alTerminar: al terminar la animación
+export function humo(escena, x, y, alCuadro, alTerminar, enAire = false) {
+  const clave = enAire ? 'bomba-humo-aire' : 'bomba-humo';
+  const nube = escena.add.sprite(Math.round(x), Math.round(y), clave).setOrigin(0.5, enAire ? 0.5 : 1).setDepth(PROFUNDIDAD.NINJA + 1);
+  nube.enAire = enAire;
   let llego = false;
   const llegar = () => {
     if (llego) return;
     llego = true;
     if (alCuadro) alCuadro();
   };
-  nube.on('animationupdate', (animacion, cuadro) => { if (cuadro.index - 1 >= CONFIG.BOMBA_HUMO.cuadro) llegar(); });
+  nube.on('animationupdate', (animacion, cuadro) => { if (cuadro.index - 1 >= (enAire ? CONFIG.BOMBA_HUMO.cuadroAire : CONFIG.BOMBA_HUMO.cuadro)) llegar(); });
   nube.once('animationcomplete', () => {
     llegar();
     nube.destroy();
     if (alTerminar) alTerminar();
   });
-  nube.play('bomba-humo');
+  nube.play(clave);
   Sonido.ruido(escena, 0.25, 0.12);  // Provisorio: un "puf" de ruido corto (tools/sonidos: bomba_humo)
   return nube;
 }
@@ -49,8 +73,9 @@ export function aparecerConHumo(escena, ninja) {
     if (ninja.enHumo) mostrarNinja(ninja);
     return;
   }
+  const nube = humoPara(escena, ninja, () => mostrarNinja(ninja));
   ocultarNinja(ninja);
-  humo(escena, ninja.x, ninja.body.bottom, () => mostrarNinja(ninja));
+  return nube;
 }
 
 // Al terminar el nivel: si la cámara está acercada (golpe final) vuelve primero, después el humo sobre cada Moncho que
@@ -63,7 +88,7 @@ export function desaparecerConHumo(escena, alTerminar) {
   }
   const soltarHumo = () => {
     let faltan = ninjas.length;
-    ninjas.forEach(j => humo(escena, j.x, j.body.bottom, () => j.setVisible(false), () => {
+    ninjas.forEach(j => humoPara(escena, j, () => j.setVisible(false), () => {
       faltan--;
       if (faltan === 0) alTerminar();
     }));

@@ -1,9 +1,10 @@
 {
-  "descripcion": "Katana generosa con el tiempo (FISICA.katanaGenerosa): apretar un poco antes de poder no se pierde, y si el enemigo toca a la vez a Moncho y a la katana gana el katanazo",
+  "descripcion": "(Con el combo de katana apagado) Katana generosa con el tiempo (FISICA.katanaGenerosa): apretar un poco antes de poder no se pierde, y si el enemigo toca a la vez a Moncho y a la katana gana el katanazo",
   "query": "?debug&gimnasio",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
     {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), prueba.sinEnemigos(), S.enemigosCongelados = true, window.daños = 0, ((j) => { const d = j.aplicarDaño.bind(j); j.aplicarDaño = (...a) => { daños++; return d(...a); }; })(S.jugador), true)"},
+    {"eval": "(async () => { (await import('./config.js')).FISICA.comboKatana.activo = false; return true; })()", "nombre": "el ataque de antes, sin el combo (FISICA.comboKatana)"},
     {"hasta": "prueba.jugador(1).enPiso", "timeout": 3000, "nombre": "Moncho en el piso"},
     {"wait": 300},
 

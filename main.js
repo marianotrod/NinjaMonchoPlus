@@ -38,19 +38,23 @@ const config = {
   scene: [BootScene, TitleScene, OptionsScene, HowToPlayScene, CreditsScene, NinjaMonchoScene, UIScene, PauseScene],
 };
 
-// Función para calcular y aplicar el multiplicador entero exacto (1x, 2x, 3x, 4x...)
+// Función para calcular y aplicar el multiplicador entero exacto (1x, 2x, 3x, 4x...).
+// Se cuenta en pixeles de la pantalla, no en los del CSS: con Windows al 125 % o 150 % (devicePixelRatio 1,25 o 1,5),
+// un entero en CSS no es entero en la pantalla y los pixeles del juego quedan de anchos distintos (se deforman los
+// dibujos chicos, como los corazones)
 function applyIntegerScaling() {
   if (!window.game || !window.game.canvas) return;
   const canvas = window.game.canvas;
-  const winW = window.innerWidth;
-  const winH = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1;
+  const winW = window.innerWidth * dpr;
+  const winH = window.innerHeight * dpr;
 
   const scaleX = Math.floor(winW / GAME_WIDTH);
   const scaleY = Math.floor(winH / GAME_HEIGHT);
   const integerScale = Math.max(1, Math.min(scaleX, scaleY));
 
-  canvas.style.width = (GAME_WIDTH * integerScale) + "px";
-  canvas.style.height = (GAME_HEIGHT * integerScale) + "px";
+  canvas.style.width = (GAME_WIDTH * integerScale / dpr) + "px";
+  canvas.style.height = (GAME_HEIGHT * integerScale / dpr) + "px";
 }
 
 // Inicialización controlada una vez que la fuente esté lista

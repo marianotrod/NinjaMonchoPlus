@@ -481,17 +481,17 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       if (!lugar) return;
       const x = (lugar.col - MUNDO.columnasOcultas) * MUNDO.tile + MUNDO.tile;
       const y = (lugar.fila - MUNDO.filasOcultas) * MUNDO.tile + MUNDO.tile * 2;
-      const carta = this.cartas.create(x, y, 'carta-pergamino').setDepth(29);
+      const carta = this.cartas.create(x, y, 'carta-pergamino').setDepth(PROFUNDIDAD.CARTA);
       carta.datos = datos;
       carta.encadenada = i === encadenada;
       const texto = (id, dy, color) => this.add.text(x, y + dy, this.nombrePergamino(id), estilo(8, color, {
         align: 'center', lineSpacing: 2, wordWrap: { width: 120 }, stroke: '#000000', strokeThickness: 3
-      })).setOrigin(0.5, dy < 0 ? 1 : 0).setDepth(30);
+      })).setOrigin(0.5, dy < 0 ? 1 : 0).setDepth(PROFUNDIDAD.CARTA + 1);
       carta.textoPositivo = texto(datos.positivo, -36, '#86EFAC');
       carta.textoNegativo = texto(datos.negativo, 36, '#FCA5A5');
       // El ícono de cada efecto, en su mitad de la carta
-      carta.iconoPositivo = this.add.image(x, y - 16, this.iconoPergamino(datos.positivo)).setDepth(31);
-      carta.iconoNegativo = this.add.image(x, y + 16, this.iconoPergamino(datos.negativo)).setDepth(31);
+      carta.iconoPositivo = this.add.image(x, y - 16, this.iconoPergamino(datos.positivo)).setDepth(PROFUNDIDAD.CARTA + 2);
+      carta.iconoNegativo = this.add.image(x, y + 16, this.iconoPergamino(datos.negativo)).setDepth(PROFUNDIDAD.CARTA + 2);
       carta.partes = [carta, carta.textoPositivo, carta.textoNegativo, carta.iconoPositivo, carta.iconoNegativo];
       if (g.ocultarNegativos) {
         [carta.textoNegativo, carta.iconoNegativo].forEach(parte => parte.setVisible(false));
@@ -507,7 +507,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
         this.physics.add.overlap(jugador, carta, this.tocarCarta, () => !jugador.muerto && !jugador.eliminado, this);
       });
       if (carta.encadenada) {
-        carta.cadena = this.add.text(x, y, 'X', estilo(32, '#9CA3AF')).setOrigin(0.5).setDepth(32);
+        carta.cadena = this.add.text(x, y, 'X', estilo(32, '#9CA3AF')).setOrigin(0.5).setDepth(PROFUNDIDAD.CARTA + 3);
         this.time.delayedCall(CONFIG.SALA_CADENA, () => { carta.encadenada = false; carta.cadena.destroy(); });
       }
     });
@@ -1549,15 +1549,32 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     return activo && j.top < o.top - sobresale;
   }
 
+  // Después de pisar algo, mientras lo siga tocando (sin separarse más de un instante) no lo daña, hasta
+  // CONFIG.PISADO_SIN_DAÑO.maximo: así no lo mata al terminar el parpadeo del pisotón si el otro iba para arriba
+  sigueSobrePisado(jugador, objetivo) {
+    const pisado = jugador.pisado;
+    const ahora = this.time.now;
+    if (!pisado || pisado.objetivo !== objetivo || ahora > pisado.hasta || ahora - pisado.roce > 120) return false;
+    pisado.roce = ahora;
+    return true;
+  }
+
+  marcarPisado(jugador, objetivo) {
+    const ahora = this.time.now;
+    jugador.pisado = { objetivo, roce: ahora, hasta: ahora + CONFIG.PISADO_SIN_DAÑO.maximo };
+  }
+
   tocarDemonio(jugador, demonio) {
     if (jugador.rodando) {
       if (!demonio.muerto && !demonio.intocable && this.reglas.jugable) this.golpeRodando(jugador, demonio);
       return;
     }
+    if (this.sigueSobrePisado(jugador, demonio)) return;  // Antes que el parpadeo: así cuenta el roce mientras dura
     if (jugador.proteccion === PROTECCION.INTOCABLE || demonio.muerto || demonio.intocable || !this.reglas.jugable) return;
 
     const desdeArriba = this.vieneDeArriba(jugador, demonio, 8);
     if (desdeArriba) {
+      this.marcarPisado(jugador, demonio);
       jugador.hacerPisoton('demonio');
       this.hitStop(50);
       Sonido.efecto(this, 'snd-grito', 0.25);
@@ -1942,9 +1959,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       if (!jefe.muerto && this.reglas.enemigosVulnerables) this.golpeRodando(jugador, jefe);
       return;
     }
+    if (this.sigueSobrePisado(jugador, jefe)) return;  // Antes que el parpadeo: así cuenta el roce mientras dura
     if (jugador.proteccion === PROTECCION.INTOCABLE || jefe.muerto || !this.reglas.enemigosVulnerables) return;
     const desdeArriba = this.vieneDeArriba(jugador, jefe, 10);
     if (desdeArriba) {
+      this.marcarPisado(jugador, jefe);
       jugador.hacerPisoton('jefe');
       resolverGolpe(this, jefe, crearGolpe('pisoton', { duenio: jugador }));
       this.hitStop(60);

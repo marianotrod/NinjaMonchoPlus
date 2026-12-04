@@ -143,8 +143,12 @@ function golpearEnemigo(escena, enemigo, golpe) {
       return;
     }
   }
+  // Pisado y vivo (en la Recolección): se hunde y queda aturdido
   if (golpe.tipo === 'pisoton') {
     enemigo.alSerPisado();
+    enemigo.inmuneStun = escena.modsGlobal.enemigosInmunesStun;
+    enemigo.aturdir(enemigo.config.duracionStun, 0, enemigo.body.velocity.y);
+    escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
     return;
   }
   const { vx, vy } = empujeDe(golpe, FISICA.empujeEnemigo);

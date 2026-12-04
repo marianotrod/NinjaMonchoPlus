@@ -84,11 +84,9 @@ export function crearBolaCeleste(escena, duenio, x, y, vx, vy) {
   return bola;
 }
 
-export const COLOR_FUEGO_AZUL = 0x60a5fa;
-
 // Una bola azul: como las del tile de fuego, pero de un jugador. Rebota y al quedar quieta deja una llama azul
 export function crearBolaAzul(escena, duenio, x, y, vx, vy) {
-  const bola = escena.proyectiles.create(x, y, 'bola-fuego');
+  const bola = escena.proyectiles.create(x, y, 'bola-fuegoAzul');
   bola.bando = BANDO.JUGADORES;
   bola.tipo = 'bolaAzul';
   bola.duenio = duenio;
@@ -103,7 +101,6 @@ export function crearBolaAzul(escena, duenio, x, y, vx, vy) {
   bola.setBounce(REBOTE_BOLA);
   bola.setDragX(FRENO_BOLA);
   bola.setVelocity(vx, vy);
-  bola.setTint(COLOR_FUEGO_AZUL);
   return bola;
 }
 

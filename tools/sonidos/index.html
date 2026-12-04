@@ -87,7 +87,7 @@
 </div>
 <script>
 // ---------- Sonidos disponibles ----------
-const JUEGO = { 'snd-salto': 'Jump', 'snd-caida': 'Fall', 'snd-parry': 'Parry', 'snd-grito': 'Shout', 'snd-grito-final': 'FinalShout', 'snd-shuriken': 'Shuriken', 'snd-stun': 'Stun', 'snd-aterrizaje-bien': 'aterrizaje_bien.wav' };
+const JUEGO = { 'snd-salto': 'Jump', 'snd-caida': 'Fall', 'snd-parry': 'Parry', 'snd-grito': 'Shout', 'snd-grito-final': 'FinalShout', 'snd-shuriken': 'Shuriken', 'snd-stun': 'Stun', 'snd-aterrizaje-bien': 'aterrizaje_bien.wav', 'snd-kiai': 'kiai_ei.wav', 'snd-kiai-final': 'kiai_ataa.wav' };
 const RIPEADOS = ['01_lanzar_arma', '02_beep_agudo_golpe', '03_conteo_bonus_de_tiempo', '04_trino_agudo', '05_salto', '06_silbido_que_baja',
   '07_barrido_grave_a_agudo', '08_ruido_corto_a', '09_ruido_entrecortado_corto', '10_agarrar_arma', '11_explosion_mediana', '12_ruido_con_pitido_al_final',
   '13_ruido_sostenido_a', '14_ruido_corto_b', '15_ruido_corto_c', '16_moneda_credito', '17_ruido_que_crece', '18_disparo_bola_de_fuego',
@@ -132,6 +132,8 @@ const ASIGNADAS = [
   ['trampolin', 'Trampolín humano (caer sobre el compañero)', 'NinjaMonchoScene', [a('snd-salto', 1.2, 1.3)]],
   ['entra_jugador2', 'Entra el jugador 2 a mitad de partida', 'NinjaMonchoScene', [a('snd-salto', 1)]],
   ['katana', 'Golpe de katana', 'Ninja.js atacar', [r(0.06, 0.12)]],
+  ['combo_kiai', 'Combo de katana: segundo tajo ("ei!")', 'Ninja.js atacar', [a('snd-kiai', 0.5)]],
+  ['combo_kiai_final', 'Combo de katana: último tajo ("ataa!")', 'Ninja.js atacar', [a('snd-kiai-final', 0.5)]],
   ['katana_fallo', 'Katana al aire (no tocó nada: castigo)', 'Ninja.js atacar', [{ t: 's', desde: 420, hasta: 160, d: 0.09, v: 0.07, tipo: 'triangle' }]],
   ['sin_municion', 'Intentar tirar sin arma o sin munición', 'Ninja.js', [b(140, 0.08, 0.08)]],
   ['lanzar_shuriken', 'Lanzar shuriken', 'Armas.js', [a('snd-shuriken', 0.4)]],

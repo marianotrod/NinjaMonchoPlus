@@ -10,9 +10,18 @@
     {"verificar": "al terminar el nivel, Moncho sigue a la vista hasta el cuadro del humo", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return { visible: S.jugador.visible }; })()", "espera": {"visible": true}},
     {"hasta": "oculto", "timeout": 3000, "nombre": "el humo termina con Moncho oculto"},
     {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.esSala && S.jugador && S.jugador.enHumo; })()", "timeout": 8000, "nombre": "llega a la sala y espera oculto"},
-    {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.esSala && S.children.list.some(c => c.texture && c.texture.key === 'bomba-humo'); })()", "timeout": 4000, "nombre": "en la sala sale el humo en el spawn"},
-    {"verificar": "en la sala (spawn a la vista), Moncho espera oculto el cuadro del humo", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); const h = S.children.list.find(c => c.texture && c.texture.key === 'bomba-humo'); return { visible: S.jugador.visible, debajo: Math.abs(h.y - S.jugador.body.bottom) <= 1, centro: Math.abs(h.x - S.jugador.x) <= 1 }; })()", "espera": {"visible": false, "debajo": true, "centro": true}},
+    {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.esSala && S.children.list.some(c => c.texture && c.texture.key === 'bomba-humo-aire'); })()", "timeout": 4000, "nombre": "en la sala (spawn en el aire) sale el humo sin base"},
+    {"verificar": "en la sala (spawn a la vista), Moncho espera oculto el cuadro del humo, con el humo centrado en el cuerpo", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); const h = S.children.list.find(c => c.texture && c.texture.key === 'bomba-humo-aire'); return { visible: S.jugador.visible, enCuerpo: Math.abs(h.y - S.jugador.body.center.y) <= 1, centro: Math.abs(h.x - S.jugador.x) <= 1 }; })()", "espera": {"visible": false, "enCuerpo": true, "centro": true}},
     {"hasta": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); return S.jugador.visible && !S.jugador.enHumo; })()", "timeout": 2000, "nombre": "aparece con el humo"},
-    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "y queda listo en el piso"}
+    {"hasta": "prueba.listo(1)", "timeout": 2000, "nombre": "y queda listo en el piso"},
+
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.BH = await import('./sistemas/BombaHumo.js'); prueba.proteger(1); window.pisoSala = S.jugador.body.bottom; window.xSala = S.jugador.x; return true; })()"},
+    {"eval": "(S.jugador.body.reset(xSala, S.jugador.y - 12), S.jugador.body.setAllowGravity(false), window.nube = BH.aparecerConHumo(S, S.jugador), true)"},
+    {"verificar": "a menos de un tile del piso, el humo con base apoyado en el piso", "eval": "({ clave: nube.texture.key, apoyado: Math.round(nube.y) === Math.round(pisoSala) })", "espera": {"clave": "bomba-humo", "apoyado": true}},
+    {"hasta": "!S.jugador.enHumo", "timeout": 2000, "nombre": "aparece"},
+    {"eval": "(S.jugador.body.reset(xSala, S.jugador.y - 60), window.nube = BH.aparecerConHumo(S, S.jugador), true)"},
+    {"verificar": "lejos del piso, el humo sin base centrado en el cuerpo", "eval": "({ clave: nube.texture.key, centrado: Math.abs(nube.y - S.jugador.body.center.y) <= 1 && Math.abs(nube.x - S.jugador.x) <= 1 })", "espera": {"clave": "bomba-humo-aire", "centrado": true}},
+    {"hasta": "!S.jugador.enHumo", "timeout": 2000, "nombre": "aparece en el aire"},
+    {"eval": "(S.jugador.body.setAllowGravity(true), true)"}
   ]
 }

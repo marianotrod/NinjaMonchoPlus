@@ -5,7 +5,7 @@ export const GRAFICOS = [
   'katana-corte', 'fantasma', 'lanzador',
   'proyectil', 'corazon', 'corazon-vacio', 'corazon-coop', 'mano', 'estrella', 'chispa',
   'onda', 'icono-shuriken', 'icono-bumeran', 'icono-bomba', 'pergamino', 'jefe-ogro', 'jefe-oni',
-  'jefe-espectro', 'jefe-rey', 'bola-fuego',
+  'jefe-espectro', 'jefe-rey', 'bola-fuego', 'bola-fuegoAzul',
   'carta-pergamino', 'plataforma-fantasma', 'mina', 'bomba-especial', 'cuchilla', 'parry-circular',
   'llave', 'jaula'
 ];
