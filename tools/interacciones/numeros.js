@@ -75,6 +75,11 @@ const NUMEROS = {
     const nivel = CONFIG.IMAN[Math.min(v('iman'), CONFIG.IMAN.length) - 1];
     return [['Nivel', `${v('iman')} de ${CONFIG.IMAN.length}`], ['Radio', `${nivel.radio} px`], ['Fuerza', `${nivel.fuerza} px/s²`]];
   },
+  anilloFuego: () => {
+    const { prob, municion, radio, duracion, cooldown } = CONFIG.ANILLO_FUEGO;
+    return [['Chance por moneda', `${pct(prob)} (una vez por nivel)`], ['Tiros', municion], ['Radio', `${radio} px`],
+      ['Dura', ms(duracion)], ['Entre tiros', ms(cooldown)]];
+  },
   fuegoAzul: (v) => [['Llama dura', ms(CONFIG.DURACION_LLAMA * (v('fuegoPropaga') ? CONFIG.FUEGO_PROPAGA.vida : 1))],
     ['A los demonios', 'golpe: aturde en la Recolección, mata en la Cacería'],
     ...(v('llamaBola') ? [['Al apagarse escupe bola azul', pct(Math.min(1, CONFIG.PROB_LLAMA_BOLA * fuego(v)))]] : [])],

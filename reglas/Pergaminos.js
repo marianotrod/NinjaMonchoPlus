@@ -26,7 +26,8 @@ export const MODS_GLOBAL_BASE = {
   furiaTemporal: false, contagio: false, primerEnemigoEscudo: false, explotanAlMorir: false,
   ocultarNegativos: false, cadena: false, positivosIlegibles: false, minas: false, bombasEspeciales: false,
   proyectilDejaBola: false, llamaBola: false, trampaSeExtiende: false, bolaExtra: false, fuegoPropaga: false,
-  explosionesLanzan: false  // Las explosiones de los demonios lanzan monedas y talismanes que dañan a los jugadores
+  explosionesLanzan: false,  // Las explosiones de los demonios lanzan monedas y talismanes que dañan a los jugadores
+  anilloFuego: false  // Una vez por nivel puede caer el anillo de fuego (arma temporal) en vez de una moneda
 };
 
 export const modsIniciales = () => ({

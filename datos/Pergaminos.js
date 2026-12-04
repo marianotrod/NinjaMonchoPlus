@@ -85,6 +85,8 @@ export const EFECTOS = [
     aplicar: (partida, j) => { jugador(partida, j).iman = Math.min(CONFIG.IMAN.length, jugador(partida, j).iman + 1); }
   },
   marca('fuegoAzul', POSITIVO, 'jugador', 'ambos'),
+  // Una vez por nivel puede caer el anillo de fuego en vez de una moneda (lo toma uno, vale para todos)
+  marca('anilloFuego', POSITIVO, 'todos', 'alguno'),
   marca('municionGratis', POSITIVO, 'jugador', 'ambos'),
   marca('trampaPiedra', POSITIVO, 'jugador', 'ambos'),
   marca('bombaAlMorir', POSITIVO, 'jugador', 'ambos'),

@@ -13,6 +13,7 @@ import { EVENTOS } from '../datos/Eventos.js';
 import { arrojarLlave } from '../mundo/Rescate.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion } from '../datos/Animaciones.js';
 import { aparecerConHumo } from '../sistemas/BombaHumo.js';
+import { ARMA_ANILLO, soltarArmaTemporal } from './AnilloFuego.js';
 
 export const ESTADO = {
   APARECIENDO: 'apareciendo',   // Cae hasta tocar el piso, sin control
@@ -894,7 +895,12 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
     const katana = this.katana;
     const golpeados = this.katanaGolpeados;
+    const cierraCombo = FISICA.comboKatana.activo && !forzar && this.golpeCombo >= this.golpesDelCombo();
     this.sceneRef.time.delayedCall(duracion, () => {
+      // Terminó el último tajo del combo: empieza la espera y se oye (provisorio, tools/sonidos: combo_fin)
+      if (cierraCombo && this.ultimoAtaque === ahora && FISICA.comboKatana.sonidoFin > 0) {
+        Sonido.silbido(this.sceneRef, 900, 200, 0.28, FISICA.comboKatana.sonidoFin, 'sawtooth');
+      }
       // Falló (no tocó nada): el próximo ataque tarda más (FISICA.katanaFallo)
       const { activa, pausa, sonido } = FISICA.katanaFallo;
       if (activa && !FISICA.comboKatana.activo && !forzar && golpeados.size === 0 && this.ultimoAtaque === ahora) {
@@ -1024,6 +1030,8 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.finLanzar = this.sceneRef.time.now + this.duracionDe('lanzar');
       this.reproducir('lanzar', true);
       this.sceneRef.events.emit(EVENTOS.ARMA, this.indice, this.arma, this.municion);
+      // El arma temporal sin tiros: vuelve la de antes
+      if (this.arma === ARMA_ANILLO && this.municion <= 0) soltarArmaTemporal(this.sceneRef, this);
     }
   }
 
@@ -1059,6 +1067,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // bordes del mundo, así cae fuera de la pantalla. La escena descuenta la vida cuando termina de caer.
   morir(fuenteX) {
     anotar(this.sceneRef, 'muere', { desdeX: Math.round(fuenteX ?? 0) }, this);
+    soltarArmaTemporal(this.sceneRef, this);  // Al morir se pierde el arma temporal y vuelve la de antes
     this.estado = ESTADO.MUERTO;
     if (this.rayaPared) this.rayaPared.setVisible(false);
     this.setAngle(0);

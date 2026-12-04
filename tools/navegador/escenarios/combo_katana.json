@@ -4,7 +4,7 @@
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
     {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "Moncho en el piso"},
-    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.C = await import('./config.js'); prueba.sinEnemigos(); prueba.sinItems(); window.J = S.jugador; J.ultimoAtaque = -9999; J.pasoCombo = 0; window.pasos = []; window.anims = []; return true; })()"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.C = await import('./config.js'); prueba.sinEnemigos(); prueba.sinItems(); window.J = S.jugador; J.ultimoAtaque = -9999; J.pasoCombo = 0; window.pasos = []; window.anims = []; window.Snd = (await import('./sistemas/Sonido.js')).Sonido; window.finCombo = []; const sil = Snd.silbido.bind(Snd); Snd.silbido = (...a) => { if (a[1] === 900) finCombo.push(Math.round(S.time.now - (window.ultimo ?? 0))); return sil(...a); }; return true; })()"},
     {"verificar": "los cuadros del combo se dieron vuelta al cargar (ahora miran a la derecha como el resto)", "eval": "(() => { const t = S.textures.get('ninja'); const px = (x, y) => S.textures.getPixel(x, y, 'ninja', 41); return { lienzo: t.source[0].isCanvas, manoDerecha: !!px(15, 7) && px(15, 7).alpha > 0, espaldaIzquierda: !px(0, 7) || px(0, 7).alpha === 0 }; })()", "espera": {"lienzo": true, "manoDerecha": true, "espaldaIzquierda": true}},
 
     {"eval": "(J.atacar(), pasos.push(J.pasoCombo), anims.push(J.anims.currentAnim.key), window.ultimo = J.ultimoAtaque, true)"},
@@ -21,6 +21,8 @@
     {"wait": 150},
     {"eval": "(J.atacar(), true)"},
     {"verificar": "seis tajos seguidos (dos vueltas de la animación), aunque fallen; el séptimo espera", "eval": "({ pasos, anims, septimoEspera: J.ultimoAtaque === ultimo })", "espera": {"pasos": [1, 2, 3, 1, 2, 3], "anims": ["ninja-combo1", "ninja-combo2", "ninja-combo3", "ninja-combo1", "ninja-combo2", "ninja-combo3"], "septimoEspera": true}},
+    {"wait": 250},
+    {"verificar": "al terminar el sexto tajo (y solo ahí) suena el aviso de que empieza la espera", "eval": "({ veces: finCombo.length, alTerminar: finCombo[0] >= 230 })", "espera": {"veces": 1, "alTerminar": true}},
     {"wait": 700},
     {"eval": "(J.atacar(), true)"},
     {"verificar": "después de la espera, vuelve a empezar", "eval": "({ paso: J.pasoCombo })", "espera": {"paso": 1}},
@@ -37,7 +39,7 @@
     {"verificar": "tajo entero: apretar en medio del tajo no lo corta; se guarda y sale al terminar", "eval": "({ cortó, salioDespues: J.ultimoAtaque - primero >= 180, paso: J.pasoCombo })", "espera": {"cortó": false, "salioDespues": true, "paso": 2}},
     {"wait": 900},
     {"eval": "(C.FISICA.comboKatana.activo = false, J.ultimoAtaque = -9999, J.pasoCombo = 0, J.atacar(), true)"},
-    {"wait": 300},
+    {"hasta": "J.castigoKatana > 0 || S.time.now - J.ultimoAtaque > 600", "timeout": 3000, "nombre": "termina el tajo"},
     {"verificar": "con el combo apagado, como antes: fallar castiga", "eval": "({ castigo: J.castigoKatana })", "espera": {"castigo": 250}},
     {"eval": "(C.FISICA.comboKatana.activo = true, true)"}
   ]

@@ -12,6 +12,7 @@ import { proyectilVencido } from '../mundo/Mundo.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { crearGolpe, itemLanzado, resolverGolpe } from '../reglas/Resolvedor.js';
+import { activarAnillo } from './AnilloFuego.js';
 
 export const ARMAS = {
   shuriken: { icono: 'icono-shuriken', municion: 7, rebotes: 0, cooldown: 250, velocidad: 300, duracion: 4000 },
@@ -29,6 +30,13 @@ export const ARMAS = {
     // Toque corto: sale con 'minimo' de la velocidad de costado; manteniendo apretado carga en 'tiempo' ms hasta 'maximo'
     // (1 = la distancia de antes). Se tira al soltar. activa: false, siempre como antes
     carga: { activa: true, minimo: 0.5, maximo: 1.1, tiempo: 700 }
+  },
+  // Temporal: cae con el pergamino anilloFuego y al gastarse vuelve el arma de antes (entidades/AnilloFuego.js).
+  // Munición y espera entre tiros en CONFIG.ANILLO_FUEGO
+  anilloFuego: {
+    icono: 'icono-anillo-fuego', temporal: true, rebotes: 0,
+    get municion() { return CONFIG.ANILLO_FUEGO.municion; },
+    get cooldown() { return CONFIG.ANILLO_FUEGO.cooldown; }
   }
 };
 
@@ -53,6 +61,13 @@ export function dispararArma(scene, ninja, fuerza = 1) {
   if (ninja.arma === 'bumeran' && ninja.bumeranActivo && ninja.bumeranActivo.active) return false;
   if (scene.time.now < ninja.proximoDisparo) return false;
   ninja.proximoDisparo = scene.time.now + ARMAS[ninja.arma].cooldown;
+
+  // Anillo de fuego: no es un proyectil. Sin tiros gratis ni infinitos de los pergaminos (solo el gimnasio)
+  if (ninja.arma === 'anilloFuego') {
+    activarAnillo(scene, ninja);
+    if (!scene.municionInfinitaGimnasio) ninja.municion--;
+    return true;
+  }
 
   const direccion = ninja.flipX ? -1 : 1;
   const datos = ARMAS[ninja.arma];

@@ -68,8 +68,10 @@ export default class UIScene extends Phaser.Scene {
 
     // 6. Armas (abajo a la izquierda el J1, abajo a la derecha el J2) y nivel al centro
     this.hudArmas = [
-      { icono: this.add.image(12, 278, 'icono-shuriken').setVisible(false), texto: this.add.text(24, 278, '', estilo(8)).setOrigin(0, 0.5) },
-      { icono: this.add.image(500, 278, 'icono-shuriken').setVisible(false), texto: this.add.text(488, 278, '', estilo(8, '#86EFAC')).setOrigin(1, 0.5) }
+      { icono: this.add.image(12, 278, 'icono-shuriken').setVisible(false), texto: this.add.text(24, 278, '', estilo(8)).setOrigin(0, 0.5),
+        guardada: this.add.image(60, 278, 'icono-shuriken').setVisible(false).setAlpha(0.35) },
+      { icono: this.add.image(500, 278, 'icono-shuriken').setVisible(false), texto: this.add.text(488, 278, '', estilo(8, '#86EFAC')).setOrigin(1, 0.5),
+        guardada: this.add.image(452, 278, 'icono-shuriken').setVisible(false).setAlpha(0.35) }
     ];
     this.add.text(256, 282, `${i18n.t('nivel')} ${partida.nivel}/${CONFIG.TOTAL_NIVELES}`, estilo(8, '#9CA3AF')).setOrigin(0.5);
     // El arma viene del nivel anterior
@@ -241,6 +243,10 @@ export default class UIScene extends Phaser.Scene {
   mostrarArma(indice, arma, municion) {
     const hud = this.hudArmas[indice];
     if (!hud) return;
+    // Con un arma temporal (anillo de fuego), la de antes se ve transparente al lado: vuelve cuando se gaste
+    const anterior = this.juego.jugadores[indice] && this.juego.jugadores[indice].armaAnterior;
+    if (anterior && anterior.arma) hud.guardada.setTexture(ARMAS[anterior.arma].icono).setVisible(true);
+    else hud.guardada.setVisible(false);
     if (!arma) {
       hud.icono.setVisible(false);
       hud.texto.setText('');

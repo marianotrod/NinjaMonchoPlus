@@ -147,6 +147,12 @@ export const CONFIG = {
   PROB_MINA: 0.1,               // Con el pergamino: probabilidad de que caiga una mina en vez de una moneda
   PROB_BOMBA_ESPECIAL: 0.1,     // Con el pergamino: lo mismo con la bomba especial
   ESPERA_BOMBA_ESPECIAL: 4000,  // La bomba especial explota sola después de esto (ms)
+  // Anillo de fuego (entidades/AnilloFuego.js, pergamino anilloFuego; ficha en Docs/Diseno/arma_anillo_de_fuego.md):
+  // arma temporal que cae en vez de una moneda ('prob' por moneda, una sola vez por nivel). 'municion' tiros; cada uno
+  // abre llamas alrededor de Moncho hasta 'radio' px en 'abre' ms, giran 'vueltas' veces y se apagan a los 'duracion' ms.
+  // Lo que tocan: demonios (aturde en la Recolección, mata en la Cacería), jefe, fantasma (una vez), tiros enemigos
+  // (parry) y monedas y talismanes (salen empujados). 'llamas': cuántas se dibujan (provisorio, hasta el gráfico)
+  ANILLO_FUEGO: { prob: 0.05, municion: 3, radio: 40, abre: 200, duracion: 600, vueltas: 1.5, llamas: 8, cooldown: 700 },
   ESPERA_BOMBA_FURIOSO: 1800,   // Pergamino negativo: la bomba que suelta un furioso al morir explota después de esto (ms)
   ESPERA_RESPAWN: 2000,         // Tras caer fuera de la pantalla, el ninja reaparece arriba después de esto (ms)
   INVUL_RESPAWN: 2500,          // Invulnerabilidad al reaparecer, desde que toca el piso (ms)
@@ -274,7 +280,7 @@ export const CONFIG = {
   },
 
   // Vida que le saca cada cosa a un jefe
-  DAÑO_GOLPE: { katana: 1, proyectil: 1, pisoton: 2, explosion: 3, boulder: 2, llama: 1 }
+  DAÑO_GOLPE: { katana: 1, proyectil: 1, pisoton: 2, explosion: 3, boulder: 2, llama: 1, anillo: 3 }
 };
 
 // Parámetros de movimiento del ninja. Gravedad efectiva = gravedadMundo + gravedadJugador = 800 px/s².
@@ -355,9 +361,10 @@ export const FISICA = {
   // voces: volumen de los gritos ("ei!" en los del medio, "ataa!" en el último; 0: sin voces).
   // tajoEntero: el siguiente tajo espera a que termine el anterior (lo apretado durante el tajo se guarda y sale al
   // terminar, con katanaGenerosa.buffer); false: el siguiente corta al anterior a los 'entreGolpes' ms (se puede machacar)
-  // rondas: cuántas veces seguidas se pueden hacer los 'golpes' (2: seis tajos) antes de la espera de 'alFinal'
+  // rondas: cuántas veces seguidas se pueden hacer los 'golpes' (2: seis tajos) antes de la espera de 'alFinal'.
+  // sonidoFin: volumen del sonido que avisa que se terminó el combo y empieza la espera (0: sin sonido)
   comboKatana: { activo: true, golpes: 3, rondas: 2, entreGolpes: 120, ventana: 300, alFinal: 320, duraciones: [180, 200, 240],
-    voces: 0.5, tajoEntero: true },
+    voces: 0.5, tajoEntero: true, sonidoFin: 0.08 },
   // Katana más generosa con el tiempo. buffer: apretar hasta estos ms antes de que termine la espera entre golpes no se
   // pierde, el golpe sale apenas se puede (0: como antes, se pierde). empate: si un enemigo toca a la vez a Moncho y a
   // la katana, primero se resuelve el katanazo (false: como antes, la física ve primero el choque)

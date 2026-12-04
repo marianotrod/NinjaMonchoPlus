@@ -22,6 +22,7 @@ import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Amb
 import { actualizarUltimoTalisman } from '../sistemas/UltimoTalisman.js';
 import { entrarAlNivel, salirDelNivel } from '../sistemas/TransicionNivel.js';
 import { aparecerConHumo, desaparecerConHumo, ocultarNinja, spawnVisible } from '../sistemas/BombaHumo.js';
+import { agarrarAnillo, puedeCaerAnillo, soltarAnillo } from '../entidades/AnilloFuego.js';
 import { anotar, descargaAutomatica, prepararRegistro, registrarCuadro, efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
 import { ARMAS, actualizarProyectiles, chocarProyectil, empujarItem, romperProyectil, soltarBomba } from '../entidades/Armas.js';
@@ -76,6 +77,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.inventario = [];
     this.fantasmas = [];
     this.persecucion = false;  // Ya se acabó el tiempo y aparecieron los fantasmas
+    this.anilloSalio = false;  // Anillo de fuego: cae una sola vez por nivel
     partida.puntajesAlEmpezar = [...partida.puntajes];
     this.jefe = null;
     this.collidersJefe = [];
@@ -120,6 +122,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.proyectiles = this.physics.add.group({ allowGravity: false });
     this.llamas = this.physics.add.group({ allowGravity: false, immovable: true });
     this.peligros = this.physics.add.group();   // Minas y bombas especiales: solo dañan a los jugadores
+    this.armasSueltas = this.physics.add.group();  // Armas temporales que cayeron (anillo de fuego): las agarra cualquiera
 
     this.jugadores = [];
     this.jugador = new Ninja(this, this.spawns[0].x, this.spawns[0].y, 'ninja', TECLAS.J1, 'moncho', 0);
@@ -163,6 +166,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.physics.add.overlap(this.enemigos, this.enemigos, this.choqueLanzado,
       (a, b) => a !== b && !!(a.lanzado || b.lanzado), this);
     this.physics.add.collider(this.peligros, this.bloquesFisicos);
+    this.physics.add.collider(this.armasSueltas, this.bloquesFisicos);
     // Las minas y las bombas especiales se rompen con los proyectiles de los jugadores, y explotan
     this.physics.add.overlap(this.proyectiles, this.peligros, (proyectil, peligro) => {
       if (proyectil.tipo === 'shuriken' || proyectil.tipo === 'bolaCeleste') romperProyectil(this, proyectil);
@@ -862,6 +866,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.physics.add.overlap(jugador, this.items, this.tocarItem, enJuego, this);
 
     this.physics.add.overlap(jugador, this.peligros, (j, peligro) => { if (peligro.explotaAlTocar) this.detonarPeligro(peligro); }, enJuego, this);
+    this.physics.add.overlap(jugador, this.armasSueltas, (j, arma) => agarrarAnillo(this, j, arma), enJuego, this);
     this.physics.add.overlap(jugador, this.llamas, (j, llama) => (llama.bando === BANDO.JUGADORES
       ? resolverGolpe(this, j, crearGolpe('llama', { duenio: llama.duenio, fuenteX: llama.x }))
       : this.golpearConTile(j, 'llama', llama.x)), enJuego, this);
@@ -1136,7 +1141,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // El ninja muerto no cruza: sigue cayendo hasta salir de la pantalla y recién ahí pierde la vida
   aplicarWrap() {
     this.jugadores.filter(jugador => !jugador.muerto).forEach(wrapear);
-    [this.items, this.enemigos, this.proyectiles, this.peligros, this.grupoRescate]
+    [this.items, this.enemigos, this.proyectiles, this.peligros, this.armasSueltas, this.grupoRescate]
       .forEach(grupo => grupo && grupo.getChildren().forEach(wrapear));
   }
 
@@ -1267,6 +1272,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   // Pergaminos negativos: a veces cae una mina o una bomba especial en vez de la moneda
   spawnearMoneda({ conPeligros = true } = {}) {
     const g = this.modsGlobal;
+    // Pergamino positivo: una vez por nivel puede caer el anillo de fuego
+    if (puedeCaerAnillo(this)) return soltarAnillo(this);
     if (conPeligros && g.minas && Math.random() < CONFIG.PROB_MINA) {
       anotarPergamino(this, 'minas');
       return this.soltarPeligro('mina');
@@ -1287,6 +1294,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     item.valorInicial = CONFIG.VALOR_MONEDA * this.modsGlobal.multPuntos;
     item.valorPuntos = item.valorInicial;
     item.yaRestoPuntosEsteRebote = false;
+    return item;
   }
 
   sumarPuntos(indice, puntos) {

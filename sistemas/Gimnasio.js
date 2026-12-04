@@ -657,6 +657,7 @@ const AYUDA_MODS = {
   rebotesExtra: 'Rebotes de más para los tiros de sus armas, contra el escenario.',
   escudos: 'Veces que sobrevive a un golpe que lo mataría (no sirve contra el fantasma).',
   iman: 'Nivel del imán (0 a 3): atrae los talismanes cercanos y lo que lanzan las explosiones enemigas, más fuerte y desde más lejos con cada nivel (CONFIG.IMAN).',
+  anilloFuego: 'Una vez por nivel puede caer el anillo de fuego en vez de una moneda (CONFIG.ANILLO_FUEGO): arma temporal de 3 tiros que quema todo alrededor; al gastarse vuelve tu arma.',
   fuegoAzul: 'Lo que tirás o empujás deja fuego azul en el primer toque con el piso: golpea a los demonios (a vos, solo con fuego amigo).',
   municionGratis: 'A veces un tiro no gasta munición (CONFIG.PROB_MUNICION_GRATIS).',
   trampaPiedra: 'Las trampas que toca se vuelven piedra en lugar de golpearlo.',
