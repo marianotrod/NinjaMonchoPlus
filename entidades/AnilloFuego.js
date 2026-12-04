@@ -3,10 +3,11 @@
 // positivo anilloFuego, una vez por nivel puede caer en vez de una moneda; la agarra cualquiera. Reemplaza por un rato el
 // arma que tenías (queda guardada, en el HUD se ve transparente) y al gastar los tiros o morir vuelve la de antes. No
 // pasa a la partida: el nivel siguiente arranca con el arma de siempre.
-// Cada tiro abre llamas alrededor de Moncho que giran y se apagan; lo que tocan lo resuelve el Resolvedor como un golpe
-// 'anillo' (en la Recolección aturde, en la Cacería mata), los tiros enemigos se paran como con el parry y las monedas y
-// talismanes salen empujados como proyectiles de quien tiró. Moncho no queda protegido mientras giran.
-// Dibujo provisorio: llamas del fuego que giran (cuando esté el de Mariano, se cambia en dibujarAnillo).
+// Al agarrarlo, 4 llamas en cruz aparecen lejos, dan una vuelta y se juntan sobre Moncho (la carga). Cada tiro es al
+// revés: salen de Moncho, dan una vuelta y se alejan hasta desaparecer. Lo que queda dentro del círculo (sin importar
+// las paredes) lo resuelve el Resolvedor como un golpe 'anillo' (en la Recolección aturde, en la Cacería mata), los
+// tiros enemigos se paran como con el parry, las monedas y talismanes salen empujados como proyectiles de quien tiró y
+// el compañero sale empujado (con fuego amigo, golpeado). Moncho no queda protegido mientras giran.
 import { CONFIG, PROFUNDIDAD } from '../config.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { crearGolpe, resolverGolpe } from '../reglas/Resolvedor.js';
@@ -23,7 +24,7 @@ export function puedeCaerAnillo(escena) {
 export function soltarAnillo(escena, x = Phaser.Math.Between(32, 480), y = -8) {
   escena.anilloSalio = true;
   anotarPergamino(escena, 'anilloFuego', { cae: true });
-  const item = escena.armasSueltas.create(x, y, 'anillo-fuego-item');
+  const item = escena.armasSueltas.create(x, y, 'ItemArmaFuego');
   item.setDepth(PROFUNDIDAD.PELIGROS).setBounce(0.3);
   item.setCollideWorldBounds(true);
   item.armaTemporal = ARMA_ANILLO;
@@ -40,8 +41,9 @@ export function agarrarAnillo(escena, ninja, item) {
   if (!yaLoTenia) ninja.armaAnterior = { arma: ninja.arma, municion: ninja.municion };
   ninja.municion = CONFIG.ANILLO_FUEGO.municion + (yaLoTenia ? ninja.municion : 0);
   ninja.arma = ARMA_ANILLO;
-  Sonido.beep(escena, 660, 0.12, 0.1, 'triangle');
-  escena.efectoChispas(ninja.x, ninja.y, 0xf97316);
+  const { velocidad, volumen } = CONFIG.ANILLO_FUEGO.sonidoCarga;
+  Sonido.efecto(escena, 'snd-anillo-carga', volumen, { rate: velocidad });  // tools/sonidos: agarrar_anillo
+  cargarAnillo(escena, ninja);
   anotarPergamino(escena, 'anilloFuego', { agarra: true }, ninja);
   escena.events.emit(EVENTOS.ARMA, ninja.indice, ninja.arma, ninja.municion);
 }
@@ -58,48 +60,60 @@ export function soltarArmaTemporal(escena, ninja) {
 
 // Un tiro: las llamas se abren, giran alrededor de Moncho y se apagan. Cada cosa recibe un solo golpe por tiro
 export function activarAnillo(escena, ninja) {
-  const { radio, abre, duracion } = CONFIG.ANILLO_FUEGO;
+  const { radio, duracion } = CONFIG.ANILLO_FUEGO;
   const golpeados = new Set();
-  const inicio = escena.time.now;
-  const dibujo = dibujarAnillo(escena);
-  Sonido.ruido(escena, 0.35, 0.18);  // Provisorio (tools/sonidos: anillo_fuego)
-  escena.cameras.main.shake(120, 0.004);
+  // Semi superpuesto y bajando de tono (tools/sonidos: anillo_fuego)
+  const { velocidades, rapidez, solape, volumen } = CONFIG.ANILLO_FUEGO.sonido;
+  const audio = escena.cache.audio.get('snd-anillo-tiro');
+  const largo = (audio && audio.duration ? audio.duration : 0.44) * 1000;  // ms, a velocidad normal
+  let demora = 0;
+  velocidades.map(v => v * rapidez).forEach(rate => {
+    escena.time.delayedCall(demora, () => Sonido.efecto(escena, 'snd-anillo-tiro', volumen, { rate }));
+    demora += (largo / rate) * (1 - solape);
+  });
+  girarLlamas(escena, ninja, duracion, t => radio * (1 - (1 - t) * (1 - t)), (r) => {  // Salen rápido y frenan
+    if (escena.esFaseJugable() && ninja.active && !ninja.muerto) quemarAlrededor(escena, ninja, r, golpeados);
+  });
+}
 
+// La carga al agarrarlo: las llamas vienen de lejos y se juntan sobre Moncho. Solo se ve, no quema
+function cargarAnillo(escena, ninja) {
+  const { radio, duracion } = CONFIG.ANILLO_FUEGO.carga;
+  girarLlamas(escena, ninja, duracion, t => radio * (1 - t * t));  // Arrancan lento y se aceleran hacia Moncho
+}
+
+// Las llamas en cruz dan una vuelta entera alrededor de Moncho (lo siguen si se mueve) en 'duracion' ms, a la
+// distancia radioEn(t) (t de 0 a 1); alPaso(radio) en cada cuadro. Al terminar desaparecen.
+function girarLlamas(escena, ninja, duracion, radioEn, alPaso = () => {}) {
+  const { llamas, color } = CONFIG.ANILLO_FUEGO;
+  const hoja = color === 'azul' ? 'ArmaFuegoAzul' : 'ArmaFuegoAmarillo';
+  const sprites = Array.from({ length: llamas }, () => escena.add.sprite(ninja.x, ninja.y, hoja, 0).setDepth(PROFUNDIDAD.NINJA + 1));
+  const cuadros = escena.textures.get(hoja).frameTotal - 1;  // Sin el cuadro __BASE
+  const inicio = escena.time.now;
   const cortar = () => {
     escena.events.off('update', actualizar);
     escena.events.off('shutdown', cortar);
-    dibujo.destruir();
+    sprites.forEach(s => s.destroy());
   };
   function actualizar() {
     const t = Math.min(1, (escena.time.now - inicio) / duracion);
-    const r = radio * Math.min(1, (escena.time.now - inicio) / abre);
-    dibujo.mover(ninja.x, ninja.y, r, t);
-    if (escena.esFaseJugable() && ninja.active && !ninja.muerto) quemarAlrededor(escena, ninja, r, golpeados);
+    const r = radioEn(t);
+    sprites.forEach((s, i) => {
+      // Ángulo en pantalla (y hacia abajo): la primera arranca arriba y giran en sentido antihorario
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / llamas - t * Math.PI * 2;
+      s.setPosition(Math.round(ninja.x + Math.cos(a) * r), Math.round(ninja.y + Math.sin(a) * r));
+      s.setFrame(Phaser.Math.Wrap(Math.round((-Math.PI / 2 - a) / (Math.PI * 2) * cuadros), 0, cuadros));
+    });
+    alPaso(r);
     if (t >= 1) cortar();
   }
   escena.events.on('update', actualizar);
   escena.events.once('shutdown', cortar);
-}
-
-// Provisorio: llamas animadas del fuego en círculo. mover(x, y, radio, t de 0 a 1)
-function dibujarAnillo(escena) {
-  const { llamas, vueltas } = CONFIG.ANILLO_FUEGO;
-  const sprites = Array.from({ length: llamas }, () => escena.add.sprite(0, 0, 'llama').play('llama').setDepth(PROFUNDIDAD.NINJA + 1));
-  return {
-    mover(x, y, r, t) {
-      const giro = t * vueltas * Math.PI * 2;
-      const alfa = t > 0.7 ? (1 - t) / 0.3 : 1;
-      sprites.forEach((s, i) => {
-        const a = giro + (i * Math.PI * 2) / llamas;
-        s.setPosition(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r)).setAlpha(alfa);
-      });
-    },
-    destruir() { sprites.forEach(s => s.destroy()); }
-  };
+  actualizar();
 }
 
 function quemarAlrededor(escena, ninja, r, golpeados) {
-  const circulo = new Phaser.Geom.Circle(ninja.x, ninja.y, r);
+  const circulo = new Phaser.Geom.Circle(ninja.x, ninja.y, r + 6);  // + media llama
   const alcanza = (o) => o && o.active && !golpeados.has(o) && Phaser.Geom.Intersects.CircleToRectangle(circulo, o.getBounds());
   const golpe = (o) => crearGolpe('anillo', { duenio: ninja, origen: ninja, fuenteX: ninja.x, direccion: Math.sign(o.x - ninja.x) || 1 });
   const golpear = (o, accion = () => resolverGolpe(escena, o, golpe(o))) => {

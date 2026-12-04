@@ -20,6 +20,7 @@
     {"wait": 1200},
     {"eval": "(prueba.gimnasio.spawnearEnemigo('esqueleto'), prueba.gimnasio.spawnearJefe('ogro'), true)"},
     {"verificar": "spawnear un enemigo y un jefe suma sus secciones al menú", "eval": "(() => { const s = prueba.gimnasio.secciones().map(([n]) => n); return { esqueleto: s.includes('Enemigo: esqueleto'), ogro: s.includes('Jefe: ogro'), samurai: s.includes('Enemigo: samurai'), enemigos: prueba.enemigos().length, jefe: !!window.game.scene.getScene('NinjaMonchoScene').jefe }; })()", "espera": {"esqueleto": true, "ogro": true, "samurai": false, "enemigos": 1, "jefe": true}},
+    {"verificar": "el ítem del anillo de fuego se puede soltar desde el menú", "eval": "(() => { const S = window.game.scene.getScene('NinjaMonchoScene'); const ok = prueba.gimnasio.soltarAnillo(); return { ok, sueltos: S.armasSueltas.countActive(true) }; })()", "espera": {"ok": true, "sueltos": 1}},
     {"verificar": "el esqueleto usa el número cambiado en el momento", "eval": "(prueba.gimnasio.cambiar('Bestiario.esqueleto.rasgos.caminante.velocidadX', 80), { vel: window.game.scene.getScene('NinjaMonchoScene').enemigos.getChildren()[0].rasgos.caminante.velocidadX })", "espera": {"vel": 80}},
     {"press": "Tab"},
     {"wait": 100},

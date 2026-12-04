@@ -36,7 +36,7 @@
     {"verificar": "con uno de cada lado y los dos abajo, cada fantasma entra desde arriba, sobre su jugador", "eval": "prueba.fantasmas().every(f => f.y < 40 && Math.abs(f.x - prueba.jugador(f.objetivo).x) < 24)"},
     {"hasta": "prueba.fantasmas().every(f => f.x < 495)", "timeout": 8000, "nombre": "los fantasmas entran a la pantalla"},
     {"eval": "(tocar(1), prueba.ponerJugador(2, 30, 264), true)"},
-    {"hasta": "prueba.estado().vidas[0] === 1", "timeout": 3000, "nombre": "J1 cae"},
+    {"hasta": "prueba.estado().vidas[0] === 1", "timeout": 6000, "nombre": "J1 cae (lo tocan arriba de todo: la caída es larga)"},
     {"wait": 2600},
     {"verificar": "en la Cacería con fantasma, quien muere no reaparece: el compañero puede terminar", "eval": "({ ...prueba.estado(), muerto: prueba.jugador(1).muerto })", "espera": {"fase": "caceria", "muerto": true, "fantasma": true}},
     {"eval": "(tocar(2), true)"},

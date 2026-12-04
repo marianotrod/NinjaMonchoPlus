@@ -47,12 +47,32 @@ function elegir(escena, fase) {
   return clave && escena.textures.exists(clave) ? clave : escena.fondo.claveNivel;
 }
 
+// El fondo con un margen alrededor: cuando la pantalla tiembla, la cámara se corre unos píxeles y deja ver lo que está
+// fuera. A cada costado y abajo se estira la última línea de píxeles del dibujo (arriba lo tapa el HUD)
+const MARGEN = 8;
+function conBordes(escena, clave) {
+  const imagen = escena.add.image(0, 0, clave).setOrigin(0).setDisplaySize(512, 288);
+  const { width: an, height: al } = imagen.frame;
+  const sx = 512 / an, sy = 288 / al;
+  const tira = (x0, y0, w, h, escalaX, escalaY, x, y) =>
+    escena.add.image(0, 0, clave).setOrigin(0).setCrop(x0, y0, w, h).setScale(escalaX, escalaY)
+      .setPosition(x - x0 * escalaX, y - y0 * escalaY);
+  return escena.add.container(0, 0, [
+    tira(0, 0, 1, al, MARGEN, sy, -MARGEN, 0),                 // izquierda
+    tira(an - 1, 0, 1, al, MARGEN, sy, 512, 0),                // derecha
+    tira(0, al - 1, an, 1, sx, MARGEN, 0, 288),                // abajo
+    tira(0, al - 1, 1, 1, MARGEN, MARGEN, -MARGEN, 288),       // esquinas de abajo
+    tira(an - 1, al - 1, 1, 1, MARGEN, MARGEN, 512, 288),
+    imagen
+  ]);
+}
+
 function ponerImagen(escena, clave) {
   const fondo = escena.fondo;
   if (fondo.saliente) fondo.saliente.destroy();  // Si cambia otra vez en medio de un fundido, el más viejo se va
   fondo.saliente = fondo.imagen;
   if (fondo.saliente) fondo.saliente.setDepth(CAPA_FONDO);
-  fondo.imagen = escena.add.image(256, 144, clave).setDisplaySize(512, 288).setDepth(CAPA_FONDO + 1).setAlpha(0);
+  fondo.imagen = conBordes(escena, clave).setDepth(CAPA_FONDO + 1).setAlpha(0);
   fondo.actual = clave;
   fondo.t = 0;
 }

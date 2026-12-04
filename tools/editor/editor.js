@@ -1047,7 +1047,7 @@ function conectarEventos() {
 
 async function iniciar() {
   await Promise.all([
-    cargarImagen(imagenTileset, '../../public/assets/tiles/MapTileSet.png'),
+    cargarImagen(imagenTileset, `../../public/assets/tiles/MapTileSet.png?v=${Date.now()}`),  // Sin caché: siempre la hoja de hoy
     cargarImagen(imagenFondo, IMAGENES_FONDO['fondo-cielo'])
   ]);
   await prepararPaleta();

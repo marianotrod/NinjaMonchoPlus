@@ -66,12 +66,13 @@ export default class BootScene extends Phaser.Scene {
     this.load.audio('snd-aterrizaje-bien', [`${A}sonidos/aterrizaje_bien.wav`]);  // pcm_01 de los ripeados (provisorio)
     this.load.audio('snd-kiai', [`${A}sonidos/kiai_ei.wav`]);         // pcm_06 "ei!": el segundo tajo del combo de katana
     this.load.audio('snd-kiai-final', [`${A}sonidos/kiai_ataa.wav`]);  // pcm_04 "ataa!": el último tajo del combo
+    this.load.audio('snd-anillo-carga', [`${A}sonidos/anillo_carga.wav`]);  // 38_ruido_largo_con_pitido_final: la carga del anillo de fuego
+    this.load.audio('snd-anillo-tiro', [`${A}sonidos/anillo_tiro.wav`]);    // 29_ruido_medio: el tiro (CONFIG.ANILLO_FUEGO.sonido)
   }
 
   create() {
     registrarNiveles(this.cache);
     this.crearAnimaciones();
-    this.dibujosProvisorios();
 
     i18n.setIdioma(Guardado.leer('idioma', 'es'));
     this.registry.set('volMusica', Guardado.leer('volMusica', 5));
@@ -98,21 +99,6 @@ export default class BootScene extends Phaser.Scene {
     } else {
       this.scene.start('TitleScene');
     }
-  }
-
-  // Lo que todavía no tiene dibujo: un reemplazo hecho acá. Cuando esté el PNG, se suma a GRAFICOS (datos/Graficos.js)
-  // y esto deja de usarse (solo dibuja lo que falta)
-  dibujosProvisorios() {
-    const anillo = (clave, tam, grosor) => {
-      if (this.textures.exists(clave)) return;
-      const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.lineStyle(grosor, 0xf97316, 1).strokeCircle(tam / 2, tam / 2, tam / 2 - grosor);
-      g.fillStyle(0xfde047, 1).fillCircle(tam / 2, tam / 2, 2);
-      g.generateTexture(clave, tam, tam);
-      g.destroy();
-    };
-    anillo('anillo-fuego-item', 12, 2);   // El anillo de fuego que cae (entidades/AnilloFuego.js)
-    anillo('icono-anillo-fuego', 16, 2);  // Su ícono en el HUD
   }
 
   crearAnimaciones() {

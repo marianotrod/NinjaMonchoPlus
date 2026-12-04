@@ -34,7 +34,9 @@ export const ARMAS = {
   // Temporal: cae con el pergamino anilloFuego y al gastarse vuelve el arma de antes (entidades/AnilloFuego.js).
   // Munición y espera entre tiros en CONFIG.ANILLO_FUEGO
   anilloFuego: {
-    icono: 'icono-anillo-fuego', temporal: true, rebotes: 0,
+    temporal: true,
+    // Su ícono en el HUD, del color del anillo (CONFIG.ANILLO_FUEGO.color)
+    get icono() { return CONFIG.ANILLO_FUEGO.color === 'azul' ? 'icono-FuegoAzul' : 'icono-FuegoAmarillo'; }, rebotes: 0,
     get municion() { return CONFIG.ANILLO_FUEGO.municion; },
     get cooldown() { return CONFIG.ANILLO_FUEGO.cooldown; }
   }

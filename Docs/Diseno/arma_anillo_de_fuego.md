@@ -1,6 +1,6 @@
 # Anillo de fuego (arma temporal)
 
-Estado: **programado con dibujos provisorios** (2026-12-04). Falta: los gráficos de Mariano (y él mira cómo funcionaba en el juego que lo inspiró). Código: `entidades/AnilloFuego.js`, `CONFIG.ANILLO_FUEGO`; prueba `anillo_fuego`.
+Estado: **programado con los gráficos de Mariano** (2026-12-04): `ItemArmaFuego` (ítem e ícono del HUD) y `ArmaFuegoAmarillo` / `ArmaFuegoAzul` (la llama dando la vuelta). Falta: carta, grabado y sonidos. Código: `entidades/AnilloFuego.js`, `CONFIG.ANILLO_FUEGO`; prueba `anillo_fuego`.
 Nombre provisorio.
 
 ## Idea
@@ -40,17 +40,18 @@ tenés y, cuando se gasta, volvés a la de antes.
 - No pasa al nivel siguiente: el nivel arranca con el arma de la partida (los tiros que sobraron se pierden).
 - "Munición gratis" y la munición infinita de la Cacería no le cuentan (solo el gimnasio).
 - Al jefe le pega (daño 3, como la explosión). Pendiente confirmar.
-- Dibujo provisorio: 8 llamas del fuego que se abren en 200 ms, dan 1,5 vueltas y se apagan a los 600 ms; el ítem y el
-  ícono son un aro naranja hecho por código. Carta y grabado: copias de los del fuego azul.
+- Carga al agarrarlo: 4 llamas en cruz aparecen a 72 px, dan una vuelta y se juntan sobre Moncho en 500 ms, arrancando lento y acelerando (solo se ve).
+- Tiro: al revés, salen de Moncho, dan una vuelta y se abren hasta 56 px en 400 ms, saliendo rápido y frenando (entre tiros, 500 ms); quema lo que queda dentro del
+  círculo (más media llama), sin importar las paredes. Giran en sentido antihorario, como está dibujada la llama: cada
+  llama usa el cuadro que corresponde a su lugar en el círculo, así una vuelta recorre los 16.
+- Color: `CONFIG.ANILLO_FUEGO.color` ('amarillo' o 'azul'). Carta y grabado: copias de los del fuego azul.
 
 ## Qué hay que dibujar
-- El ítem en el piso (lo que cae en lugar de la moneda).
-- El ícono del HUD (16x16, como los de shuriken, bumerán y bomba).
-- La animación de las llamas: nacen, se abren, giran y desaparecen.
+- ~~El ítem, el ícono y la llama~~ (hechos).
 - La carta y el grabado del pergamino.
 - Sonido: a elegir en el laboratorio.
 
 ## Números iniciales (para calibrar en el gimnasio)
 - Munición: 3.
-- Radio: 40 px (dos tiles y medio), a ajustar con el dibujo.
+- Radio: 56 px (tres tiles y medio); carga desde 72 px.
 - Chance por moneda con el pergamino: 5 % (`CONFIG.ANILLO_FUEGO.prob`).

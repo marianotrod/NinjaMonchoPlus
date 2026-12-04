@@ -7,7 +7,7 @@ export const GRAFICOS = [
   'onda', 'icono-shuriken', 'icono-bumeran', 'icono-bomba', 'pergamino', 'jefe-ogro', 'jefe-oni',
   'jefe-espectro', 'jefe-rey', 'bola-fuego', 'bola-fuegoAzul',
   'carta-pergamino', 'plataforma-fantasma', 'mina', 'bomba-especial', 'cuchilla', 'parry-circular',
-  'llave', 'jaula'
+  'llave', 'jaula', 'ItemArmaFuego', 'icono-FuegoAmarillo', 'icono-FuegoAzul'
 ];
 
 // Hojas de cuadros de 16x16 en una fila. La animación usa todos los cuadros que tenga el PNG: se pueden agregar sin tocar código.
@@ -24,7 +24,9 @@ export const GRAFICOS_UNA_VEZ = ['arma_destruccion'];
 //   esqueleto: sus animaciones están en datos/Animaciones.js
 //   samurai: sus animaciones están en datos/Animaciones.js
 //   volador: sus animaciones están en datos/Animaciones.js
-export const GRAFICOS_CUADROS = ['esqueleto', 'samurai', 'volador'];
+//   ArmaFuegoAmarillo y ArmaFuegoAzul: una llama del anillo de fuego dando la vuelta entera (16 cuadros, giro antihorario;
+//     en el cuadro 0 va hacia la izquierda, arriba de Moncho). El cuadro sale del lugar del círculo donde está
+export const GRAFICOS_CUADROS = ['esqueleto', 'samurai', 'volador', 'ArmaFuegoAmarillo', 'ArmaFuegoAzul'];
 
 // Como los animados, pero con cuadros de 24x24.
 //   aura: la llama alrededor de un ítem lanzado. Blanca: el juego la tiñe del color de a quién daña.

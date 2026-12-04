@@ -5,6 +5,21 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-04 - Claude: las cuatro pruebas que fallaban en la batería
+
+- Ninguna era un error del juego; eran pruebas viejas o que dependían del reloj real:
+  - `notas_caceria`: el panel de nivel completado ahora cuenta hacia arriba (de +0 al bono) y la prueba esperaba la cuenta hacia abajo. 7/7.
+  - `fantasma_coop`: con los fantasmas entrando desde arriba, J1 muere arriba de todo y la caída tarda ~3,5 s; esperaba 3. Ahora 6 s. 13/13.
+  - `katana_tiempo`: espera en tiempo del juego (100 ms antes de poder atacar) en vez de 220 ms reales. 4/4 tres veces seguidas.
+  - `efectos_caceria`: el salto de pared nivel 2 espera a que Moncho toque la pared en vez de 60 ms fijos. 7/7.
+- Pendiente: la próxima batería completa debería dar todo bien.
+- Anillo de fuego con los gráficos de Mariano: ítem `ItemArmaFuego` (también ícono del HUD; se fueron los dibujos provisorios de BootScene), llama `ArmaFuegoAmarillo`/`ArmaFuegoAzul` (`CONFIG.ANILLO_FUEGO.color`). Al agarrarlo, carga: 4 llamas en cruz vienen de lejos girando hasta Moncho. Tiro: salen de Moncho girando una vuelta y se abren hasta 56 px. El cuadro de cada llama sale de su lugar en el círculo. `anillo_fuego` 8/8 tres veces, `niveles` 5/5 (30 gráficos).
+- Gimnasio: botón "+ ítem anillo de fuego" (cae cerca de Moncho, sin pergamino ni chance) y los números de `ANILLO_FUEGO` en la sección de Moncho. `gimnasio` 17/17. Mariano lo sentía "lento y pesado": tiro 600 → 400 ms (salen disparadas y frenan), carga 700 → 500 ms (aceleran hacia Moncho), entre tiros 700 → 500 ms.
+- Íconos del HUD de Mariano: `icono-FuegoAmarillo` / `icono-FuegoAzul` (sigue al color del anillo); el arma guardada se ve transparente al lado.
+- Sonido de la carga del anillo: `38_ruido_largo_con_pitido_final` a 0,9 (antes se probó `16_moneda_credito`) (copiado como `sonidos/anillo_carga.wav`). El del tiro: `29_ruido_medio` (`sonidos/anillo_tiro.wav`) 4 veces bajando de tono (velocidades 1,5 / 1,3 / 1,15 / 0,9), cada una arranca cuando a la anterior le falta el 30% (`CONFIG.ANILLO_FUEGO.sonido`); era muy largo: se probó `rapidez` 1,5 (más agudo, no gustó); quedó a la velocidad de antes sin la última (1,5 / 1,3 / 1,15); después, un poco más rápido y más superpuesto: `rapidez` 1,2 y `solape` 0,5 (~0,6 s). Sin temblor de pantalla al tirar (lo había puesto Claude; no convencía). Los sonidos no se retocan por ahora. En el laboratorio de sonidos, los archivos aceptan demora.
+- Editor: la hoja de tiles se carga sin caché (Mariano veía la paleta vieja).
+- Gimnasio, sección Ambiente: botones de temblor de pantalla con los valores del juego (chico, medio, fuerte, fin de partida). La "línea rara en el costado": al temblar, la cámara se corre hasta 6 px y deja ver lo que está fuera del mapa (la columna oculta vacía, en negro). Tapado solo en el dibujo: donde la columna oculta está vacía se dibuja la de al lado y debajo de la última fila una copia (`rellenarBordes` en `mundo/CargadorNivel.js`; lo pintado en las ocultas se respeta). Las copias de los costados van espejadas (sin espejo asomaba el brillo del lado de adentro de la pared, una línea clara) y corridas 2 px hacia adentro, por debajo (si no, el contorno de la pared derecha se veía doble). La línea seguía porque en varios mapas (gimnasio, n-paredes, n-peligros, sala, n-wrap, algunos b-) la columna oculta tiene pintado el tile 0, que se respetaba: ahora la columna oculta siempre se dibuja como la visible de al lado (lo pintado no se ve) y se agrega una columna más afuera y dos filas abajo, y el fondo estira su última línea de píxeles 8 px a los costados y abajo (`mundo/Fondo.js`). `fondos` 7/7, `fondos_jefe` 3/3, `paredes` 19/19.
+
 ## 2026-12-02 - Claude (Mariano probando): las notas de Mariano, menos el "extend"
 
 - Mariano lo probó: "más fácil pero no FÁCIL", se siente mucho más fluido y natural. Quedan así los valores.

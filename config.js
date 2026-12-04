@@ -152,7 +152,17 @@ export const CONFIG = {
   // abre llamas alrededor de Moncho hasta 'radio' px en 'abre' ms, giran 'vueltas' veces y se apagan a los 'duracion' ms.
   // Lo que tocan: demonios (aturde en la Recolección, mata en la Cacería), jefe, fantasma (una vez), tiros enemigos
   // (parry) y monedas y talismanes (salen empujados). 'llamas': cuántas se dibujan (provisorio, hasta el gráfico)
-  ANILLO_FUEGO: { prob: 0.05, municion: 3, radio: 40, abre: 200, duracion: 600, vueltas: 1.5, llamas: 8, cooldown: 700 },
+  // Anillo de fuego (entidades/AnilloFuego.js). Al agarrarlo, 'carga': las llamas arrancan a carga.radio px, dan una vuelta
+  // y se juntan sobre Moncho en carga.duracion ms (arrancan lento y se aceleran, como chupadas). Cada tiro: salen de Moncho
+  // disparadas, dan una vuelta y frenan al abrirse hasta 'radio' px en 'duracion' ms, quemando todo lo que queda adentro.
+  // color: 'amarillo' o 'azul' (graficos/ArmaFuegoAmarillo/Azul.png). sonido del tiro: sonidos/anillo_tiro.wav
+  // (29_ruido_medio) una vez por cada velocidad (1: normal; más rápido es más agudo, menos es más grave). Cada una empieza
+  // cuando a la anterior le falta 'solape' (0.3: el último 30%) para terminar: un poco superpuestas. rapidez multiplica
+  // todas las velocidades (más corto y más agudo, con la misma forma). sonidoCarga: al agarrarlo (sonidos/anillo_carga.wav,
+  // 38_ruido_largo_con_pitido_final)
+  ANILLO_FUEGO: { prob: 0.05, municion: 3, radio: 56, duracion: 400, llamas: 4, cooldown: 500, color: 'amarillo',
+    carga: { radio: 72, duracion: 500 }, sonido: { velocidades: [1.5, 1.3, 1.15], rapidez: 1.2, solape: 0.5, volumen: 0.5 },
+    sonidoCarga: { velocidad: 0.9, volumen: 0.5 } },
   ESPERA_BOMBA_FURIOSO: 1800,   // Pergamino negativo: la bomba que suelta un furioso al morir explota después de esto (ms)
   ESPERA_RESPAWN: 2000,         // Tras caer fuera de la pantalla, el ninja reaparece arriba después de esto (ms)
   INVUL_RESPAWN: 2500,          // Invulnerabilidad al reaparecer, desde que toca el piso (ms)

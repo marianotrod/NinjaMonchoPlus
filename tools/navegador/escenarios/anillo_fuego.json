@@ -4,15 +4,19 @@
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
     {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "Moncho en el piso"},
-    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.C = await import('./config.js'); window.AF = await import('./entidades/AnilloFuego.js'); prueba.sinEnemigos(); prueba.sinItems(); prueba.ponerTiempo && prueba.ponerTiempo(99); window.J = S.jugador; prueba.equipar(1, 'shuriken'); C.CONFIG.ANILLO_FUEGO.prob = 1; prueba.ponerModGlobal('anilloFuego', true); return true; })()"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.C = await import('./config.js'); window.AF = await import('./entidades/AnilloFuego.js'); prueba.sinEnemigos(); prueba.sinItems(); S.proyectiles.clear(true, true); prueba.proteger(1); prueba.ponerTiempo && prueba.ponerTiempo(99); window.J = S.jugador; prueba.equipar(1, 'shuriken'); C.CONFIG.ANILLO_FUEGO.prob = 1; prueba.ponerModGlobal('anilloFuego', true); return true; })()"},
     {"eval": "(window.a1 = S.spawnearMoneda(), window.a2 = S.spawnearMoneda(), true)"},
     {"verificar": "con el pergamino cae el anillo en vez de una moneda, una sola vez por nivel", "eval": "({ anillo: !!a1.armaTemporal, sueltos: S.armasSueltas.countActive(true), segundaEsMoneda: S.items.contains(a2) })", "espera": {"anillo": true, "sueltos": 1, "segundaEsMoneda": true}},
 
     {"eval": "(prueba.sinItems(), prueba.ponerJugador(1, 250, 264), a1.body.reset(250, 262), true)"},
-    {"hasta": "J.arma === 'anilloFuego'", "timeout": 1500, "nombre": "Moncho agarra el anillo"},
-    {"verificar": "reemplaza el arma; la de antes queda guardada y se ve transparente en el HUD", "eval": "(() => { const ui = window.game.scene.getScene('UIScene'); return { municion: J.municion, guardada: J.armaAnterior && J.armaAnterior.arma, municionGuardada: J.armaAnterior && J.armaAnterior.municion, hud: ui.hudArmas[0].guardada.visible }; })()", "espera": {"municion": 3, "guardada": "shuriken", "municionGuardada": 7, "hud": true}},
+    {"hasta": "(a1.active && a1.body.reset(J.x, J.y - 2), J.arma === 'anilloFuego')", "timeout": 1500, "nombre": "Moncho agarra el anillo"},
+    {"verificar": "Moncho sigue vivo (si no, lo de abajo no vale)", "eval": "({ muerto: J.muerto, estado: J.estado, agarro: J.arma === 'anilloFuego', a1: [a1.active, a1.armaTemporal, a1.body && a1.body.enable, Math.round(a1.x), Math.round(a1.y)], sueltos: S.armasSueltas.getChildren().map(o => [o.texture.key, Math.round(o.x), Math.round(o.y), o.active]), J: [Math.round(J.x), Math.round(J.y), J.body.enable, J.invulnerable, J.apareciendo], fase: prueba.estado().fase, jugable: S.esFaseJugable() })", "espera": {"muerto": false, "agarro": true}},
+    {"verificar": "al agarrarlo, la carga: 4 llamas en cruz que giran hacia Moncho, cada una en el cuadro de su lugar", "eval": "(() => { const ll = S.children.list.filter(o => o.texture && o.texture.key === 'ArmaFuegoAmarillo'); return { llamas: ll.length, cuadros: new Set(ll.map(o => o.frame.name)).size, lejos: ll.every(o => Math.hypot(o.x - J.x, o.y - J.y) > 8) }; })()", "espera": {"llamas": 4, "cuadros": 4, "lejos": true}},
+    {"wait": 900},
+    {"verificar": "y al terminar la carga desaparecen", "eval": "S.children.list.filter(o => o.texture && o.texture.key === 'ArmaFuegoAmarillo').length === 0"},
+    {"verificar": "reemplaza el arma; la de antes queda guardada y se ve transparente en el HUD", "eval": "(() => { const ui = window.game.scene.getScene('UIScene'); return { municion: J.municion, guardada: J.armaAnterior && J.armaAnterior.arma, municionGuardada: J.armaAnterior && J.armaAnterior.municion, hud: ui.hudArmas[0].guardada.visible, activo: ui.hudArmas[0].icono.texture.key, guardadoIcono: ui.hudArmas[0].guardada.texture.key, transparente: ui.hudArmas[0].guardada.alpha < 1 }; })()", "espera": {"activo": "icono-FuegoAmarillo", "guardadoIcono": "icono-shuriken", "transparente": true, "municion": 3, "guardada": "shuriken", "municionGuardada": 7, "hud": true}},
 
-    {"eval": "(prueba.quitarProteccion(1), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 272, 264)], e.intocable = false, e.escudo = false, e.body.setVelocityX(0), prueba.crearItem('coin', 228, 258), window.m = S.items.getChildren()[0], window.p = S.dispararProyectilEnemigo(250, 232, 0, 0), J.proximoDisparo = 0, J.usarEspecial(), true)"},
+    {"eval": "(prueba.quitarProteccion(1), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 272, 264)], e.intocable = false, e.escudo = false, e.body.setVelocityX(0), prueba.sinItems(), prueba.crearItem('coin', 228, 258), window.m = S.items.getChildren().at(-1), window.p = S.dispararProyectilEnemigo(250, 232, 0, 0), J.proximoDisparo = 0, J.usarEspecial(), true)"},
     {"wait": 450},
     {"verificar": "en la Recolección aturde sin matar, para el tiro enemigo y empuja la moneda como tiro de Moncho", "eval": "({ aturdido: !!e.aturdido, muerto: !!e.muerto, tiro: p.active, moneda: m.lanzador === J, municion: J.municion, moncho: J.aturdido || J.muerto })", "espera": {"aturdido": true, "muerto": false, "tiro": false, "moneda": true, "municion": 2, "moncho": false}},
 
@@ -25,7 +29,7 @@
     {"eval": "(prueba.sinEnemigos(), prueba.completarRecoleccion(), true)"},
     {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "empieza la Cacería"},
     {"wait": 600},
-    {"eval": "(prueba.sinEnemigos(), prueba.proteger(1), prueba.ponerJugador(1, 250, 264), AF.agarrarAnillo(S, J, S.armasSueltas.create(250, 264, 'anillo-fuego-item')), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 274, 264)], e.intocable = false, e.escudo = false, J.proximoDisparo = 0, J.usarEspecial(), true)"},
+    {"eval": "(prueba.sinEnemigos(), prueba.proteger(1), prueba.ponerJugador(1, 250, 264), AF.agarrarAnillo(S, J, S.armasSueltas.create(250, 264, 'ItemArmaFuego')), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 274, 264)], e.intocable = false, e.escudo = false, J.proximoDisparo = 0, J.usarEspecial(), true)"},
     {"hasta": "!e.active || e.muerto", "timeout": 1500, "nombre": "el anillo alcanza al demonio"},
     {"verificar": "en la Cacería mata", "eval": "({ muerto: !e.active || !!e.muerto, municion: J.municion })", "espera": {"muerto": true, "municion": 2}},
     {"eval": "(prueba.quitarProteccion(1), J.morir(J.x + 10), true)"},

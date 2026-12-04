@@ -30,7 +30,7 @@
 
     {"eval": "(prueba.darHabilidades(1, ['wallJump'], 2), prueba.ponerJugador(1, 22, 150, -60, 40), true)"},
     {"down": "ArrowLeft"},
-    {"wait": 60},
+    {"hasta": "prueba.jugador(1).pared", "timeout": 2000, "nombre": "J1 pegado a la pared"},
     {"eval": "(prueba.quitarProteccion(1), true)"},
     {"up": "ArrowLeft"},
     {"down": "ArrowRight"},

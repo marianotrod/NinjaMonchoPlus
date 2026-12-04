@@ -16,11 +16,54 @@ const PROFUNDIDAD = { fondo: -3, skin: -2, bordes: -1 };
 // Devuelve los dibujos por celda, para poder cambiarlos durante el nivel
 function dibujarCapa(scene, grilla, clave, profundidad) {
   const dibujos = new Map();
+  const dibujar = (frame, c, f) => (frame === TILES.FUEGO
+    ? scene.add.sprite(aX(c), aY(f), clave, frame).play('tile-fuego').setDepth(profundidad)
+    : scene.add.image(aX(c), aY(f), clave, frame).setDepth(profundidad));
   grilla.forEach((fila, f) => fila.forEach((frame, c) => {
-    if (frame === TILES.FUEGO) dibujos.set(`${c},${f}`, scene.add.sprite(aX(c), aY(f), clave, frame).play('tile-fuego').setDepth(profundidad));
-    else if (frame !== -1) dibujos.set(`${c},${f}`, scene.add.image(aX(c), aY(f), clave, frame).setDepth(profundidad));
+    if (frame !== -1) dibujos.set(`${c},${f}`, dibujar(frame, c, f));
   }));
+  rellenarBordes(grilla, dibujar, dibujos);
   return dibujos;
+}
+
+// Solo dibujo: cuando la pantalla tiembla, la cámara se corre unos píxeles y deja ver lo que está fuera del mapa. Por
+// eso, a cada costado, la columna oculta se dibuja como la visible de al lado (lo que tenga pintado no se ve) y una
+// columna más afuera; debajo de la última fila, dos filas más (también en las esquinas). La copia pegada al borde va
+// espejada: asoma la continuación del lado de afuera (sin espejo asomaba el brillo del lado de adentro, una línea
+// clara), corrida SOLAPE_BORDE px hacia adentro y por debajo, para que el contorno de la pared no se vea doble. La de
+// más afuera, sin espejar, sigue a la anterior. No cambia la lógica ni el archivo
+const SOLAPE_BORDE = 2;
+function rellenarBordes(grilla, dibujar, dibujos) {
+  const filas = grilla.length;
+  const columnas = grilla[0] ? grilla[0].length : 0;
+  if (!filas || !columnas) return;
+  // [columna oculta, la visible de al lado, hacia adentro]
+  const bordes = [[0, 1, 1], [columnas - 1, columnas - 2, -1]];
+  bordes.forEach(([c]) => grilla.forEach((fila, f) => {
+    const pintado = dibujos.get(`${c},${f}`);
+    if (pintado) pintado.setVisible(false);
+  }));
+  // El dibujo de cada celda, con los costados extendidos (de -1 a columnas): [frame, espejado]
+  const celda = (fila, c) => {
+    const borde = bordes.find(([oculta, , adentro]) => c === oculta || c === oculta - adentro);
+    if (!borde) return [fila[c], false];
+    return [fila[borde[1]], c === borde[0]];
+  };
+  const copiar = (frame, c, f, espejoX, espejoY) => {
+    if (frame === -1 || frame === undefined) return;
+    const copia = dibujar(frame, c, f).setFlip(espejoX, espejoY);
+    const borde = bordes.find(([oculta]) => oculta === c);
+    if (borde) copia.setDepth(copia.depth - 0.01).setX(copia.x + borde[2] * SOLAPE_BORDE);
+  };
+  grilla.forEach((fila, f) => bordes.forEach(([c, , adentro]) => {
+    [c, c - adentro].forEach(col => { const [frame, espejo] = celda(fila, col); copiar(frame, col, f, espejo, false); });
+  }));
+  const ultima = grilla[filas - 1];
+  for (let c = -1; c <= columnas; c++) {
+    const [frame, espejo] = celda(ultima, c);
+    copiar(frame, c, filas, espejo, true);
+    copiar(frame, c, filas + 1, espejo, false);
+  }
 }
 
 function crearBloque(scene, c, f, tipo) {

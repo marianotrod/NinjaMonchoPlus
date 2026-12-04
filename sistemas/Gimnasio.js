@@ -11,6 +11,7 @@ import { Bestiario } from '../datos/Bestiario.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { JEFES } from '../entidades/Jefe.js';
 import { ARMAS, TIPOS_ARMA } from '../entidades/Armas.js';
+import { soltarAnillo } from '../entidades/AnilloFuego.js';
 import { HABILIDADES, nuevaPartida } from '../reglas/Partida.js';
 import { MODS_GLOBAL_BASE, MODS_JUGADOR_BASE } from '../reglas/Pergaminos.js';
 import { todosLosNiveles } from '../mundo/Niveles.js';
@@ -34,7 +35,7 @@ const VIDAS = 9;  // Se rellenan solas: en el gimnasio no se pierde
 // Lo de Moncho que está en CONFIG y en MUNDO (el resto de CONFIG queda en "Otros")
 const CONFIG_MONCHO = ['CAIDA_ALTA', 'BOULDER', 'PISAR_PROYECTIL', 'PARRY_DEVUELVE', 'PROB_PARRY_RECARGA', 'PROYECTILES_BUSCAN',
   'ESPERA_RESPAWN', 'INVUL_RESPAWN', 'INVUL_INICIO', 'PLATAFORMA_ANCHO', 'PLATAFORMA_DURACION', 'BOLA_CELESTE_DURACION',
-  'IMAN', 'PISADO_SIN_DAÑO'];
+  'IMAN', 'PISADO_SIN_DAÑO', 'ANILLO_FUEGO'];
 const CONFIG_ENEMIGOS = ['ENTRADA_ENEMIGO', 'DURACION_FURIA', 'ESPERA_BOMBA_FURIOSO', 'DESPERTAR'];
 const CONFIG_JEFES = ['DAÑO_GOLPE', 'APARICION_JEFE'];
 const MUNDO_FIJO = ['columnas', 'filas', 'columnasOcultas', 'filasOcultas', 'tile'];  // Forma del mapa: no se calibra
@@ -335,6 +336,12 @@ export function spawnearJefe(tipo) {
   return escena.jefe;
 }
 
+function soltarItemAnillo() {
+  const escena = escenaActual;
+  const j = escena.jugador;
+  return soltarAnillo(escena, Phaser.Math.Clamp(j.x + (j.flipX ? -40 : 40), 24, 488), Math.max(8, j.y - 60));
+}
+
 function borrarEnemigos() {
   const escena = escenaActual;
   escena.enemigos.getChildren().slice().forEach(e => { if (e.textoDebug) e.textoDebug.destroy(); e.destroy(); });
@@ -473,6 +480,13 @@ function pintar() {
     ...[[null, 'ninguno'], ['caceria', 'cacería'], ['fantasma', 'fantasma']].map(([nombre, texto]) =>
       boton(texto, () => { cambiarAmbiente(escena, nombre); pintar(); }, actual === nombre ? 'activo' : ''))
   ));
+  // Temblor de pantalla, con los valores que usa el juego: cierra el menú y tiembla al rato (con el menú abierto está pausado)
+  const TEMBLORES = [['chico (rodar, caída alta)', 120, 0.006], ['medio (golpe a Moncho)', 150, 0.008],
+    ['fuerte (muerte, explosión, jefe)', 250, 0.012], ['fin de partida', 300, 0.015]];
+  panel.append(fila(texto('Temblor:'), ...TEMBLORES.map(([nombre, ms, fuerza]) => boton(nombre, () => {
+    cerrar();
+    escena.time.delayedCall(300, () => escena.cameras.main.shake(ms, fuerza));
+  }))));
 
   // Pincel de tiles
   panel.append(titulo('Tiles'));
@@ -499,6 +513,8 @@ function pintar() {
     ...TIPOS_ARMA.map(t => boton(t, () => { equipar(t); pintar(); }, armaActual === t ? 'activo' : '')),
     boton('sin arma', () => { equipar(null); pintar(); }, !armaActual ? 'activo' : ''), inf
   ));
+  // El ítem del anillo de fuego cae cerca de Moncho, como si saliera en vez de una moneda (sin el pergamino ni la chance)
+  panel.append(fila(boton('+ ítem anillo de fuego', () => { soltarItemAnillo(); pintar(); })));
 
   // Pergaminos: los modificadores que dejan, editables (no van al archivo de ajustes: son de la partida)
   panel.append(titulo('Pergaminos'));
@@ -705,7 +721,7 @@ function campoMod(objeto, clave, base) {
 
 // Para el banco de pruebas (window.prueba.gimnasio)
 export const puertaGimnasio = {
-  abrir, cerrar, abierto: estaAbierto, spawnearEnemigo: (k) => !!spawnearEnemigo(k), spawnearJefe: (t) => !!spawnearJefe(t),
+  abrir, cerrar, abierto: estaAbierto, spawnearEnemigo: (k) => !!spawnearEnemigo(k), spawnearJefe: (t) => !!spawnearJefe(t), soltarAnillo: () => !!soltarItemAnillo(),
   cambiar: (ruta, valor) => { cambiar(ruta, valor); return valorActual(ruta); },
   valor: valorActual, default: valorDefault, ajustes: () => JSON.parse(archivoDeAjustes()).ajustes,
   todoAlDefault: () => { todoAlDefault(); return true; },
