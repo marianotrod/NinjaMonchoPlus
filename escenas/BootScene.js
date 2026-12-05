@@ -65,7 +65,8 @@ export default class BootScene extends Phaser.Scene {
     this.load.audio('snd-stun', [`${A}sonidos/Stun.ogg`, `${A}sonidos/Stun.mp3`]);
     this.load.audio('snd-aterrizaje-bien', [`${A}sonidos/aterrizaje_bien.wav`]);  // pcm_01 de los ripeados (provisorio)
     this.load.audio('snd-kiai', [`${A}sonidos/kiai_ei.wav`]);         // pcm_06 "ei!": el segundo tajo del combo de katana
-    this.load.audio('snd-kiai-final', [`${A}sonidos/kiai_ataa.wav`]);  // pcm_04 "ataa!": el último tajo del combo
+    this.load.audio('snd-kiai-final', [`${A}sonidos/kiai_ataa.wav`]);  // pcm_04 "ataa!": el último tajo de cada vuelta del combo
+    this.load.audio('snd-queja', [`${A}sonidos/queja_uh.wav`]);        // pcm_07 "uh!": un tajo del combo que falla
     this.load.audio('snd-anillo-carga', [`${A}sonidos/anillo_carga.wav`]);  // 38_ruido_largo_con_pitido_final: la carga del anillo de fuego
     this.load.audio('snd-anillo-tiro', [`${A}sonidos/anillo_tiro.wav`]);    // 29_ruido_medio: el tiro (CONFIG.ANILLO_FUEGO.sonido)
   }

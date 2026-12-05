@@ -4,6 +4,9 @@
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
     {"wait": 2000, "eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.Rv = await import('./reglas/Resolvedor.js'); window.Fu = await import('./mundo/Fuego.js'); prueba.sinEnemigos(); prueba.sinItems(); prueba.ponerTiempo(90); prueba.ponerJugador(1, 40, 264); prueba.proteger(1); prueba.tomarEfecto(1, 'fuegoAzul'); window.azules = () => S.llamas.getChildren().filter(l => l.bando === 'jugadores' && l.body && l.body.enable); window.naranjas = () => S.llamas.getChildren().filter(l => !l.bando && l.body && l.body.enable); return true; })()"},
+    {"eval": "(S.llamas.clear(true, true), Fu.encenderLlama(S, 100, 200), window.ll = S.llamas.getChildren().at(-1), true)"},
+    {"wait": 1000},
+    {"verificar": "una llama que nace en el aire cae hasta el piso", "eval": "(() => { const r = { cayo: ll.body.bottom > 230, apoyada: ll.body.blocked.down || ll.body.touching.down }; S.llamas.clear(true, true); return r; })()", "espera": {"cayo": true, "apoyada": true}},
 
     {"eval": "(prueba.crearItem('coin', 150, 180), Rv.resolverGolpe(S, S.items.getChildren()[0], Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 60, vy: 120 } })), true)"},
     {"hasta": "azules().length > 0", "timeout": 2000, "nombre": "la moneda empujada toca el piso"},

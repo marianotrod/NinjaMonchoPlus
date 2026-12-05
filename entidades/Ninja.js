@@ -828,22 +828,21 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   proximoAtaqueLibre() {
     const combo = FISICA.comboKatana;
     if (!combo.activo) return this.ultimoAtaque + FISICA.katanaCooldown + (this.castigoKatana || 0);
-    if ((this.golpeCombo || 0) >= this.golpesDelCombo()) return this.ultimoAtaque + this.duracionTajo + combo.alFinal;
+    if (this.comboBloqueado) return this.ultimoAtaque + this.duracionTajo + combo.alFinal;
     return this.ultimoAtaque + Math.max(combo.entreGolpes, combo.tajoEntero ? this.duracionTajo : 0);
-  }
-
-  // Tajos del combo entero: las vueltas de la animación (golpes) por las veces que se puede repetir (rondas)
-  golpesDelCombo() {
-    const { golpes, rondas = 1 } = FISICA.comboKatana;
-    return golpes * Math.max(1, rondas);
   }
 
   // Qué tajo del combo toca ahora (1 si se cortó o se terminó). pasoCombo es el de la animación (1 a golpes)
   siguienteGolpeCombo(ahora) {
     const golpe = this.golpeCombo || 0;
-    const sigue = golpe > 0 && golpe < this.golpesDelCombo()
+    const sigue = golpe > 0 && !this.comboBloqueado
       && ahora <= this.ultimoAtaque + this.duracionTajo + FISICA.comboKatana.ventana;
-    return sigue ? golpe + 1 : 1;
+    if (sigue) return golpe + 1;
+    // Combo nuevo: sin fallos ni bloqueo
+    this.comboId = (this.comboId || 0) + 1;
+    this.fallosCombo = 0;
+    this.comboBloqueado = false;
+    return 1;
   }
 
   atacar({ forzar = false, duracion = FISICA.katanaDuracion, arriba = false, apunte = null } = {}) {
@@ -863,10 +862,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       duracion = combo.duraciones[this.pasoCombo - 1] ?? duracion;
       this.finCombo = ahora + duracion;
       this.reproducir(`combo${this.pasoCombo}`, true);
-      // Los gritos: "ei!" en el segundo tajo de cada vuelta y "ataa!" en el último del combo
-      const ultimo = this.golpeCombo >= this.golpesDelCombo();
-      if (combo.voces > 0 && (ultimo || this.pasoCombo === 2)) {
-        Sonido.efecto(this.sceneRef, ultimo ? 'snd-kiai-final' : 'snd-kiai', combo.voces);
+      // Los gritos: "ei!" en cada tajo de la vuelta y "ataa!" en el último
+      if (combo.voces > 0) {
+        const rate = (combo.tonosVoces || [])[this.pasoCombo - 1] ?? 1;  // Cada tajo de la vuelta con su tono
+        Sonido.efecto(this.sceneRef, this.pasoCombo === combo.golpes ? 'snd-kiai-final' : 'snd-kiai', combo.voces, { rate });
       }
     }
     this.duracionTajo = duracion;
@@ -898,12 +897,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
     const katana = this.katana;
     const golpeados = this.katanaGolpeados;
-    const cierraCombo = FISICA.comboKatana.activo && !forzar && this.golpeCombo >= this.golpesDelCombo();
+    const enCombo = FISICA.comboKatana.activo && !forzar ? this.comboId : null;
     this.sceneRef.time.delayedCall(duracion, () => {
-      // Terminó el último tajo del combo: empieza la espera y se oye (provisorio, tools/sonidos: combo_fin)
-      if (cierraCombo && this.ultimoAtaque === ahora && FISICA.comboKatana.sonidoFin > 0) {
-        Sonido.silbido(this.sceneRef, 900, 200, 0.28, FISICA.comboKatana.sonidoFin, 'sawtooth');
-      }
+      if (enCombo !== null && enCombo === this.comboId) this.contarFalloCombo(golpeados.size === 0);
       // Falló (no tocó nada): el próximo ataque tarda más (FISICA.katanaFallo)
       const { activa, pausa, sonido } = FISICA.katanaFallo;
       if (activa && !FISICA.comboKatana.activo && !forzar && golpeados.size === 0 && this.ultimoAtaque === ahora) {
@@ -914,6 +910,22 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       katana.destroy();
       this.katana = null;
     });
+  }
+
+  // Al terminar un tajo del combo: acertar pone los fallos en cero; 'fallos' fallos seguidos cortan el combo
+  // (FISICA.comboKatana): Moncho se queja ("uh!"), empieza la espera de 'alFinal' y se oye (tools/sonidos: combo_fin)
+  contarFalloCombo(fallo) {
+    const combo = FISICA.comboKatana;
+    if (!fallo) {
+      this.fallosCombo = 0;
+      return;
+    }
+    this.fallosCombo = (this.fallosCombo || 0) + 1;
+    if (this.fallosCombo < combo.fallos) return;
+    this.comboBloqueado = true;
+    if (combo.queja > 0) Sonido.efecto(this.sceneRef, 'snd-queja', combo.queja, { rate: combo.velocidadQueja });
+    anotar(this.sceneRef, 'combo cortado por fallos', { fallos: this.fallosCombo }, this);
+    if (combo.sonidoFin > 0) Sonido.silbido(this.sceneRef, 900, 200, 0.28, combo.sonidoFin, 'sawtooth');
   }
 
   // El katanazo guardado sale cuando termina la espera (con la dirección de cuando se apretó)

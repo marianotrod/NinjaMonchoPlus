@@ -366,17 +366,20 @@ export const FISICA = {
   // (no cuenta el katanazo del dash). activa: false para sacarlo. sonido: un tono corto que baja al terminar el golpe fallado
   katanaFallo: { activa: true, pausa: 250, sonido: true },
   // Combo de katana (para probar; activo: false vuelve a lo de arriba, con katanaCooldown y el castigo por fallar).
-  // Hasta 'golpes' tajos seguidos, cada uno con su animación (combo1, combo2, combo3 en datos/Animaciones.js). Entre un
-  // tajo y el siguiente del combo esperan 'entreGolpes' ms; si se aprieta hasta 'ventana' ms después de terminar un tajo,
-  // sigue el combo; si no, vuelve a empezar. Después del último (de la última ronda), 'alFinal' ms. Fallar no castiga.
+  // Sin tope de tajos: la animación de 'golpes' tajos (combo1, combo2, combo3 en datos/Animaciones.js) se repite mientras
+  // se siga apretando. Entre un tajo y el siguiente esperan 'entreGolpes' ms; si se aprieta hasta 'ventana' ms después de
+  // terminar un tajo, sigue el combo; si no, vuelve a empezar (sin castigo). 'fallos' fallos seguidos (tajos que no tocan
+  // nada) en el mismo combo lo cortan: se queja ("uh!", con volumen 'queja' y velocidad 'velocidadQueja') y viene la espera
+  // de 'alFinal' ms.
+  // Acertar pone la cuenta de fallos en cero. (Antes: dos vueltas, seis tajos, y la espera siempre.)
   // duraciones: lo que dura cada tajo (ms), en orden
-  // voces: volumen de los gritos ("ei!" en los del medio, "ataa!" en el último; 0: sin voces).
+  // voces: volumen de los gritos ("ei!" en el primero y el segundo tajo de cada vuelta, "ataa!" en el tercero; 0: sin voces).
+  // tonosVoces: velocidad de cada grito, en orden (más de 1, más agudo y corto): así el primer "ei!" y el segundo difieren
   // tajoEntero: el siguiente tajo espera a que termine el anterior (lo apretado durante el tajo se guarda y sale al
   // terminar, con katanaGenerosa.buffer); false: el siguiente corta al anterior a los 'entreGolpes' ms (se puede machacar)
-  // rondas: cuántas veces seguidas se pueden hacer los 'golpes' (2: seis tajos) antes de la espera de 'alFinal'.
-  // sonidoFin: volumen del sonido que avisa que se terminó el combo y empieza la espera (0: sin sonido)
-  comboKatana: { activo: true, golpes: 3, rondas: 2, entreGolpes: 120, ventana: 300, alFinal: 320, duraciones: [180, 200, 240],
-    voces: 0.5, tajoEntero: true, sonidoFin: 0.08 },
+  // sonidoFin: volumen del sonido que avisa que se cortó el combo y empieza la espera, junto con la queja (0: sin sonido)
+  comboKatana: { activo: true, golpes: 3, fallos: 2, entreGolpes: 120, ventana: 300, alFinal: 320, duraciones: [180, 200, 240],
+    voces: 0.5, tonosVoces: [0.9, 1.2, 1], tajoEntero: true, sonidoFin: 0.08, queja: 0.4, velocidadQueja: 0.8 },
   // Katana más generosa con el tiempo. buffer: apretar hasta estos ms antes de que termine la espera entre golpes no se
   // pierde, el golpe sale apenas se puede (0: como antes, se pierde). empate: si un enemigo toca a la vez a Moncho y a
   // la katana, primero se resuelve el katanazo (false: como antes, la física ve primero el choque)

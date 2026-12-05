@@ -286,6 +286,7 @@ export function instalarPuertaPruebas(game) {
       j.ultimoAtaque = -9999;
       j.pasoCombo = 0;
       j.golpeCombo = 0;
+      j.comboBloqueado = false;
       j.atacar({ arriba, apunte });
       return true;
     },

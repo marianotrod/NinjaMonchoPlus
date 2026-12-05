@@ -120,7 +120,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.items = this.physics.add.group();
     this.enemigos = this.physics.add.group();
     this.proyectiles = this.physics.add.group({ allowGravity: false });
-    this.llamas = this.physics.add.group({ allowGravity: false, immovable: true });
+    // Las llamas caen hasta apoyarse en algo: si lo que tocó el tiro no estaba en un piso, no quedan flotando
+    this.llamas = this.physics.add.group({ allowGravity: true });
     this.peligros = this.physics.add.group();   // Minas y bombas especiales: solo dañan a los jugadores
     this.armasSueltas = this.physics.add.group();  // Armas temporales que cayeron (anillo de fuego): las agarra cualquiera
 
@@ -166,6 +167,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.physics.add.overlap(this.enemigos, this.enemigos, this.choqueLanzado,
       (a, b) => a !== b && !!(a.lanzado || b.lanzado), this);
     this.physics.add.collider(this.peligros, this.bloquesFisicos);
+    this.physics.add.collider(this.llamas, this.bloquesFisicos);
     this.physics.add.collider(this.armasSueltas, this.bloquesFisicos);
     // Las minas y las bombas especiales se rompen con los proyectiles de los jugadores, y explotan
     this.physics.add.overlap(this.proyectiles, this.peligros, (proyectil, peligro) => {
