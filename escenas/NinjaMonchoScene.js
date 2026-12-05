@@ -1958,8 +1958,8 @@ export default class NinjaMonchoScene extends Phaser.Scene {
         return;
       }
     }
-    // Cayendo encima de un ítem: con el salto justo, rebota (lo agarra igual)
-    if (jugador.body.velocity.y > 40 && jugador.body.prev.y + jugador.body.height <= item.body.prev.y + 4) jugador.caerSobreEntidad(FISICA.pisoton, item.esTalisman ? 'talismán' : 'moneda');
+    // Cayendo encima de un ítem: con el salto justo, rebota (lo agarra igual), menos que sobre un enemigo (FISICA.reboteItem)
+    if (jugador.body.velocity.y > 40 && jugador.body.prev.y + jugador.body.height <= item.body.prev.y + 4) jugador.caerSobreEntidad(FISICA.reboteItem, item.esTalisman ? 'talismán' : 'moneda');
     this.recolectarItem(jugador, item);
   }
 

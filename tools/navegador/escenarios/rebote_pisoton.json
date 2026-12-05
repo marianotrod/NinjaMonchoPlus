@@ -11,6 +11,8 @@
     {"wait": 300},
     {"verificar": "apretado 20 ms antes, el perfecto: más alto todavía", "eval": "({ vy: pisar(20), perfecto: J.ultimoRebote.perfecto })", "espera": {"vy": -630, "perfecto": true}},
     {"wait": 300},
-    {"verificar": "apretado 300 ms antes ya no cuenta: el normal", "eval": "({ vy: pisar(300) })", "espera": {"vy": -300}}
+    {"verificar": "apretado 300 ms antes ya no cuenta: el normal", "eval": "({ vy: pisar(300) })", "espera": {"vy": -300}},
+    {"eval": "(window.item = (antes) => { prueba.ponerJugador(1, 250, 120); J.setVelocityY(0); J.ultimoSalto = S.time.now - antes; J.caerSobreEntidad(F.reboteItem, 'moneda'); return Math.round(J.body.velocity.y / J.factorSalto); }, true)"},
+    {"verificar": "sobre una moneda rebota menos: bufereado y perfecto", "eval": "({ alto: item(150), perfecto: item(20) })", "espera": {"alto": -400, "perfecto": -525}}
   ]
 }

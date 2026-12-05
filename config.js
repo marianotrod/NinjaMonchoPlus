@@ -311,6 +311,7 @@ export const FISICA = {
   empujePared: 200,
   gravedadSaltoPared: 0.6,      // Después de un salto de pared, mientras sube, la gravedad es esta fracción: más flotón y lento
   pisoton: -300,                // Caer sobre un enemigo sin apretar nada: menos que el salto normal (era -380)
+  reboteItem: -250,             // Base sobre monedas y talismán: sin apretar no rebota (lo agarra); bufereado -400, perfecto -525
   pisotonSaltado: -520,         // Con el pergamino "salto de pisotón": el rebote alto llega al menos a esto
   // Rebote: caer sobre algo (enemigo, jefe, ítem, el compañero...) con el salto apretado hasta 'ventanaAntes' ms antes, o
   // apretándolo hasta 'ventanaDespues' ms después, sube 'factor' veces más que el rebote normal (premia la puntería; con
