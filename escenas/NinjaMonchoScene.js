@@ -1667,7 +1667,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     // A un demonio: si aguanta el golpe (no muere ni queda aturdido), Moncho retrocede
     const golpearDemonio = (objetivo) => alcanzar(objetivo, () => {
       resolverGolpe(this, objetivo, golpe);
-      if (ninja.impulso && ninja.impulso.tipo === 'atraccion') ninja.impulso = null;  // Ya llegó
+      ninja.terminarImpulso('atraccion');  // Ya llegó
       if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
     });
     this.enemigos.getChildren().slice().forEach(enemigo => golpearDemonio(enemigo));

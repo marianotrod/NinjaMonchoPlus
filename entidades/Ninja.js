@@ -376,8 +376,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     // bloque de abajo como piso o como techo y lo trabe
     if (this.impulso && this.impulso.hastaPiso !== null && enElPiso && this.sceneRef.time.now >= this.impulso.hastaPiso) this.impulso = null;
     const impulso = this.impulsoActivo;  // La atracción del golpe, el retroceso o la salida de la trepada mandan un instante
-    if (impulso) this.setVelocityX(impulso.vx);
-    else if (!this.enSaltoPared && !this.agarre && (enElPiso || this.tieneControlAereo)) this.moverHorizontal(input, enElPiso);
+    if (impulso) {
+      this.setVelocityX(impulso.vx);
+      if (impulso.vy !== null && impulso.vy !== undefined) this.setVelocityY(impulso.vy);
+    } else if (!this.enSaltoPared && !this.agarre && (enElPiso || this.tieneControlAereo)) this.moverHorizontal(input, enElPiso);
 
     if (!enElPiso && !this.enSaltoPared && !agarrado) this.intentarDobleSalto();
 
@@ -874,8 +876,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (this.katana) this.katana.destroy();
     this.katanaGolpeados = new Set();
     this.katanaAngulo = forzar ? 0 : this.anguloDeKatana(arriba, apunte);  // 0: adelante; 90: arriba; negativo: abajo
+    this.katanaApunte = this.katanaAngulo;  // Adonde apuntó (el snap puede girar el tajo)
     this.katanaAsistida = null;
-    if (!forzar && !this.apuntaKatana(arriba, apunte)) this.asistirKatana();
+    if (!forzar) this.asistirKatana();
     this.katanaArriba = this.katanaAngulo === 90;
     arriba = this.katanaArriba;
     // Pergaminos: la katana llega un tile más adelante o un tile más arriba. La zona del golpe es el dibujo estirado.
@@ -885,7 +888,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (this.mods.katanaAlta) this.katana.scaleY = (this.katana.height + katanaExtra) / this.katana.height;
     if (combo.activo && !forzar && this.pasoCombo === 2) this.katana.setFlipY(true);  // El segundo tajo, de abajo para arriba
     this.posicionarKatana();
-    if (!forzar && !arriba) this.atraerHaciaObjetivo();
+    if (!forzar) this.atraerHaciaObjetivo();
     Sonido.ruido(this.sceneRef, 0.06, 0.12);
     // Pergamino: el parry alcanza alrededor del ninja. Se ve un aro.
     if (this.mods.parry360) {
@@ -936,38 +939,76 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     return Math.round(angulo);
   }
 
-  // Apuntó a propósito: arriba, o el stick (o la cruz) hacia arriba con la katana dirigida
-  apuntaKatana(arriba, apunte) {
-    return arriba || (FISICA.katanaDirigida.activa && !!apunte && apunte.y < 0);
-  }
-
-  // Puntería asistida (FISICA.katanaAsistida): el tajo va hacia el enemigo golpeable más cercano que esté más o menos
-  // hacia donde mira, dentro del alcance. Si está casi derecho, sale derecho como siempre.
-  asistirKatana() {
-    const { activa, alcance, arriba, abajo, recto } = FISICA.katanaAsistida;
-    if (!activa) return;
+  // Enemigos y jefe que la katana puede enganchar
+  objetivosKatana() {
     const escena = this.sceneRef;
-    const direccion = this.flipX ? -1 : 1;
     const objetivos = escena.enemigos.getChildren().filter(e => e.active && !e.muerto && !e.intocable);
     if (escena.jefe && escena.jefe.active && !escena.jefe.muerto) objetivos.push(escena.jefe);
+    return objetivos;
+  }
+
+  // Del centro de Moncho a la punta de la katana (px), con el pergamino de katana larga
+  alcanceKatana() {
+    const extra = this.mods.katanaLarga ? FISICA.katanaExtra : 0;
+    return 12 + extra / 2 + (this.sceneRef.textures.get('katana-corte').getSourceImage().width + extra) / 2;
+  }
+
+  // Cuánto más allá del alcance de la katana llega la atracción (con el pergamino "katana que atrae", más)
+  distanciaAtraccion() {
+    const config = FISICA.atraccionKatana;
+    if (!config.activa) return 0;
+    return this.mods.katanaAtrae ? config.pergamino.distancia : config.distancia;
+  }
+
+  // Dónde está un objetivo visto desde Moncho: el punto de su cuerpo más cercano, la distancia hasta él y el ángulo
+  // hasta su centro (grados: 0 adelante, 90 arriba, negativo abajo). null si está detrás.
+  mirarObjetivo(objetivo) {
+    const direccion = this.flipX ? -1 : 1;
+    const b = objetivo.getBounds();
+    const punto = { x: Phaser.Math.Clamp(this.x, b.left, b.right), y: Phaser.Math.Clamp(this.y, b.top, b.bottom) };
+    if ((punto.x - this.x) * direccion < 0) return null;
+    let angulo = Phaser.Math.RadToDeg(Math.atan2(this.y - objetivo.y, (objetivo.x - this.x) * direccion));
+    angulo = Phaser.Math.Clamp(angulo, -90, 90);  // Justo arriba o abajo, aunque el centro quede un poco atrás
+    return { punto, distancia: Math.hypot(punto.x - this.x, punto.y - this.y), angulo };
+  }
+
+  // Puntería asistida (FISICA.katanaAsistida): engancha al enemigo o jefe más alineado con el apunte dentro del cono y
+  // del alcance, y gira el tajo hacia él (si está casi donde apuntó, el tajo sale como apuntó)
+  asistirKatana() {
+    const { activa, cono, abajo, recto } = FISICA.katanaAsistida;
+    if (!activa) return;
+    const apunte = this.katanaApunte;
+    const alcance = this.alcanceKatana() + this.distanciaAtraccion();
     let mejor = null;
-    objetivos.forEach(objetivo => {
-      const dx = (objetivo.x - this.x) * direccion, dy = this.y - objetivo.y;
-      if (dx <= 0) return;
-      const distancia = Math.hypot(dx, dy);
-      if (distancia > alcance) return;
-      const angulo = Phaser.Math.RadToDeg(Math.atan2(dy, dx));
-      if (angulo > arriba || angulo < -abajo) return;
-      if (!mejor || distancia < mejor.distancia) mejor = { objetivo, distancia, angulo };
+    this.objetivosKatana().forEach(objetivo => {
+      const visto = this.mirarObjetivo(objetivo);
+      if (!visto || visto.distancia > alcance || visto.angulo < -abajo) return;
+      const desvio = Math.abs(visto.angulo - apunte);
+      if (desvio > cono) return;
+      const puntaje = desvio + visto.distancia / 4;  // Primero lo alineado; entre parecidos, el más cerca
+      if (!mejor || puntaje < mejor.puntaje) mejor = { objetivo, angulo: visto.angulo, puntaje };
     });
+    this.ultimoSnap = { x: this.x, y: this.y, direccion: this.flipX ? -1 : 1, apunte, alcance, objetivo: mejor && mejor.objetivo, cuando: this.sceneRef.time.now };
     if (!mejor) return;
     this.katanaAsistida = mejor.objetivo;
-    if (Math.abs(mejor.angulo) >= recto) this.katanaAngulo = Math.round(mejor.angulo);
+    if (Math.abs(mejor.angulo - apunte) >= recto) this.katanaAngulo = Math.round(mejor.angulo);
+  }
+
+  // Mientras dura el tajo, la katana sigue al enganchado (FISICA.katanaAsistida.seguir) hasta pegarle
+  seguirEnganchado() {
+    const objetivo = this.katanaAsistida;
+    const { seguir, abajo, recto } = FISICA.katanaAsistida;
+    if (!seguir || !objetivo || !objetivo.active || objetivo.muerto || this.katanaGolpeados.has(objetivo)) return;
+    const visto = this.mirarObjetivo(objetivo);
+    if (!visto || visto.angulo < -abajo) return;
+    this.katanaAngulo = Math.abs(visto.angulo - this.katanaApunte) < recto ? this.katanaApunte : Math.round(visto.angulo);
+    this.katanaArriba = this.katanaAngulo === 90;
   }
 
   // La katana sigue al ninja: delante, y más arriba si es más alta (crece hacia arriba desde la altura del ninja).
   // Hacia arriba o en diagonal es el mismo tajo girado: el largo va en la dirección del golpe y el alto, de costado.
   posicionarKatana() {
+    this.seguirEnganchado();
     const direccion = this.flipX ? -1 : 1;
     const { katanaExtra } = FISICA;
     const adelante = 12 + (this.mods.katanaLarga ? katanaExtra / 2 : 0);
@@ -1124,40 +1165,45 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // Empujón sin daño (explosiones y katanazos del compañero: "fuego amigo cinético")
   // Un impulso horizontal por un rato, sin control: la atracción del golpe, el retroceso y la salida de la trepada
   // hastaPiso: ms después de los cuales termina al apoyar los pies (la salida de la trepada); null: no mira el piso
-  impulsar(tipo, vx, duracion, { hastaPiso = null } = {}) {
+  // vy: también manda la velocidad vertical (la atracción hacia arriba o abajo); al terminar conserva una parte
+  impulsar(tipo, vx, duracion, { hastaPiso = null, vy = null } = {}) {
     const ahora = this.sceneRef.time.now;
-    this.impulso = { tipo, vx, fin: ahora + duracion, hastaPiso: hastaPiso === null ? null : ahora + hastaPiso };
+    this.terminarImpulso();
+    this.impulso = { tipo, vx, vy, fin: ahora + duracion, hastaPiso: hastaPiso === null ? null : ahora + hastaPiso };
   }
 
   get impulsoActivo() {
     const impulso = this.impulso;
     if (impulso && this.sceneRef.time.now < impulso.fin) return impulso;
-    this.impulso = null;
+    this.terminarImpulso();
     return null;
   }
 
-  // Atracción del golpe (FISICA.atraccionKatana): el demonio más cercano que esté adelante, a su altura, y apenas
-  // fuera del alcance de la katana
+  // Corta el impulso (si se pasa un tipo, solo ese). Si mandaba la vertical, queda una parte (FISICA.atraccionKatana.conserva)
+  terminarImpulso(tipo = null) {
+    const impulso = this.impulso;
+    if (!impulso || (tipo && impulso.tipo !== tipo)) return;
+    if (impulso.vy !== null && impulso.vy !== undefined && this.body) this.setVelocityY(impulso.vy * FISICA.atraccionKatana.conserva);
+    this.impulso = null;
+  }
+
+  // Atracción del golpe (FISICA.atraccionKatana): hacia el enganchado por la puntería asistida, en cualquier dirección,
+  // si la katana no lo alcanza todavía. El tiempo sale de la distancia que falta
   atraerHaciaObjetivo() {
-    const { activa, pergamino } = FISICA.atraccionKatana;
-    if (!activa || !this.katana) return;
-    // Pergamino "katana que atrae": llega más lejos
-    const { distancia, duracion } = this.mods.katanaAtrae ? pergamino : FISICA.atraccionKatana;
-    const escena = this.sceneRef;
-    const zona = this.katana.getBounds();
-    const direccion = this.flipX ? -1 : 1;
-    const objetivos = escena.enemigos.getChildren().filter(e => e.active && !e.muerto && !e.intocable);
-    if (escena.jefe && escena.jefe.active && !escena.jefe.muerto) objetivos.push(escena.jefe);
-    let hueco = null;
-    objetivos.forEach(objetivo => {
-      const b = objetivo.getBounds();
-      if (b.bottom <= zona.top || b.top >= zona.bottom) return;
-      const h = direccion > 0 ? b.left - zona.right : zona.left - b.right;
-      if (h > 0 && h <= distancia && (hueco === null || h < hueco)) hueco = h;
-    });
-    if (hueco === null) return;
-    const yendo = Math.sign(this.body.velocity.x) === direccion ? Math.abs(this.body.velocity.x) : 0;
-    this.impulsar('atraccion', direccion * Math.max(hueco / (duracion / 1000), yendo), duracion);
+    const { activa, velocidad, maxDuracion } = FISICA.atraccionKatana;
+    const objetivo = this.katanaAsistida;
+    if (!activa || !this.katana || !objetivo) return;
+    if (Phaser.Geom.Intersects.RectangleToRectangle(this.katana.getBounds(), objetivo.getBounds())) return;
+    const visto = this.mirarObjetivo(objetivo);
+    if (!visto) return;
+    const falta = visto.distancia - this.alcanceKatana() + 2;  // 2 px de más para que se toquen
+    if (falta <= 0 || falta > this.distanciaAtraccion() + 2) return;
+    const dx = visto.punto.x - this.x, dy = visto.punto.y - this.y;
+    const largo = Math.hypot(dx, dy) || 1;
+    let vx = dx / largo * velocidad;
+    if (Math.sign(this.body.velocity.x) === Math.sign(vx) && Math.abs(this.body.velocity.x) > Math.abs(vx)) vx = this.body.velocity.x;
+    const vy = Math.abs(dy) > 2 ? dy / largo * velocidad : null;  // A la misma altura no toca la caída
+    this.impulsar('atraccion', vx, Math.min(maxDuracion, falta / velocidad * 1000), { vy });
   }
 
   // Retroceso (FISICA.retrocesoGolpe) al pegarle a algo que aguantó el golpe. direccion: hacia donde fue el golpe

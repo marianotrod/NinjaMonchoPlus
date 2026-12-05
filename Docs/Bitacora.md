@@ -5,6 +5,12 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-05 - Mariano y Claude: snap de la katana según el apunte
+
+- Hecho (para probar): el snap (`FISICA.katanaAsistida`) engancha al enemigo o jefe más alineado con el apunte (stick, cruz o flechas; sin nada, adelante) dentro de un cono de ±30°, hasta el alcance de la katana más el de la atracción, medido hasta el borde del cuerpo; antes solo ayudaba si no apuntabas y medía al centro. La katana sigue al enganchado mientras dura el tajo (`seguir`). La atracción (`FISICA.atraccionKatana`) va hacia el enganchado en cualquier dirección, en el piso y en el aire, a 350 px/s (el tiempo sale de la distancia, tope 150 ms; al terminar conserva el 30 % de la velocidad vertical). Nunca da vuelta a Moncho; apuntar hacia abajo a propósito no existe (para eso está pisar), pero el cono de adelante puede bajar el tajo hasta 35°.
+- Gimnasio: "ver el snap de la katana" dibuja medio segundo el cono, la línea del apunte y un recuadro en el enganchado (cono rojo si no enganchó). Escenarios `katana_asistida` 14/14 (reescrito), `katana_atraccion` 8/8 (diagonal hacia arriba), `katana_dirigida`, `combate`, `combo_katana`, `golpes`, `katana_arriba`, `katana_fallo`, `katana_tiempo`, `samurai`, `parry_todo`, `jefe_oni`, `gimnasio` (busca el checkbox por el texto) e `interacciones` bien.
+- Ideas para más adelante: tras un golpe acertado, un instante de "coyote" en el aire para encadenar otro; que los enemigos se distribuyan solos de forma que favorezca los combos; vida de los enemigos con orbes de colores o puntitos de rabia (verde, amarillo, naranja, rojo).
+
 ## 2026-12-04 - Claude: las cuatro pruebas que fallaban en la batería
 
 - Ninguna era un error del juego; eran pruebas viejas o que dependían del reloj real:

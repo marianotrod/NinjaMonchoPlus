@@ -59,8 +59,8 @@ const NUMEROS = {
   katanaLarga: (v) => [['Alcance extra', `+${FISICA.katanaExtra} px adelante`], ...itemsLetales(v)],
   katanaAlta: (v) => [['Alto extra', `+${FISICA.katanaExtra} px arriba`], ...itemsLetales(v)],
   katanaAtrae: () => {
-    const { distancia, duracion, pergamino } = FISICA.atraccionKatana;
-    return [['Se acerca desde', `${distancia} → ${pergamino.distancia} px`], ['En', `${duracion} → ${pergamino.duracion} ms`]];
+    const { distancia, velocidad, pergamino } = FISICA.atraccionKatana;
+    return [['Se acerca desde', `${distancia} → ${pergamino.distancia} px`], ['A', `${velocidad} px/s, en cualquier dirección`]];
   },
   parry360: () => [['Radio del parry', `${FISICA.radioParry360} px alrededor`]],
   parryDevuelve: (v) => [['Vuelve', `${CONFIG.PARRY_DEVUELVE.velocidad}× más rápido (mínimo ${CONFIG.PARRY_DEVUELVE.minima} px/s)`],

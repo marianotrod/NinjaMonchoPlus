@@ -169,6 +169,7 @@ const sesion = {
   congelados: false,
   municionInfinita: true,
   golpesQuitanVida: false,
+  verSnap: false,          // Dibuja el cono de la puntería asistida y el enemigo enganchado en cada tajo
   abiertas: new Set(['Moncho', 'Pergaminos']),  // Secciones desplegadas
   filtro: '',
   pincel: null             // Tipo de tile que pone el clic sobre el mapa (null: el clic no hace nada)
@@ -189,6 +190,7 @@ export function iniciarGimnasio(escena) {
   escena.events.emit(EVENTOS.VIDAS, escena.partida.vidas);
   cartelDeAterrizaje(escena);
   cartelDeRebote(escena);
+  dibujoDelSnap(escena);
   // Al perder una vida, vuelve a tener todas (en el mismo arreglo, que la escena sigue usando)
   escena.events.on(EVENTOS.VIDAS, (vidas) => {
     if (vidas.every(v => v >= VIDAS)) return;
@@ -243,6 +245,36 @@ alto: -${ventanaAntes} a +${ventanaDespues} ms · perfecto: ±${perfecto.ventana
         .setColor(color).setVisible(true);
     }
     if (visto && escena.time.now - visto.cuando > 2500) texto.setVisible(false);
+  });
+}
+
+// Con "ver el snap": en cada tajo, el cono de la puntería asistida (FISICA.katanaAsistida) desde donde estaba Moncho, la
+// línea del apunte y un recuadro en el enganchado (amarillo; el cono rojo si no enganchó a nadie). Se ve medio segundo.
+function dibujoDelSnap(escena) {
+  const g = escena.add.graphics().setDepth(199);
+  escena.events.on('update', () => {
+    g.clear();
+    if (!sesion.verSnap || !escena.jugadores) return;
+    escena.jugadores.forEach(j => {
+      const snap = j.ultimoSnap;
+      if (!snap || escena.time.now - snap.cuando > 500) return;
+      const { cono, abajo } = FISICA.katanaAsistida;
+      const punta = (grados, largo) => {
+        const a = Phaser.Math.DegToRad(grados);
+        return [snap.x + Math.cos(a) * largo * snap.direccion, snap.y - Math.sin(a) * largo];
+      };
+      const desde = Math.max(snap.apunte - cono, -abajo), hasta = snap.apunte + cono;
+      const color = snap.objetivo ? 0xfde047 : 0xf87171;
+      g.lineStyle(1, color, 0.8);
+      g.beginPath().moveTo(snap.x, snap.y);
+      for (let a = desde; a <= hasta; a += 5) g.lineTo(...punta(a, snap.alcance));
+      g.lineTo(...punta(hasta, snap.alcance)).closePath().strokePath();
+      g.lineStyle(1, 0xffffff, 0.6).lineBetween(snap.x, snap.y, ...punta(snap.apunte, snap.alcance));
+      if (snap.objetivo && snap.objetivo.active) {
+        const b = snap.objetivo.getBounds();
+        g.lineStyle(1, 0xfde047, 1).strokeRect(b.x - 1, b.y - 1, b.width + 2, b.height + 2);
+      }
+    });
   });
 }
 
@@ -485,7 +517,11 @@ function pintar() {
   const vida = document.createElement('label');
   vida.innerHTML = `<input type="checkbox" ${sesion.golpesQuitanVida ? 'checked' : ''}> los golpes quitan vida (si no, solo aturden)`;
   vida.querySelector('input').onchange = (e) => { sesion.golpesQuitanVida = e.target.checked; };
+  const snap = document.createElement('label');
+  snap.innerHTML = `<input type="checkbox" ${sesion.verSnap ? 'checked' : ''}> ver el snap de la katana (cono del apunte y enemigo enganchado)`;
+  snap.querySelector('input').onchange = (e) => { sesion.verSnap = e.target.checked; };
   panel.append(fila(vida));
+  panel.append(fila(snap));
 
   // Enemigos
   panel.append(titulo('Enemigos'));
@@ -752,6 +788,7 @@ export const puertaGimnasio = {
   secciones: () => secciones().map(([n, r]) => [n, r.length]),
   comentario: async (ruta) => { await leerComentarios(); return comentario(ruta); },
   congelar: (si) => { sesion.congelados = si; return true; },
+  verSnap: (si) => { sesion.verSnap = si; return true; },
   pincel: (tipo) => { sesion.pincel = tipo; return true; },
   ambiente: (nombre) => { cambiarAmbiente(escenaActual, nombre); return true; },
   pintarCelda: (col, fila, tipo) => pintarCelda(escenaActual, col, fila, tipo),

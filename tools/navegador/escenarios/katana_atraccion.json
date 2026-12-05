@@ -32,6 +32,12 @@
     {"eval": "(S.jugador.mods.katanaAtrae = false, true)"},
     {"wait": 400},
 
+    {"eval": "(window.e6 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)], e6.body.moves = false, e6.body.allowGravity = false, e6.body.reset(S.jugador.x + 30, S.jugador.y - 30), prueba.atacar(1, true, { x: 1, y: -1, analogico: false }), window.vy = S.jugador.impulso && S.jugador.impulso.vy, true)"},
+    {"wait": 200},
+    {"verificar": "en diagonal hacia arriba también lo atrae (desde el piso, despega) y le pega", "eval": "({ pego: !e6.active || e6.muerto, subia: vy < -100 })", "espera": {"pego": true, "subia": true}},
+    {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "vuelve al piso"},
+    {"wait": 400},
+
     {"eval": "(async () => { (await import('./config.js')).FISICA.atraccionKatana.activa = false; window.e2 = poner('esqueleto', 6); prueba.atacar(1); return true; })()"},
     {"wait": 200},
     {"verificar": "sin la atracción, el mismo golpe sale al aire", "eval": "({ vivo: e2.active && !e2.muerto })", "espera": {"vivo": true}},

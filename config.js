@@ -382,11 +382,12 @@ export const FISICA = {
   // la katana, primero se resuelve el katanazo (false: como antes, la física ve primero el choque)
   katanaGenerosa: { buffer: 150, empate: true },
   katanaExtra: 16,              // Pergaminos: lo que suma la katana hacia adelante o hacia arriba (px)
-  // Atracción del golpe: al atacar de costado, si un enemigo o jefe queda adelante a no más de 'distancia' px del alcance
-  // de la katana, Moncho se acerca solo en 'duracion' ms (en el piso y en el aire), para no fallar por poco.
-  // Antes 8 px en 60 ms; más fuerte para encadenar golpes a enemigos distintos (calibrar en el gimnasio).
-  // pergamino: con "katana que atrae" (katanaAtrae), la distancia y la duración pasan a ser estas
-  atraccionKatana: { activa: true, distancia: 20, duracion: 90, pergamino: { distancia: 36, duracion: 120 } },
+  // Atracción del golpe: si el enemigo o jefe enganchado por la puntería asistida (katanaAsistida) queda a no más de
+  // 'distancia' px del alcance de la katana, Moncho va hacia él en cualquier dirección (en el piso y en el aire) a
+  // 'velocidad' px/s: el tiempo sale de la distancia, con 'maxDuracion' ms de tope. Al terminar conserva 'conserva' de la
+  // velocidad vertical (para que no siga subiendo de golpe). Antes: solo de costado, 20 px en 90 ms (unos 220 px/s).
+  // pergamino: con "katana que atrae" (katanaAtrae), la distancia pasa a ser esta
+  atraccionKatana: { activa: true, distancia: 20, velocidad: 350, maxDuracion: 150, conserva: 0.3, pergamino: { distancia: 36 } },
   // Retroceso al pegarle a algo que aguanta el golpe (jefe, escudo, samurái sin aturdir, inmune al aturdimiento):
   // Moncho sale hacia atrás a 'velocidad' px/s durante 'duracion' ms. inmunidadContacto: además, durante 'msInmunidad'
   // ms ese objetivo no lo daña al tocarlo (false para probar solo con el retroceso)
@@ -398,10 +399,12 @@ export const FISICA = {
   // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).
   // Lo que toca sale empujado en esa dirección (mezcla del empuje de costado y el de arriba)
   katanaDirigida: { activa: true, minimo: 20, maximo: 70, teclado: true },
-  // Puntería asistida: si no apuntás (ni arriba ni con el stick) y hay un enemigo golpeable más o menos hacia donde
-  // mirás, el tajo va hacia él. alcance: distancia máxima entre centros (px); arriba / abajo: cuánto puede subir o bajar
-  // el tajo (grados desde adelante); recto: por debajo de esto, el tajo sale derecho como siempre
-  katanaAsistida: { activa: true, alcance: 40, arriba: 60, abajo: 35, recto: 10 },
+  // Puntería asistida (snap): busca enemigos y jefes en un cono de ±'cono' grados alrededor de donde apuntás (el stick,
+  // la cruz o las flechas; sin nada, adelante) y engancha al más alineado con el apunte. Llega hasta el alcance de la
+  // katana más la distancia de la atracción, medido hasta el borde del cuerpo. abajo: cuánto puede bajar el tajo (grados);
+  // recto: si el enganchado está a menos de esto del apunte, el tajo sale como apuntaste; seguir: mientras dura el tajo,
+  // la katana sigue al enganchado. Sin nadie en el cono, el tajo sale adonde apuntaste. Nunca da vuelta a Moncho.
+  katanaAsistida: { activa: true, cono: 30, abajo: 35, recto: 10, seguir: true },
   radioParry360: 22             // Pergamino: el parry alcanza esto alrededor del centro del ninja (px)
 };
 

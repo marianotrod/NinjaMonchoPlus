@@ -24,7 +24,7 @@
     {"verificar": "el esqueleto usa el número cambiado en el momento", "eval": "(prueba.gimnasio.cambiar('Bestiario.esqueleto.rasgos.caminante.velocidadX', 80), { vel: window.game.scene.getScene('NinjaMonchoScene').enemigos.getChildren()[0].rasgos.caminante.velocidadX })", "espera": {"vel": 80}},
     {"press": "Tab"},
     {"wait": 100},
-    {"eval": "(document.querySelectorAll('#gimnasio label input')[1].click(), true)"},
+    {"eval": "([...document.querySelectorAll('#gimnasio label')].find(l => l.textContent.includes('congelados')).querySelector('input').click(), true)"},
     {"press": "Tab"},
     {"wait": 1500},
     {"verificar": "congelados: el esqueleto no se mueve", "eval": "(() => { const e = prueba.enemigo(0); return { vx: e.vx, congelados: !!window.game.scene.getScene('NinjaMonchoScene').enemigosCongelados }; })()", "espera": {"vx": 0, "congelados": true}},
