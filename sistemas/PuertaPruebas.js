@@ -133,7 +133,7 @@ export function instalarPuertaPruebas(game) {
     // conSalto: como si hubiera apretado saltar justo antes (el rebote alto, FISICA.rebote)
     pisotear(n = 1, conSalto = false) {
       const j = jugador(n);
-      if (conSalto) j.ultimoSalto = juego().time.now - 50;
+      if (conSalto) j.ultimoSalto = juego().time.now - 100;  // Bufereado: el rebote alto (no el perfecto)
       j.hacerPisoton();
       return Math.round(j.body.velocity.y);
     },

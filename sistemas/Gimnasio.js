@@ -188,6 +188,7 @@ export function iniciarGimnasio(escena) {
   escena.partida.vidas.fill(VIDAS);
   escena.events.emit(EVENTOS.VIDAS, escena.partida.vidas);
   cartelDeAterrizaje(escena);
+  cartelDeRebote(escena);
   // Al perder una vida, vuelve a tener todas (en el mismo arreglo, que la escena sigue usando)
   escena.events.on(EVENTOS.VIDAS, (vidas) => {
     if (vidas.every(v => v >= VIDAS)) return;
@@ -216,6 +217,29 @@ function cartelDeAterrizaje(escena) {
       const ms = visto.ms === null ? '' : `  (${visto.ms > 0 ? '+' : ''}${visto.ms} ms)`;
       const { ventanaAntes, ventanaDespues } = CONFIG.CAIDA_ALTA;
       texto.setText(`${escena.jugadores.length > 1 ? `J${j.indice + 1}: ` : ''}${nombre}${ms}\nventana: -${ventanaAntes} a +${ventanaDespues} ms`)
+        .setColor(color).setVisible(true);
+    }
+    if (visto && escena.time.now - visto.cuando > 2500) texto.setVisible(false);
+  });
+}
+
+// Muestra qué rebote salió al caer sobre algo: normal (sin apretar), alto (salto bufereado) o perfecto (FISICA.rebote)
+const TEXTO_REBOTE = {
+  normal: ['REBOTE NORMAL (sin apretar)', '#FFFFFF'], alto: ['REBOTE ALTO (bufereado)', '#60A5FA'], perfecto: ['REBOTE PERFECTO', '#FDE047']
+};
+function cartelDeRebote(escena) {
+  const texto = escena.add.text(256, 72, '', { fontFamily: 'monospace', fontSize: '12px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 4, y: 2 } })
+    .setOrigin(0.5, 0).setDepth(200).setScrollFactor(0).setVisible(false);
+  let visto = null;
+  escena.events.on('update', () => {
+    const j = escena.jugadores && escena.jugadores.find(x => x.ultimoRebote && x.ultimoRebote.cuando !== undefined && x.ultimoRebote !== visto);
+    if (j) {
+      visto = j.ultimoRebote;
+      const [nombre, color] = TEXTO_REBOTE[visto.tipo];
+      const ms = visto.ms === null ? '' : `  (${visto.ms > 0 ? '+' : ''}${Math.round(visto.ms)} ms)`;
+      const { ventanaAntes, ventanaDespues, perfecto } = FISICA.rebote;
+      texto.setText(`${escena.jugadores.length > 1 ? `J${j.indice + 1}: ` : ''}${nombre}${ms}  v ${Math.round(visto.v)}
+alto: -${ventanaAntes} a +${ventanaDespues} ms · perfecto: ±${perfecto.ventana} ms`)
         .setColor(color).setVisible(true);
     }
     if (visto && escena.time.now - visto.cuando > 2500) texto.setVisible(false);

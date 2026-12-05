@@ -963,10 +963,11 @@ export default class NinjaMonchoScene extends Phaser.Scene {
   procesarTrampolin(a, b) {
     if (a.muerto || b.muerto) return;
     for (const [arriba, abajo] of [[a, b], [b, a]]) {
-      // Venía cayendo y en el paso anterior sus pies estaban por encima de la cabeza del otro
+      // Venía cayendo y en el paso anterior sus pies estaban por encima de la cabeza del otro. Rebota como sobre un
+      // enemigo (FISICA.pisoton y FISICA.rebote): normal, alto con el salto bufereado o perfecto
       const piesAntes = arriba.body.prev.y + arriba.body.height;
       if (arriba.body.velocity.y > 40 && piesAntes <= abajo.body.prev.y + 4) {
-        if (!arriba.caerSobreEntidad(FISICA.trampolin, 'compañero')) arriba.setVelocityY(FISICA.trampolin * arriba.factorSalto);
+        if (!arriba.caerSobreEntidad(FISICA.pisoton, 'compañero')) arriba.setVelocityY(FISICA.pisoton * arriba.factorSalto);
         arriba.saltoExtraDisponible = arriba.tieneHabilidad('dobleSalto');
         arriba.dashDisponible = true;
         arriba.saltoCortable = false;

@@ -32,9 +32,9 @@
     {"hasta": "finAt !== null", "timeout": 1200, "nombre": "recupera el control"},
     {"verificar": "guardar el salto y no rebotar en nada castiga: más que el aterrizaje rápido", "eval": "({ dura: finAt - inicioAt })", "espera": {"dura": {"min": 240, "max": 700}}},
 
-    {"verificar": "pisar sin apretar: pisotón normal", "eval": "({ vy: prueba.pisotear(1, false) })", "espera": {"vy": -380}},
+    {"verificar": "pisar sin apretar: pisotón normal", "eval": "({ vy: prueba.pisotear(1, false) })", "espera": {"vy": -300}},
     {"wait": 300},
-    {"verificar": "pisar con el salto apretado justo antes: rebote alto (FISICA.rebote.factor)", "eval": "({ vy: prueba.pisotear(1, true) })", "espera": {"vy": -475}},
+    {"verificar": "pisar con el salto apretado justo antes: rebote alto (FISICA.rebote.factor)", "eval": "({ vy: prueba.pisotear(1, true) })", "espera": {"vy": -480}},
     {"wait": 300},
     {"eval": "(prueba.pisotear(1, false), true)"},
     {"wait": 60},

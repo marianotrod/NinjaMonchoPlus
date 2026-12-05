@@ -84,7 +84,7 @@ const NUMEROS = {
     ['A los demonios', 'golpe: aturde en la Recolección, mata en la Cacería'],
     ...(v('llamaBola') ? [['Al apagarse escupe bola azul', pct(Math.min(1, CONFIG.PROB_LLAMA_BOLA * fuego(v)))]] : [])],
   proyectilDejaBola: (v) => [['Llama dura', ms(CONFIG.DURACION_LLAMA * (v('fuegoPropaga') ? CONFIG.FUEGO_PROPAGA.vida : 1))], ['Cuándo', 'primer toque con el piso']],
-  saltoPisoton: () => [['Rebote', `${-FISICA.pisoton} → ${-FISICA.pisotonSaltado} px/s`]],
+  saltoPisoton: () => [['Rebote alto', `${Math.round(-FISICA.pisoton * FISICA.rebote.factor)} → al menos ${-FISICA.pisotonSaltado} px/s`]],
   escudo: (v) => [['Escudos', v('escudo')]],
   vidaExtra: (v) => [['Vidas', conPergamino(CONFIG.VIDAS_INICIALES, v('vidaExtra'))]],
   masTiempo: (v) => tiempo(v),

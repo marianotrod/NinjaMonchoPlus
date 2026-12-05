@@ -1,0 +1,16 @@
+{
+  "descripcion": "Rebote al pisar (FISICA.pisoton y FISICA.rebote): sin apretar, menos que el salto normal; con el salto bufereado, el rebote alto; apretado casi en el momento del contacto, el perfecto (más alto)",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.F = (await import('./config.js')).FISICA; prueba.gimnasio.todoAlDefault(); prueba.sinEnemigos(); window.J = S.jugador; window.pisar = (antes) => { prueba.ponerJugador(1, 250, 120); J.ultimoSalto = antes === null ? -9999 : S.time.now - antes; J.hacerPisoton('prueba'); return Math.round(J.body.velocity.y / J.factorSalto); }; return true; })()"},
+    {"wait": 300},
+    {"verificar": "sin apretar, rebota menos que el salto normal", "eval": "({ vy: pisar(null), menos: pisar(null) > F.salto })", "espera": {"vy": -300, "menos": true}},
+    {"wait": 300},
+    {"verificar": "con el salto apretado 150 ms antes, el rebote alto (el de antes)", "eval": "({ vy: pisar(150), perfecto: J.ultimoRebote.perfecto })", "espera": {"vy": -480, "perfecto": false}},
+    {"wait": 300},
+    {"verificar": "apretado 20 ms antes, el perfecto: más alto todavía", "eval": "({ vy: pisar(20), perfecto: J.ultimoRebote.perfecto })", "espera": {"vy": -630, "perfecto": true}},
+    {"wait": 300},
+    {"verificar": "apretado 300 ms antes ya no cuenta: el normal", "eval": "({ vy: pisar(300) })", "espera": {"vy": -300}}
+  ]
+}

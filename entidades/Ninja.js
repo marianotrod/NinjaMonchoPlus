@@ -310,8 +310,8 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (input.recienSalto) {
       this.bufferSaltoTimer = ahora + FISICA.bufferSalto;
       this.ultimoSalto = ahora;
-      // Recién cayó sobre algo: apretar enseguida es el rebote alto
-      if (ahora < this.reboteHasta) this.rebotar(this.reboteBase);
+      // Recién cayó sobre algo: apretar enseguida es el rebote alto (o el perfecto, si fue casi en el momento)
+      if (ahora < this.reboteHasta) this.rebotar(this.reboteBase, ahora - this.reboteContacto <= FISICA.rebote.perfecto.ventana, ahora - this.reboteContacto);
     }
     this.cortarSaltoSiSuelta(input);
 
@@ -1188,20 +1188,26 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     const ahora = this.sceneRef.time.now;
     this.reboteOrigen = origen;
     if (ahora - this.ultimoSalto <= FISICA.rebote.ventanaAntes) {
-      this.rebotar(base);
+      this.rebotar(base, ahora - this.ultimoSalto <= FISICA.rebote.perfecto.ventana, -(ahora - this.ultimoSalto));
       return true;
     }
     anotar(this.sceneRef, 'cae sobre algo (ventana de rebote)', { origen }, this);
+    // El gimnasio lo muestra (si después aprieta a tiempo, lo reemplaza el rebote alto)
+    this.ultimoRebote = { tipo: 'normal', perfecto: false, v: base, ms: null, cuando: ahora };
+    this.reboteContacto = ahora;
     this.reboteHasta = ahora + FISICA.rebote.ventanaDespues;
     this.reboteBase = base;
     return false;
   }
 
-  // El rebote alto: más que el normal; con el pergamino "salto de pisotón", al menos FISICA.pisotonSaltado
-  rebotar(base = FISICA.pisoton) {
-    anotar(this.sceneRef, 'rebote alto', { origen: this.reboteOrigen || '?', base }, this);
-    let v = base * FISICA.rebote.factor;
+  // El rebote alto: más que el normal; perfecto (FISICA.rebote.perfecto), más todavía. Con el pergamino "salto de
+  // pisotón", al menos FISICA.pisotonSaltado. ms: cuándo se apretó el salto respecto del contacto (negativo, antes)
+  rebotar(base = FISICA.pisoton, perfecto = false, ms = null) {
+    anotar(this.sceneRef, perfecto ? 'rebote perfecto' : 'rebote alto', { origen: this.reboteOrigen || '?', base }, this);
+    let v = base * (perfecto ? FISICA.rebote.perfecto.factor : FISICA.rebote.factor);
+    if (perfecto && this.sceneRef.efectoChispas) this.sceneRef.efectoChispas(this.x, this.body.bottom, 0xfde047);
     if (this.mods.saltoPisoton) v = Math.min(v, FISICA.pisotonSaltado);
+    this.ultimoRebote = { tipo: perfecto ? 'perfecto' : 'alto', perfecto, v, ms, cuando: this.sceneRef.time.now };
     this.setVelocityY(v * this.factorSalto);
     this.bufferSaltoTimer = 0;
     this.ultimoSalto = -9999;  // El salto se usó en el rebote: no cuenta para el aterrizaje

@@ -310,12 +310,13 @@ export const FISICA = {
   saltoPared: -240,
   empujePared: 200,
   gravedadSaltoPared: 0.6,      // Después de un salto de pared, mientras sube, la gravedad es esta fracción: más flotón y lento
-  pisoton: -380,
-  pisotonSaltado: -520,         // Con el pergamino "salto de pisotón": el rebote llega al menos a esto
+  pisoton: -300,                // Caer sobre un enemigo sin apretar nada: menos que el salto normal (era -380)
+  pisotonSaltado: -520,         // Con el pergamino "salto de pisotón": el rebote alto llega al menos a esto
   // Rebote: caer sobre algo (enemigo, jefe, ítem, el compañero...) con el salto apretado hasta 'ventanaAntes' ms antes, o
-  // apretándolo hasta 'ventanaDespues' ms después, sube 'factor' veces más que el rebote normal (premia la puntería)
-  rebote: { ventanaAntes: 250, ventanaDespues: 150, factor: 1.25 },
-  trampolin: -420,              // Rebote sobre la cabeza del compañero
+  // apretándolo hasta 'ventanaDespues' ms después, sube 'factor' veces más que el rebote normal (premia la puntería; con
+  // 1.36 da los -475 de antes). Si se apretó a 'perfecto.ventana' ms o menos del contacto (antes o después), es el rebote
+  // perfecto: 'perfecto.factor' veces (más alto todavía, con chispas)
+  rebote: { ventanaAntes: 250, ventanaDespues: 150, factor: 1.6, perfecto: { ventana: 50, factor: 2.1 } },
   caidaRapida: 480,
 
   dash: 350,
