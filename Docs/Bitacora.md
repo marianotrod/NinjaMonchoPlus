@@ -5,6 +5,14 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-05 - Mariano y Claude: pausa del sello más corta y sin controles
+
+- Mariano sentía la pausa de fase como un "baldazo de agua fría" en un juego que promueve la acción. Se probó cámara lenta (35 %) en vez de frenar del todo: los sprites parecían vibrar (con `pixelArt` y `roundPixels`, a esa velocidad cada sprite avanza fracciones de píxel y salta de a 1 px a destiempo; además `time.now` sigue a velocidad real). Se volvió atrás.
+- Hecho (para probar, tweakeable): el sello muestra un solo cartel, como el del fantasma (que a Mariano le gusta): "¡Sello roto!" con el objetivo de la Cacería y el bono abajo. Se fue `CONFIG.DURACION_CARTEL_CACERIA`; la pausa baja de ~3,5 s a ~2,3 s. Durante la pausa (sello y fantasma) los jugadores no actúan (antes se podía tirar tajos con el tiempo frenado); lo que se aprieta se guarda y sale en el primer cuadro después (`Ninja.entradaConPausa`). `pausa_fase` 6/6 (verifica que el ataque apretado en la pausa no sale hasta que termina), `pausa_fase_caida` y `combo_katana` bien.
+- Idea de Mariano, si la pausa corta no alcanza (no hacer todavía): durante la pausa, cada jugador dirige una flecha (no diegética) desde Moncho; al salir, sale disparado como un dash muy agresivo (estilo Katana Zero) cortando a todos los enemigos a su paso. Las bajas cuentan (el disparo es después de la pausa, ya en la Cacería). Con dos jugadores: que puedan coordinar, por ejemplo chocar en el aire para un efecto todavía más agresivo. Contra una pared: todo normal, pero un stun breve según la fuerza del choque. Puede ser un pergamino en vez de algo de base.
+- Descartada: una onda al romper el sello que empuje o aturda enemigos (genera caos: saltarines acelerados, monedas como proyectiles con fuego amigo) y no se quieren excepciones para evitarlo.
+- Ideas para más adelante: logros; al terminar el juego, un "perfil" del personaje según cómo jugó (playstyle).
+
 ## 2026-12-05 - Mariano y Claude: snap de la katana según el apunte
 
 - Hecho (para probar): el snap (`FISICA.katanaAsistida`) engancha al enemigo o jefe más alineado con el apunte (stick, cruz o flechas; sin nada, adelante) dentro de un cono de ±30°, hasta el alcance de la katana más el de la atracción, medido hasta el borde del cuerpo; antes solo ayudaba si no apuntabas y medía al centro. La katana sigue al enganchado mientras dura el tajo (`seguir`). La atracción (`FISICA.atraccionKatana`) va hacia el enganchado en cualquier dirección, en el piso y en el aire, a 350 px/s (el tiempo sale de la distancia, tope 150 ms; al terminar conserva el 30 % de la velocidad vertical). Nunca da vuelta a Moncho; apuntar hacia abajo a propósito no existe (para eso está pisar), pero el cono de adelante puede bajar el tajo hasta 35°.

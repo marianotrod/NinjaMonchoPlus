@@ -189,11 +189,11 @@ export const CONFIG = {
   ALARMA_URGENTE: 5,
 
   DURACION_INTRO: 2400,         // Cartel de inicio de nivel (ms)
-  DURACION_SELLO: 1200,         // Cartel de "¡Sello roto!" antes de la Cacería (ms), con el juego quieto
-  DURACION_CARTEL_CACERIA: 1000, // Cartel de "Cacería", después del sello (ms)
+  DURACION_SELLO: 1200,         // Cartel de "¡Sello roto!" (con el objetivo de la Cacería y el bono) antes de la Cacería (ms), con el juego quieto
   DURACION_CARTEL_FANTASMA: 1200, // Cartel del fantasma al acabarse el tiempo (ms)
   // Al cambiar de fase el juego frena hasta quedar quieto, sale el cartel (y se va rápido por arriba) y recién
   // después recupera la velocidad (sistemas/PausaDeFase.js). Con activa: false, los carteles salen con el juego andando.
+  // Mientras dura, los jugadores no actúan: lo que aprieten se guarda y sale apenas vuelve la velocidad normal.
   PAUSA_FASE: { activa: true, frenado: 450, cartel: 1000, salida: 220, arranque: 450 },
   // Fondo propio de algunas fases (mundo/Fondo.js): PNG de public/assets/fondos/. El jefe y la sala tienen el suyo; las demás
   // usan el del mapa (la Cacería y el fantasma lo transforman con un ambiente, abajo). transicion: el fundido (ms, tiempo real).

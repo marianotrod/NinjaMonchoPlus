@@ -320,9 +320,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     // El juego frena, cambia el fondo, salen los carteles y la Cacería empieza recién cuando recupera la velocidad
     cambiarFondo(this, 'caceria');
     cambiarAmbiente(this, 'caceria');
+    // Un solo cartel (como el del fantasma), así la pausa es corta
     cartelesDeFase(this, [
-      { titulo: i18n.t('sello_roto'), subtitulo: `${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_SELLO },
-      { titulo: i18n.t('caceria'), subtitulo: i18n.t('objetivo_caceria'), color: '#EF4444', duracion: CONFIG.DURACION_CARTEL_CACERIA, chico: true }
+      { titulo: i18n.t('sello_roto'), subtitulo: `${i18n.t('objetivo_caceria')}
+${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_SELLO }
     ], () => this.iniciarCaceria());
   }
 
