@@ -170,6 +170,7 @@ const sesion = {
   municionInfinita: true,
   golpesQuitanVida: false,
   verSnap: false,          // Dibuja el cono de la puntería asistida y el enemigo enganchado en cada tajo
+  verCajas: false,         // Dibuja la caja de colisión de todo (modo debug de Phaser): para ver si coincide con el dibujo
   abiertas: new Set(['Moncho', 'Pergaminos']),  // Secciones desplegadas
   filtro: '',
   pincel: null             // Tipo de tile que pone el clic sobre el mapa (null: el clic no hace nada)
@@ -191,6 +192,7 @@ export function iniciarGimnasio(escena) {
   cartelDeAterrizaje(escena);
   cartelDeRebote(escena);
   dibujoDelSnap(escena);
+  verCajas(escena);
   // Al perder una vida, vuelve a tener todas (en el mismo arreglo, que la escena sigue usando)
   escena.events.on(EVENTOS.VIDAS, (vidas) => {
     if (vidas.every(v => v >= VIDAS)) return;
@@ -276,6 +278,15 @@ function dibujoDelSnap(escena) {
       }
     });
   });
+}
+
+// Cajas de colisión: el dibujo de debug de Phaser (violeta lo que se mueve, azul los bloques; la raya, la velocidad).
+// Se prende y se apaga en vivo; al reiniciar el nivel se vuelve a poner como estaba
+function verCajas(escena) {
+  const mundo = escena.physics.world;
+  if (sesion.verCajas && !mundo.debugGraphic) mundo.createDebugGraphic();
+  mundo.drawDebug = sesion.verCajas;
+  if (mundo.debugGraphic) mundo.debugGraphic.clear().setVisible(sesion.verCajas);
 }
 
 function instalar(game) {
@@ -520,8 +531,12 @@ function pintar() {
   const snap = document.createElement('label');
   snap.innerHTML = `<input type="checkbox" ${sesion.verSnap ? 'checked' : ''}> ver el snap de la katana (cono del apunte y enemigo enganchado)`;
   snap.querySelector('input').onchange = (e) => { sesion.verSnap = e.target.checked; };
+  const cajas = document.createElement('label');
+  cajas.innerHTML = `<input type="checkbox" ${sesion.verCajas ? 'checked' : ''}> ver las cajas de colisión (violeta lo que se mueve, azul los bloques)`;
+  cajas.querySelector('input').onchange = (e) => { sesion.verCajas = e.target.checked; verCajas(escena); };
   panel.append(fila(vida));
   panel.append(fila(snap));
+  panel.append(fila(cajas));
 
   // Enemigos
   panel.append(titulo('Enemigos'));

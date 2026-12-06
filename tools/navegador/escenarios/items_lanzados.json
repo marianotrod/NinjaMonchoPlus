@@ -25,7 +25,7 @@
 
     {"wait": 300},
 
-    {"eval": "(prueba.sinItems(), prueba.sinEnemigos(), prueba.crearEnemigo('demonio_caminante', 200, 264), prueba.ponerJugador(1, 100, 264), prueba.mirar(1, 1), true)"},
+    {"eval": "(prueba.sinItems(), prueba.sinEnemigos(), prueba.crearEnemigo('demonio_caminante', 260, 264), prueba.ponerJugador(1, 160, 264), prueba.mirar(1, 1), true)"},
     {"wait": 300},
     {"wait": 300},
     {"eval": "(() => { const x = prueba.enemigo(0).x; prueba.sinItems(); prueba.crearItem('coin', x - 30, 262); prueba.ponerJugador(1, x - 46, 264); return x; })()"},

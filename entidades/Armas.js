@@ -28,6 +28,7 @@ export const ARMAS = {
   bomba: {
     icono: 'icono-bomba', municion: 3, rebotes: Infinity, cooldown: 600, velocidadX: 160, velocidadY: -200, rebote: 0.4,
     espera: 2400, radio: 48, impulso: 300, impulsoMinimo: -150,
+    caja: 10,  // Lado de la caja de colisión (px): la bola mide 8 en un cuadro de 16; con 16 flotaba 4 px sobre el piso
     // Toque corto: sale con 'minimo' de la velocidad de costado; manteniendo apretado carga en 'tiempo' ms hasta 'maximo'
     // (1 = la distancia de antes). Se tira al soltar. activa: false, siempre como antes
     carga: { activa: true, minimo: 0.5, maximo: 1.1, tiempo: 700 }
@@ -122,7 +123,8 @@ function ocultarAlSalir(scene, proyectil, salida, direccion) {
 function crearProyectil(scene, tipo, x, y, duenio) {
   const proyectil = scene.proyectiles.create(x, y, tipo);
   proyectil.bando = BANDO.JUGADORES;
-  proyectil.body.setSize(16, 16);  // Todas las armas chocan con un cuadrado de 16x16
+  const caja = ARMAS[tipo].caja ?? 16;
+  proyectil.body.setSize(caja, caja);  // Las armas chocan con un cuadrado de 16x16 (la bomba, del tamaño de la bola)
   proyectil.tipo = tipo;
   proyectil.duenio = duenio;
   proyectil.golpeados = new Set();
@@ -137,8 +139,24 @@ function armarBomba(scene, bomba, vx, vy) {
   bomba.body.setAllowGravity(true);
   bomba.setVelocity(vx, vy);
   bomba.setBounce(ARMAS.bomba.rebote);
-  bomba.play('bomba');  // La mecha largando chispas
+  ponerChispas(scene, bomba);
   scene.time.delayedCall(ARMAS.bomba.espera, () => { if (bomba.active) scene.explotarBomba(bomba); });
+}
+
+// La bomba es la bola sola (con el brillo de peligro); las chispas de la mecha van aparte, sin brillo, siguiéndola
+// después de la física de cada cuadro (escenas/BootScene.js separarBomba). Sin esos dibujos, la animación de siempre
+function ponerChispas(scene, bomba) {
+  if (!scene.textures.exists('bomba-bola')) { bomba.play('bomba'); return; }
+  bomba.setTexture('bomba-bola');
+  const chispas = scene.add.sprite(bomba.x, bomba.y, 'bomba-chispas').play('bomba-chispas');
+  const seguir = () => {
+    if (!bomba.active) return;
+    chispas.setPosition(bomba.x, bomba.y).setVisible(bomba.visible).setAlpha(bomba.alpha).setDepth(bomba.depth + 0.01);
+  };
+  seguir();
+  scene.events.on('postupdate', seguir);
+  bomba.once('destroy', () => { scene.events.off('postupdate', seguir); chispas.destroy(); });
+  bomba.chispas = chispas;
 }
 
 // Pergamino: al morir el ninja suelta una bomba donde estaba

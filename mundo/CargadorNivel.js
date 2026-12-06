@@ -81,6 +81,26 @@ function crearBloque(scene, c, f, tipo) {
   return bloque;
 }
 
+// Bordes internos: cada tile es una caja aparte, y entre dos sólidos pegados queda una costura. Algo que sube en
+// diagonal contra una pared de tiles apilados se engancha en la esquina de abajo del tile de arriba y la física la toma
+// como un techo (la bomba tirada contra una pared perdía el impulso hacia arriba y quedaba arrastrándose por el piso).
+// Las caras que dan a otro sólido no se pueden tocar desde afuera: se apagan. Las pasarelas no cuentan como vecino.
+const VECINOS = [[0, -1, 'up'], [0, 1, 'down'], [-1, 0, 'left'], [1, 0, 'right']];
+const solido = (scene, c, f) => {
+  const bloque = scene.bloquesPorCelda.get(`${c},${f}`);
+  return bloque && bloque.active && !bloque.esOneWay ? bloque : null;
+};
+function ajustarBordes(scene, c, f) {
+  const bloque = solido(scene, c, f);
+  if (!bloque) return;
+  VECINOS.forEach(([dc, df, cara]) => { bloque.body.checkCollision[cara] = !solido(scene, c + dc, f + df); });
+}
+// Después de poner o sacar un bloque: él y sus cuatro vecinos
+function ajustarBordesAlrededor(scene, c, f) {
+  ajustarBordes(scene, c, f);
+  VECINOS.forEach(([dc, df]) => ajustarBordes(scene, c + dc, f + df));
+}
+
 // Cambia un bloque sólido a otro tipo y su dibujo (trampa ↔ piedra)
 // ¿Hay un bloque sólido (no pasarela) en la línea entre dos puntos? Para que la katana no corte a través de paredes.
 // Mira cada 4 px; no cuenta los últimos 2 px de cada punta (lo que está apoyado o pegado a un bloque no queda tapado).
@@ -226,6 +246,7 @@ export function pintarCelda(scene, c, f, tipo) {
     dibujo.setDepth(PROFUNDIDAD.skin);
     scene.dibujos.set(clave, dibujo);
   }
+  ajustarBordesAlrededor(scene, c, f);
   scene.tilesFuego = [];
   scene.logica.forEach((fila, ff) => fila.forEach((t, cc) => { if (t === LOGICA.FUEGO) registrarFuego(scene, scene.logica, cc, ff); }));
   return true;
@@ -246,6 +267,7 @@ export function construirNivel(scene, nivel) {
     if (tipo !== LOGICA.VACIO) scene.bloquesPorCelda.set(`${c},${f}`, crearBloque(scene, c, f, tipo));
     if (tipo === LOGICA.FUEGO) registrarFuego(scene, scene.logica, c, f);
   }));
+  scene.bloquesPorCelda.forEach(bloque => ajustarBordes(scene, bloque.col, bloque.fila));
 
   // Cada ninja aparece en la celda de su spawn, columna y fila, y desde ahí cae
   const spawnDe = (jugador) => {

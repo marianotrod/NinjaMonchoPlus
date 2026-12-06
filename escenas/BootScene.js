@@ -102,10 +102,44 @@ export default class BootScene extends Phaser.Scene {
     }
   }
 
+  // La bomba en dos dibujos: la bola (los pixeles iguales en todos los cuadros) y las chispas de la mecha (los que
+  // cambian). El brillo de peligro va solo en la bola: con las chispas, el contorno cambiaba de forma 10 veces por
+  // segundo y la bomba parecía temblar. Sale de graficos/bomba.png al cargar: el PNG no se toca
+  separarBomba() {
+    if (!this.textures.exists('bomba')) return;
+    const img = this.textures.get('bomba').getSourceImage();
+    const lado = 16, cuadros = Math.floor(img.width / lado);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = img.width; lienzo.height = lado;
+    const ctx = lienzo.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const origen = ctx.getImageData(0, 0, img.width, lado).data;
+    const bola = this.textures.createCanvas('bomba-bola', lado, lado);
+    const chispas = this.textures.createCanvas('bomba-chispas', img.width, lado);
+    const datosBola = bola.context.createImageData(lado, lado);
+    const datosChispas = chispas.context.createImageData(img.width, lado);
+    const pixel = (x, y) => (y * img.width + x) * 4;
+    for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
+      const valores = [...Array(cuadros)].map((_, c) => origen.slice(pixel(c * lado + x, y), pixel(c * lado + x, y) + 4).join(','));
+      if (valores.every(v => v === valores[0])) {
+        datosBola.data.set(origen.slice(pixel(x, y), pixel(x, y) + 4), (y * lado + x) * 4);
+      } else {
+        for (let c = 0; c < cuadros; c++) datosChispas.data.set(origen.slice(pixel(c * lado + x, y), pixel(c * lado + x, y) + 4), pixel(c * lado + x, y));
+      }
+    }
+    bola.context.putImageData(datosBola, 0, 0);
+    chispas.context.putImageData(datosChispas, 0, 0);
+    for (let c = 0; c < cuadros; c++) chispas.add(c, 0, c * lado, 0, lado, lado);
+    bola.refresh();
+    chispas.refresh();
+    this.anims.create({ key: 'bomba-chispas', frames: [...Array(cuadros)].map((_, c) => ({ key: 'bomba-chispas', frame: c })), frameRate: 10, repeat: -1 });
+  }
+
   crearAnimaciones() {
     [...GRAFICOS_ANIMADOS, ...GRAFICOS_ANIMADOS_24].forEach(clave => this.anims.create({
       key: clave, frames: this.anims.generateFrameNumbers(clave), frameRate: 10, repeat: -1
     }));
+    this.separarBomba();
     // Si falta el PNG, no se crea: el juego sigue sin ese efecto
     GRAFICOS_UNA_VEZ.filter(clave => this.textures.exists(clave)).forEach(clave => this.anims.create({
       key: clave, frames: this.anims.generateFrameNumbers(clave), frameRate: 14, repeat: 0
