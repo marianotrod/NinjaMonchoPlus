@@ -7,7 +7,7 @@
 // (un ítem que frena o se pisa) o deja de ser letal (FISICA.itemLetal: ya no daña), pierde las dos y vuelve a su capa.
 // El aura es graficos/aura.png (blanca: se tiñe acá). Colores en COLORES_PELIGRO; se apagan en FISICA.auraPeligro y estelaPeligro.
 // El brillo (FISICA.brilloPeligro) es un contorno que sigue la forma del dibujo, cuadro a cuadro: no hay que dibujarlo.
-// Lo que la katana no puede parar (sinParry) lleva el contorno de COLORES_PELIGRO.SIN_PARRY, distinto de todo lo demás.
+// Lo que la katana no puede parar (sinParry) lleva el contorno y la estela de COLORES_PELIGRO.SIN_PARRY, distinto de todo lo demás.
 import { BANDO, COLORES_PELIGRO, FISICA, PROFUNDIDAD } from '../config.js';
 import { itemLetal } from '../reglas/Resolvedor.js';
 
@@ -35,7 +35,7 @@ export function marcarPeligros(escena) {
     if (bando) {
       const color = colorDePeligro(escena, bando);
       seguirAura(escena, objeto, color);
-      dejarEstela(escena, objeto, color);
+      dejarEstela(escena, objeto, objeto.sinParry ? COLORES_PELIGRO.SIN_PARRY : color);  // Lo que no se para, con otro color
     } else if (objeto.aura !== undefined) {
       apagar(objeto);
     }

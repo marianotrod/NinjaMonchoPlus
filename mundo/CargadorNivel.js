@@ -120,20 +120,29 @@ export function hayParedEntre(scene, x1, y1, x2, y2) {
   return false;
 }
 
-// Un proyectil recién tirado contra una pared nace con el cuerpo metido en ella, y la física no lo saca (lo atraviesa):
-// se lo corre hacia atrás hasta la cara de la pared. direccion: hacia dónde sale (1 derecha, -1 izquierda)
-export function sacarDeLaPared(scene, proyectil, direccion) {
-  if (!scene.bloquesPorCelda) return;
-  const medio = proyectil.body.width / 2;
-  const frente = proyectil.x + direccion * (medio - 0.1);
-  const c = Math.floor(frente / MUNDO.tile) + MUNDO.columnasOcultas;
-  for (const dy of [-6, -2, 2]) {
-    const f = Math.floor((proyectil.y + dy) / MUNDO.tile) + MUNDO.filasOcultas;
-    const bloque = scene.bloquesPorCelda.get(`${c},${f}`);
-    if (!bloque || !bloque.active || bloque.esOneWay) continue;
-    const cara = (c - MUNDO.columnasOcultas + (direccion > 0 ? 0 : 1)) * MUNDO.tile;
-    proyectil.body.reset(cara - direccion * (medio + 0.5), proyectil.y);
-    return;
+// Un tiro nace un poco adelante de quien lo tira. Pegado a una pared, nacería metido en ella, y la física no saca algo
+// que arranca tan adentro: la atravesaría. Se mira en línea recta desde quien lo tira (desdeX) hasta el frente del
+// tiro y, si hay un bloque sólido, el tiro se corre hasta quedar contra su cara (y después choca como siempre).
+// Devuelve si lo corrió.
+export function sacarDeLaPared(scene, proyectil, desdeX) {
+  if (!scene.bloquesPorCelda) return false;
+  const b = proyectil.body;
+  const direccion = Math.sign(b.center.x - desdeX) || Math.sign(b.velocity.x) || 1;
+  const medio = b.width / 2;
+  const frente = b.center.x + direccion * (medio - 0.1);
+  const filas = [b.top + 1, b.center.y, b.bottom - 1].map(y => Math.floor(y / MUNDO.tile) + MUNDO.filasOcultas);
+  for (let x = desdeX; ; x += direccion * 4) {
+    const hasta = direccion > 0 ? Math.min(x, frente) : Math.max(x, frente);
+    const c = Math.floor(hasta / MUNDO.tile) + MUNDO.columnasOcultas;
+    if (filas.some(f => { const bloque = scene.bloquesPorCelda.get(`${c},${f}`); return bloque && bloque.active && !bloque.esOneWay; })) {
+      const cara = (c - MUNDO.columnasOcultas + (direccion > 0 ? 0 : 1)) * MUNDO.tile;
+      const corrimiento = cara - direccion * (medio + 0.5) - b.center.x;
+      const { x: vx, y: vy } = b.velocity;
+      b.reset(proyectil.x + corrimiento, proyectil.y);
+      b.velocity.set(vx, vy);
+      return true;
+    }
+    if (hasta === frente) return false;
   }
 }
 

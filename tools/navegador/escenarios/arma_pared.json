@@ -1,20 +1,68 @@
 {
-  "descripcion": "Con Moncho pegado a la torre de n-torres (pared de un tile de ancho, varios de alto; donde Mariano lo encontró), la bomba y el shuriken no la atraviesan (nacen dentro de Moncho, ocultos hasta salir de su cuerpo; la bomba rebota y sube, sin engancharse en las costuras de la pared, y el shuriken se rompe); sin la pared, pasan",
+  "descripcion": "Con Moncho pegado a la torre de n-torres (pared de un tile de ancho, varios de alto; donde Mariano lo encontró), la bomba y el shuriken no la atraviesan: nacen contra la cara de la pared (la bomba rebota y sube, sin engancharse en las uniones entre tiles; el shuriken se rompe). Sin la pared nacen adelante, como siempre (sin retraso), y pasan",
   "query": "?debug&nivel=3&mapa=n-torres&fase=caceria&enemigos=ninguno&sinTiempo",
   "pasos": [
-    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'", "timeout": 10000, "nombre": "arranca la Cacería"},
-    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "J1 en el piso"},
-    {"wait": 500},
-    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.CN = await import('./mundo/CargadorNivel.js'); prueba.proteger(1); window.J = S.jugador; window.gx = 160; window.Y = 264; window.col = 11; window.filas = [12, 13, 14, 15, 16, 17, 18]; window.tirar = (arma) => { prueba.ponerJugador(1, gx - 5, Y); prueba.mirar(1, 1); prueba.equipar(1, arma); J.municion = 9; S.proyectiles.clear(true, true); prueba.disparar(1); window.maxX = -1; window.minY = Infinity; S.proyectiles.getChildren().forEach(p => { if (p.active) maxX = Math.max(maxX, p.x); }); clearInterval(window.mira); window.mira = setInterval(() => S.proyectiles.getChildren().forEach(p => { if (p.active) { maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); } }), 5); return true; }; return true; })()"},
-    {"wait": 200},
-    {"eval": "tirar('bomba')"},
-    {"wait": 600},
-    {"verificar": "la bomba no pasa la pared y sube igual (no se engancha en la costura entre los tiles de la pared, que la frenaba como un techo)", "eval": "({ tiro: maxX > 0, paso: maxX > gx, subio: minY < Y - 40 })", "espera": {"tiro": true, "paso": false, "subio": true}},
-    {"eval": "tirar('shuriken')"},
-    {"wait": 400},
-    {"verificar": "el shuriken no pasa la pared", "eval": "({ tiro: maxX > 0, paso: maxX > gx })", "espera": {"tiro": true, "paso": false}},
-    {"eval": "(filas.forEach(f => CN.pintarCelda(S, col, f, 0)), tirar('shuriken'))"},
-    {"wait": 400},
-    {"verificar": "sin la pared, el shuriken pasa", "eval": "({ paso: maxX > gx + 16 })", "espera": {"paso": true}}
+    {
+      "hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'",
+      "timeout": 10000,
+      "nombre": "arranca la Cacería"
+    },
+    {
+      "hasta": "prueba.listo(1)",
+      "timeout": 4000,
+      "nombre": "J1 en el piso"
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.CN = await import('./mundo/CargadorNivel.js'); prueba.proteger(1); window.J = S.jugador; window.gx = 160; window.Y = 264; window.col = 11; window.filas = [12, 13, 14, 15, 16, 17, 18]; window.tirar = (arma) => { prueba.ponerJugador(1, gx - 5, Y); prueba.mirar(1, 1); prueba.equipar(1, arma); J.municion = 9; S.proyectiles.clear(true, true); prueba.disparar(1); window.maxX = -1; window.minY = Infinity; window.nacioX = (S.proyectiles.getChildren().find(p => p.active) || {}).x; S.proyectiles.getChildren().forEach(p => { if (p.active) maxX = Math.max(maxX, p.x); }); clearInterval(window.mira); window.mira = setInterval(() => S.proyectiles.getChildren().forEach(p => { if (p.active) { maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); } }), 5); return true; }; return true; })()"
+    },
+    {
+      "wait": 200
+    },
+    {
+      "eval": "tirar('bomba')"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "verificar": "la bomba no pasa la pared y sube igual (no se engancha en la costura entre los tiles de la pared, que la frenaba como un techo)",
+      "eval": "({ tiro: maxX > 0, paso: maxX > gx, subio: minY < Y - 40 })",
+      "espera": {
+        "tiro": true,
+        "paso": false,
+        "subio": true
+      }
+    },
+    {
+      "eval": "tirar('shuriken')"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "verificar": "el shuriken no pasa la pared",
+      "eval": "({ tiro: maxX > 0, paso: maxX > gx })",
+      "espera": {
+        "tiro": true,
+        "paso": false
+      }
+    },
+    {
+      "eval": "(filas.forEach(f => CN.pintarCelda(S, col, f, 0)), tirar('shuriken'))"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "verificar": "sin la pared, el shuriken nace 8 px adelante de Moncho (sin retraso) y pasa",
+      "eval": "({ paso: maxX > gx + 16, nacio: Math.round(nacioX - (gx - 5)) })",
+      "espera": {
+        "paso": true,
+        "nacio": 8
+      }
+    }
   ]
 }

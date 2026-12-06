@@ -360,13 +360,13 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     }
 
     tirarRayo(rayo, direccion) {
-        const proyectil = this.scene.dispararProyectilEnemigo(this.x + direccion * 8, this.y, direccion * rayo.velocidad, 0, { textura: 'Rayo' });
+        const proyectil = this.scene.dispararProyectilEnemigo(this.x + direccion * 8, this.y, direccion * rayo.velocidad, 0, { textura: 'Rayo', desde: this.x });
         if (!proyectil) return;
         proyectil.play('Rayo');
         proyectil.setFlipX(direccion < 0);
         proyectil.body.setSize(16, 16);  // Todas las armas chocan con un cuadrado de 16x16
         proyectil.autor = this;
-        this.scene.romperSiNaceEnPared(proyectil);
+        this.scene.acomodarEnPared(proyectil, this.x);
     }
 
     get gravedadTotal() {
@@ -450,14 +450,14 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     lanzarFlecha(arco) {
         const direccion = this.flipX ? -1 : 1;
         const flecha = this.scene.dispararProyectilEnemigo(this.x + direccion * 6, this.y - 4, direccion * arco.vx, arco.vy,
-            { gravedad: true, textura: 'flechasamurai', gravedadY: arco.gravedad });
+            { gravedad: true, textura: 'flechasamurai', gravedadY: arco.gravedad, desde: this.x });
         if (!flecha) return;
         flecha.play('flechasamurai');
         flecha.body.setSize(16, 16);  // Todas las armas chocan con un cuadrado de 16x16
         flecha.orientar = true;   // Apunta hacia donde va (Armas.actualizarProyectiles)
         flecha.setRotation(Math.atan2(arco.vy, direccion * arco.vx));
         flecha.autor = this;
-        this.scene.romperSiNaceEnPared(flecha);  // Con su tamaño de 16x16
+        this.scene.acomodarEnPared(flecha, this.x);  // Con su tamaño de 16x16
     }
 
     // Devuelve true mientras la acción sigue y manda sobre el caminar
@@ -526,14 +526,14 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
 
     lanzarCuchilla(lanza) {
         const direccion = this.flipX ? -1 : 1;
-        const cuchilla = this.scene.dispararProyectilEnemigo(this.x + direccion * 6, this.y - 4, direccion * lanza.vx, 0, { textura: 'cuchilla' });
+        const cuchilla = this.scene.dispararProyectilEnemigo(this.x + direccion * 6, this.y - 4, direccion * lanza.vx, 0, { textura: 'cuchilla', desde: this.x });
         if (!cuchilla) return;
         cuchilla.body.setAccelerationY(lanza.caida);
         cuchilla.body.setSize(16, 16);  // Todas las armas chocan con un cuadrado de 16x16
         cuchilla.mira = 'izquierda';    // Va derecha, sin girar: el dibujo mira a la izquierda y se da vuelta
         cuchilla.setFlipX(direccion > 0);
         cuchilla.autor = this;  // Si mata a un ninja, el esqueleto se ríe
-        this.scene.romperSiNaceEnPared(cuchilla);  // Con su tamaño de 16x16
+        this.scene.acomodarEnPared(cuchilla, this.x);  // Con su tamaño de 16x16
     }
 
     // Mató a un ninja: si está en el piso y tiene con qué, se ríe un rato

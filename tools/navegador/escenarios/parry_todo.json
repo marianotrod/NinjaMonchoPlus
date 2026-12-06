@@ -1,5 +1,5 @@
 {
-  "descripcion": "Parry: la katana para todos los proyectiles enemigos salvo los marcados sinParry (la onda del jefe), que llevan el contorno COLORES_PELIGRO.SIN_PARRY",
+  "descripcion": "Parry: la katana para todos los proyectiles enemigos salvo los marcados sinParry (la onda del jefe), que dejan la estela del color COLORES_PELIGRO.SIN_PARRY",
   "query": "?debug&gimnasio",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
@@ -8,7 +8,7 @@
     {"wait": 300},
     {"eval": "(window.tiro = S.dispararProyectilEnemigo(j.x + 14, j.y, 0, 0), tiro.body.moves = false, window.onda = S.crearOnda(j.x + 14, j.body.bottom, 0), onda.body.moves = false, onda.y = j.y, true)"},
     {"wait": 100},
-    {"verificar": "la onda lleva el contorno de lo que no se para; el tiro, el de siempre", "eval": "({ onda: onda.brillo ? onda.brillo.color === C.COLORES_PELIGRO.SIN_PARRY : 'sin brillo', tiro: tiro.brillo ? tiro.brillo.color === C.COLORES_PELIGRO.A_JUGADORES : 'sin brillo' })", "espera": {"onda": true, "tiro": true}},
+    {"verificar": "la onda deja la estela del color de lo que no se para; el tiro, la de siempre (el brillo está apagado: el color lo da la estela)", "eval": "(() => { const estela = (o) => S.children.list.filter(c => c !== o && c.type === 'Image' && c.texture.key === o.texture.key && c.tintFill).map(c => c.tintTopLeft); return { onda: estela(onda).some(t => t === C.COLORES_PELIGRO.SIN_PARRY), tiro: estela(tiro).some(t => t === C.COLORES_PELIGRO.A_JUGADORES) }; })()", "espera": {"onda": true, "tiro": true}},
     {"eval": "(j.ultimoAtaque = -9999, prueba.atacar(1), S.procesarKatana(j), true)"},
     {"verificar": "el tiro se para y la onda no", "eval": "({ tiro: tiro.active && tiro.bando === C.BANDO.DEMONIOS, onda: onda.active })", "espera": {"tiro": false, "onda": true}}
   ]

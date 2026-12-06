@@ -4,7 +4,7 @@ import { Bestiario } from '../datos/Bestiario.js';
 import Enemigo from '../entidades/Enemigo.js';
 import Fantasma from '../entidades/Fantasma.js';
 import Jefe from '../entidades/Jefe.js';
-import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, hayParedEntre, puntoMasCercano, trampasAlAzar } from '../mundo/CargadorNivel.js';
+import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, hayParedEntre, puntoMasCercano, sacarDeLaPared, trampasAlAzar } from '../mundo/CargadorNivel.js';
 import { bordeVerticalOpuesto, costadoLibre, wrapear } from '../mundo/Mundo.js';
 import { actualizarFuego, crearBolaCeleste, fuegoAlPiso } from '../mundo/Fuego.js';
 import { actualizarRescate, objetosSueltos, prepararRescate } from '../mundo/Rescate.js';
@@ -1881,7 +1881,8 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     }
   }
 
-  dispararProyectilEnemigo(x, y, vx, vy, { gravedad = false, textura = 'proyectil', gravedadY = 200 } = {}) {
+  // desde: la x de quien lo tira (para acomodarlo si nace en una pared); sin eso, la del tiro
+  dispararProyectilEnemigo(x, y, vx, vy, { gravedad = false, textura = 'proyectil', gravedadY = 200, desde = x } = {}) {
     if (!this.esFaseJugable()) return null;
     const proyectil = this.proyectiles.create(x, y, textura);
     proyectil.bando = BANDO.DEMONIOS;
@@ -1895,7 +1896,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     proyectil.nacimiento = this.time.now;
     proyectil.rebotesRestantes = this.modsGlobal.rebotesEnemigos;
     proyectil.setBounce(1);
-    if (this.romperSiNaceEnPared(proyectil)) return null;
+    if (this.acomodarEnPared(proyectil, desde)) return null;
     return proyectil;
   }
 
@@ -1925,10 +1926,12 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   }
 
   // Pergaminos: los proyectiles enemigos pueden rebotar, y al romperse dejar una bola de fuego
-  // Un tiro enemigo que nace metido en un bloque (el que tira está pegado a la pared, mirando hacia ella) se rompe ahí:
-  // la física no frena algo que ya arranca adentro, y saldría del otro lado. Se llama después de darle su tamaño.
-  romperSiNaceEnPared(proyectil) {
+  // Todo tiro, de un jugador o de un demonio, nace un poco adelante de quien lo tira (desdeX). Pegado a una pared nace
+  // contra su cara (sacarDeLaPared) y choca como cualquiera. Si igual queda metido en un bloque (nació en una pared
+  // sin nadie atrás), se rompe ahí. Se llama después de darle su tamaño. Devuelve si se rompió.
+  acomodarEnPared(proyectil, desdeX = proyectil.x) {
     if (!proyectil || !proyectil.active || proyectil.atraviesaBloques) return false;
+    sacarDeLaPared(this, proyectil, desdeX);
     const b = proyectil.body;
     const adentro = this.bloquesFisicos.getChildren().some(({ body, esOneWay }) => !esOneWay
       && b.x + 1 < body.right && b.right - 1 > body.x && b.y + 1 < body.bottom && b.bottom - 1 > body.y);

@@ -345,7 +345,7 @@ export const FISICA = {
   auraPeligro: { activa: false, alfa: 0.9 },  // El aura de llama alrededor de lo que vuela y daña (graficos/aura.png)
   // Brillo que sigue la forma del dibujo de lo que vuela y daña, del color de a quién daña (solo con WebGL).
   // fuerza: intensidad hacia afuera; distancia: hasta dónde llega (px); calidad: más alto, más prolijo y más caro
-  brilloPeligro: { activo: true, fuerza: 1.6, distancia: 8, calidad: 0.2 },
+  brilloPeligro: { activo: false, fuerza: 1.6, distancia: 8, calidad: 0.2 },  // Apagado: se ve más claro; el color lo da la estela
   empujeNinja: { x: 220, y: -160 },    // Katana al compañero
   parpadeoGolpe: 1200,          // Protección que queda después del aturdimiento (ms)
   parpadeoPisoton: 600,         // Protección después de pisar a un enemigo (ms)
