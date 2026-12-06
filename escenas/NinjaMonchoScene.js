@@ -4,7 +4,7 @@ import { Bestiario } from '../datos/Bestiario.js';
 import Enemigo from '../entidades/Enemigo.js';
 import Fantasma from '../entidades/Fantasma.js';
 import Jefe from '../entidades/Jefe.js';
-import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, trampasAlAzar } from '../mundo/CargadorNivel.js';
+import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, hayParedEntre, puntoMasCercano, trampasAlAzar } from '../mundo/CargadorNivel.js';
 import { bordeVerticalOpuesto, costadoLibre, wrapear } from '../mundo/Mundo.js';
 import { actualizarFuego, crearBolaCeleste, fuegoAlPiso } from '../mundo/Fuego.js';
 import { actualizarRescate, objetosSueltos, prepararRescate } from '../mundo/Rescate.js';
@@ -14,7 +14,7 @@ import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Per
 import { efectoPorId } from '../datos/Pergaminos.js';
 import { RECOMIENZO, reglasDe } from '../reglas/Fases.js';
 import { iniciarGimnasio } from '../sistemas/Gimnasio.js';
-import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, resolverGolpe } from '../reglas/Resolvedor.js';
+import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, itemLetal, resolverGolpe } from '../reglas/Resolvedor.js';
 import { marcarPeligros } from '../mundo/Peligros.js';
 import { actualizarPausaDeFase, cartelesDeFase, cortarPausaDeFase } from '../sistemas/PausaDeFase.js';
 import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
@@ -640,6 +640,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   }
 
   // Si la fase se gana mientras alguien todavía cae, esa vida igual se pierde. Devuelve si con eso terminó la partida.
+  // Solo pasa jugando de a dos (gana el compañero): sin nadie en pie, lo tuyo ya no mata (nadieEnPie)
   cobrarCaidas() {
     const vidas = this.partida.vidas;
     this.jugadores.filter(j => j.muerto && !j.caidaAvisada).forEach(jugador => {
@@ -704,12 +705,20 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     return this.reglas.jugable;
   }
 
+  // Todos muertos (desde el golpe, no desde que terminan de caer), eliminados o esperando reaparecer. Mientras tanto el
+  // reloj no corre y lo de los jugadores que sigue en juego (proyectiles, ítems, fuego) solo aturde: si moriste
+  // primero, perdiste, y no se acaba el tiempo mientras no podés jugar
+  nadieEnPie() {
+    return this.jugadores.every(j => !j.active || j.muerto || j.eliminado);
+  }
+
   // ==========================================
   // RELOJ, ALARMA Y FANTASMA
   // ==========================================
   tickReloj() {
     if (this.persecucion) return;
     if (ARRANQUE_DEBUG.sinTiempo && !this.esSala) return;  // Probando un mapa sin reloj (opción del editor)
+    if (this.nadieEnPie()) return;  // Muertos o esperando reaparecer: el tiempo no corre
     this.tiempoRestante = Math.max(0, this.tiempoRestante - 1);
     this.events.emit(EVENTOS.TIEMPO, this.tiempoRestante);
 
@@ -970,6 +979,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       // enemigo (FISICA.pisoton y FISICA.rebote): normal, alto con el salto bufereado o perfecto
       const piesAntes = arriba.body.prev.y + arriba.body.height;
       if (arriba.body.velocity.y > 40 && piesAntes <= abajo.body.prev.y + 4) {
+        arriba.enCaidaPesada = false;  // Sobre el compañero, la caída pesada termina en un rebote, sin onda
         if (!arriba.caerSobreEntidad(FISICA.pisoton, 'compañero')) arriba.setVelocityY(FISICA.pisoton * arriba.factorSalto);
         arriba.saltoExtraDisponible = arriba.tieneHabilidad('dobleSalto');
         arriba.dashDisponible = true;
@@ -1108,7 +1118,8 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     registrarCuadro(this);
 
     actualizarCombos(this, delta * (this.velocidadJuego ?? 1));
-    this.items.getChildren().forEach(item => {
+    // Sobre una copia: un ítem que se rompe (romperItem) se destruye y repone otro mientras se recorre
+    this.items.getChildren().slice().forEach(item => {
       // El imán atrae talismanes y también lo que lanzan las explosiones de los demonios (que daña: un riesgo)
       if (item.esTalisman || (item.lanzador === LANZADOR_DEMONIOS && itemLanzado(item))) this.atraerConIman(item, delta);
       if (item.lanzador && !itemLanzado(item)) {
@@ -1116,6 +1127,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
         this.colorearItem(item);
       }
       if (item.lanzador) this.contarRebotesItem(item);
+      if (!item.active) return;  // Se rompió: ya no tiene cuerpo
       if (item.body.touching.down) {
         item.setVelocityX(item.body.velocity.x * FISICA.roceItem);
         if (Math.abs(item.body.velocity.x) < 1) item.setVelocityX(0);
@@ -1225,6 +1237,53 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   }
 
   // Caída pesada nivel 2
+  // Caída pesada: al golpear el piso, una onda aturde a los demonios cercanos (no los mata) y lanza monedas y
+  // talismanes como proyectiles de quien cayó. Más grande y fuerte cuanto más larga la caída (FISICA.caidaPesada)
+  ondaCaidaPesada(ninja, caida) {
+    const { altura, radio: radios, empuje: empujes, subida } = FISICA.caidaPesada;
+    const f = Phaser.Math.Clamp((caida - altura[0]) / (altura[1] - altura[0]), 0, 1);
+    const radio = Phaser.Math.Linear(radios[0], radios[1], f);
+    const fuerza = Phaser.Math.Linear(empujes[0], empujes[1], f);
+    const x = ninja.x;
+    const y = ninja.body.bottom;
+    this.ultimaOnda = { x, y, caida, radio, fuerza, aturdidos: 0, lanzados: 0 };  // Para las pruebas y el registro
+    this.efectoOnda(x, y, radio);
+    this.cameras.main.shake(100 + 120 * f, 0.004 + 0.008 * f);
+    Sonido.ruido(this, 0.2 + 0.2 * f, 0.25 + 0.2 * f);
+    // Desde un poco más abajo del piso, así lo de al lado sale hacia arriba y afuera
+    const empuje = (objeto) => {
+      const dx = objeto.x - x;
+      const dy = objeto.y - (y + 8);
+      if (Math.hypot(objeto.x - x, objeto.y - y) > radio) return null;
+      const angulo = Math.atan2(dy, dx);
+      return { vx: Math.cos(angulo) * fuerza, vy: Math.min(subida, Math.sin(angulo) * fuerza) };
+    };
+    this.enemigos.getChildren().slice().forEach(enemigo => {
+      const e = empuje(enemigo);
+      if (!e || enemigo.muerto || enemigo.intocable) return;
+      resolverGolpe(this, enemigo, crearGolpe('onda', { duenio: ninja, empuje: e, soloAturde: true, fuenteX: x }));
+      this.ultimaOnda.aturdidos++;
+    });
+    this.items.getChildren().slice().forEach(item => {
+      const e = empuje(item);
+      if (!e) return;
+      resolverGolpe(this, item, crearGolpe('onda', { duenio: ninja, empuje: e, fuenteX: x }));
+      this.ultimaOnda.lanzados++;
+    });
+    anotar(this, 'onda de caída pesada', { caida: Math.round(caida), radio: Math.round(radio), aturdidos: this.ultimaOnda.aturdidos, lanzados: this.ultimaOnda.lanzados }, ninja);
+  }
+
+  // Un anillo que se abre desde el piso hasta el radio de la onda
+  efectoOnda(x, y, radio) {
+    const anillo = this.add.circle(x, y, radio, 0xffffff, 0).setStrokeStyle(2, 0xe0f2fe, 0.9).setDepth(70).setScale(0.2);
+    this.tweens.add({ targets: anillo, scale: 1, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => anillo.destroy() });
+    const polvo = this.add.particles(x, y, 'chispa', {
+      speedX: { min: -140, max: 140 }, speedY: { min: -60, max: -10 }, lifespan: 300, scale: { start: 1.2, end: 0 }, tint: 0xe0f2fe, emitting: false
+    }).setDepth(71);
+    polvo.explode(10);
+    this.time.delayedCall(400, () => polvo.destroy());
+  }
+
   soltarBolasCelestes(ninja) {
     [-1, 1].forEach(direccion => crearBolaCeleste(this, ninja, ninja.x + direccion * 8, ninja.y - 4, direccion * 120, -160));
   }
@@ -1625,7 +1684,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   }
 
   terminarLanzamiento(enemigo, duenio) {
-    if (this.reglas.enemigosVulnerables) this.matarEnemigo(enemigo, duenio);
+    if (this.reglas.enemigosVulnerables && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio);
   }
 
   matarEnemigo(enemigo, jugador) {
@@ -1663,6 +1722,9 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     const alcanzar = (objeto, accion = () => resolverGolpe(this, objeto, golpe)) => {
       if (!objeto || !objeto.active || ninja.katanaGolpeados.has(objeto)) return;
       if (!Phaser.Geom.Intersects.RectangleToRectangle(zona, objeto.getBounds())) return;
+      // La katana no corta a través de una pared (sí por encima de una pasarela)
+      const cerca = puntoMasCercano(objeto, ninja.x, ninja.y);
+      if (hayParedEntre(this, ninja.x, ninja.y, cerca.x, cerca.y)) return;
       ninja.katanaGolpeados.add(objeto);
       accion();
     };
@@ -1919,40 +1981,69 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     return true;
   }
 
-  // Un ítem empujado es letal hasta rebotar unas veces o pasar un rato (FISICA.itemLetal); después solo aturde.
+  // Un ítem empujado es letal hasta rebotar unas veces o pasar un rato (FISICA.itemLetal); después no daña ni aturde.
+  // Con muchos choques se rompe (rompeEn).
   // Cuenta cada vez que empieza a tocar el escenario (no mientras sigue tocándolo, rodando por el piso)
   contarRebotesItem(item) {
     // Fuego azul: lo que empujás deja fuego en el primer toque con el piso
     if (item.body.blocked.down && !item.tocaba && itemLanzado(item)) fuegoAlPiso(this, item, item.body.bottom);
-    if (item.letal === false) {
-      item.tocaba = item.body.blocked.down || item.body.blocked.up || item.body.blocked.left || item.body.blocked.right;
-      return;
-    }
     const b = item.body.blocked;
     const toca = b.down || b.up || b.left || b.right;
-    if (toca && !item.tocaba) {
+    const choca = toca && !item.tocaba;
+    item.tocaba = toca;
+    if (choca) {
+      item.choques = (item.choques || 0) + 1;
+      const { rompeEn } = FISICA.itemLetal;
+      if (rompeEn && item.choques >= rompeEn) {
+        this.romperItem(item);
+        return;
+      }
+    }
+    if (item.letal === false) return;
+    if (choca) {
       item.rebotesLetales--;
       // Rebote letal de más por el pergamino de rebotes de quien lo empujó
       if (item.rebotesLetales >= 0 && item.rebotesLetales < (item.rebotesExtraLetales || 0)) anotarPergamino(this, 'rebotes', { de: 'item' }, item.lanzador);
     }
-    item.tocaba = toca;
     if (item.rebotesLetales < 0 || this.time.now > item.letalHasta) item.letal = false;
   }
 
-  // Un ítem lanzado golpea una sola vez a cada objetivo y sigue su camino: no se rompe, porque hay que poder juntarlo
+  // Un ítem empujado que choca el escenario muchas veces (FISICA.itemLetal.rompeEn) se rompe. La moneda se repone
+  // como al juntarla; el talismán vuelve a caer desde arriba, como cuando se pierde
+  romperItem(item) {
+    const { x, y } = item;
+    const esTalisman = item.esTalisman;
+    const tipo = item.texture.key;
+    this.efectoChispas(x, y, esTalisman ? 0xfde047 : 0xfbbf24);
+    Sonido.beep(this, 220, 0.08, 0.08, 'square');
+    anotar(this, esTalisman ? 'talismán roto' : 'moneda rota', { choques: item.choques });
+    item.destroy();
+    if (esTalisman) {
+      this.time.delayedCall(1200, () => { if (this.reglas.hayTalismanes) this.spawnearItem(tipo); });
+    } else if (this.reglas.hayTalismanes) this.spawnearMoneda();
+    else this.reponerMoneda();
+  }
+
+  // Un ítem lanzado golpea una sola vez a cada objetivo y sigue su camino: no se rompe, porque hay que poder juntarlo.
+  // Si ya no es letal (FISICA.itemLetal) no daña ni aturde: rebota en el objetivo y sigue
   impactoItem(item, objetivo) {
     if (objetivo.muerto || objetivo.intocable || item.golpeados.has(objetivo)) return;
     item.golpeados.add(objetivo);
+    if (item.letal === false) {
+      const afuera = Math.sign(item.x - objetivo.x) || -Math.sign(item.body.velocity.x) || 1;
+      const { desvio } = FISICA.itemLetal;
+      item.setVelocity(afuera * Math.abs(item.body.velocity.x) * desvio, Math.min(item.body.velocity.y, -60));
+      return;
+    }
     const golpe = crearGolpe('proyectil', {
-      duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, direccion: Math.sign(item.body.velocity.x) || 1, fuenteX: item.x,
-      soloAturde: item.letal === false
+      duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, direccion: Math.sign(item.body.velocity.x) || 1, fuenteX: item.x
     });
     resolverGolpe(this, objetivo, golpe);
   }
 
   // Normalmente se junta. Lanzado por el otro con fuego amigo, o por uno mismo con daño propio, primero golpea.
   tocarItem(jugador, item) {
-    if (itemLanzado(item)) {
+    if (itemLetal(item)) {
       const golpe = crearGolpe('proyectil', { duenio: item.lanzador, bando: item.lanzador.bando ?? BANDO.JUGADORES, fuenteX: item.x });
       const propioReciente = item.lanzador === jugador && this.time.now - (item.lanzadoEn ?? -Infinity) < 150;
       if (!propioReciente && (golpe.bando === BANDO.DEMONIOS || golpeaAliado(this, golpe, jugador))) {

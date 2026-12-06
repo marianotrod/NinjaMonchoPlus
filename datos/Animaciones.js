@@ -12,7 +12,8 @@
 //   aturdidoPiso, rodar, combo1, combo2, combo3
 // Nombres que usan los enemigos (el que falte, se reemplaza por el comportamiento de antes):
 //   quieto, caminar, volar, preparaSalto, subir, caer, lanzar, aturdido, despertar, risa, muerto,
-//   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái)
+//   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái),
+//   tambor (el pato azul tirando rayos)
 const MONCHO = {
   idle:            { cuadros: '9' },                           // Recién quieto
   // Quieto un rato (espera, ms): poses. fps 0.5 = cada pose dura 2 segundos
@@ -68,6 +69,16 @@ export const ANIMACIONES = {
     brinco:       { cuadros: '38' },                       // Subiendo del primer brinco antes de la carga
     carga:        { cuadros: '39-40', fps: 14, loop: true },  // Bolita: desde que baja del primer brinco y en el boulder roll
     preparaCarga: { cuadros: '21' }                        // Solo si la carga no tiene saltos
+  },
+  // Pato azul. Entre una animación y otra hay un cuadro vacío de separador
+  PatoAzul: {
+    quieto:       { cuadros: '0' },
+    caminar:      { cuadros: '0-4', fps: 10, loop: true },
+    tambor:       { cuadros: '6-7', fps: 10, loop: true },  // Golpea el tambor: avisa y tira los rayos
+    subir:        { cuadros: '9-10', fps: 10 },
+    caer:         { cuadros: '12-13', fps: 10, loop: true },
+    aturdido:     { cuadros: '15-16', fps: 8, loop: true },
+    muerto:       { cuadros: '18-19', fps: 8, loop: true }   // Cabeza abajo: cae fuera de la pantalla
   },
   volador: {
     volar:        { cuadros: '0-3', fps: 10, loop: true },

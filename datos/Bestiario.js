@@ -87,6 +87,34 @@ export const Bestiario = {
             lanzador: { activo: false }
         }
     },
+    // Pato azul: camina como el esqueleto, pero no tira cuchillas. Si un ninja está delante, a su altura y a tiro,
+    // toca el tambor y tira 'cantidad' rayos seguidos en línea recta (se pueden devolver con el parry)
+    'pato_azul': {
+        textura: 'PatoAzul',
+        cuadros: true,
+        hp: 1,
+        costoIA: 2,
+        nivelMinimo: 2,
+        peso: 2,
+        duracionStun: 2000,
+        rasgos: {
+            saltarin: { activo: false },
+            caminante: {
+                activo: true, velocidadX: 55,
+                gravedad: 600,
+                decision: [700, 1500],
+                pesos: { seguir: 5, pausa: 2, salto: 2, bajar: 1 },
+                pausa: 900,
+                salto: -260,
+                // distancia: hasta dónde ve (px); altura: cuánto puede estar más arriba o abajo el ninja (como el samurái);
+                // entre: ms entre rayo y rayo; velocidad: px/s; espera: ms hasta poder volver a tirar
+                rayo: { distancia: 200, altura: 12, cantidad: 5, entre: 110, velocidad: 220, espera: 2500 },
+                risa: 1500
+            },
+            volador: { activo: false },
+            lanzador: { activo: false }
+        }
+    },
     // Espíritu volador: flota en ondas, ignora plataformas y busca la altura del jugador
     'espiritu_volador': {
         textura: 'volador',

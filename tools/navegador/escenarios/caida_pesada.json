@@ -1,0 +1,28 @@
+{
+  "descripcion": "Caída pesada (FISICA.caidaPesada): al golpear el piso, una onda aturde a los demonios cercanos (no los mata) y lanza monedas y talismanes; más grande cuanto más larga la caída; sobre un enemigo es un pisotón, sin onda",
+  "query": "?debug&nivel=3&mapa=n-peligros",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "J1 en el piso"},
+    {"wait": 2200},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.Rv = await import('./reglas/Resolvedor.js'); window.F = (await import('./config.js')).FISICA; prueba.sinEnemigos(); prueba.sinFuego(); prueba.sinItems(); prueba.ponerTiempo(90); prueba.proteger(1); prueba.darHabilidades(1, ['caidaPesada'], 1); window.J = S.jugador; return true; })()"},
+    {"eval": "(window.e1 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 240, 264)], e1.terminarEntrada(), e1.escudo = false, prueba.crearItem('coin', 170, 262), window.m1 = S.items.getChildren().find(i => !i.esTalisman), S.ultimaOnda = null, prueba.ponerJugador(1, 200, 100), true)"},
+    {"wait": 120},
+    {"press": "ArrowDown", "delay": 40},
+    {"down": "ArrowDown"},
+    {"hasta": "S.ultimaOnda", "timeout": 2000, "nombre": "la caída pesada toca el piso"},
+    {"up": "ArrowDown"},
+    {"verificar": "caída larga: la onda aturde al demonio (sin matarlo) y lanza la moneda como proyectil letal de Moncho", "eval": "({ aturdido: !!e1.aturdido, vivo: e1.active && !e1.muerto, lanzada: m1.lanzador === J, letal: Rv.itemLetal(m1), grande: S.ultimaOnda.radio > (F.caidaPesada.radio[0] + F.caidaPesada.radio[1]) / 2 })", "espera": {"aturdido": true, "vivo": true, "lanzada": true, "letal": true, "grande": true}},
+    {"eval": "(window.radioLargo = S.ultimaOnda.radio, prueba.sinEnemigos(), prueba.sinItems(), true)"},
+    {"wait": 300},
+    {"eval": "(window.e2 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 260, 264)], e2.terminarEntrada(), e2.escudo = false, S.ultimaOnda = null, prueba.ponerJugador(1, 200, 236), J.enCaidaPesada = true, J.inicioCaidaPesada = J.y, true)"},
+    {"hasta": "S.ultimaOnda", "timeout": 2000, "nombre": "una caída corta toca el piso"},
+    {"verificar": "caída corta: onda chica, no llega al demonio de más lejos", "eval": "({ chica: S.ultimaOnda.radio < radioLargo, aturdido: !!e2.aturdido })", "espera": {"chica": true, "aturdido": false}},
+    {"eval": "(prueba.sinEnemigos(), true)"},
+    {"wait": 300},
+    {"eval": "(window.e3 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 200, 264)], e3.terminarEntrada(), e3.escudo = false, e3.body.setVelocityX(0), S.ultimaOnda = null, window.reboto = false, J.finProteccion = 0, prueba.ponerJugador(1, 200, 150), J.enCaidaPesada = true, J.inicioCaidaPesada = J.y, window.mirar = setInterval(() => { if (J.body.velocity.y < 0) reboto = true; }, 16), true)"},
+    {"hasta": "reboto", "timeout": 2000, "nombre": "cae sobre el demonio"},
+    {"wait": 100},
+    {"verificar": "sobre un demonio es un pisotón: rebota y no hay onda", "eval": "(clearInterval(mirar), { onda: !!S.ultimaOnda, caidaPesada: !!J.enCaidaPesada })", "espera": {"onda": false, "caidaPesada": false}}
+  ]
+}

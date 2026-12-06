@@ -1,0 +1,26 @@
+{
+  "descripcion": "Pato azul (Bestiario pato_azul): camina como el esqueleto; con un ninja delante, a su altura y a tiro, toca el tambor y tira 5 rayos seguidos en línea recta; con el ninja atrás o más arriba, no tira",
+  "query": "?debug&nivel=3&mapa=n-peligros",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "J1 en el piso"},
+    {"wait": 2200},
+    {"eval": "(() => { window.S = window.game.scene.getScene('NinjaMonchoScene'); prueba.sinEnemigos(); prueba.sinFuego(); prueba.sinItems(); prueba.ponerTiempo(90); prueba.proteger(1); window.rayos = []; const original = S.dispararProyectilEnemigo.bind(S); S.dispararProyectilEnemigo = (x, y, vx, vy, op = {}) => { const p = original(x, y, vx, vy, op); if (op.textura === 'Rayo') rayos.push({ p, vx, t: S.time.now }); return p; }; return true; })()"},
+    {"eval": "(prueba.ponerJugador(1, 300, 264), window.pato = S.enemigos.getChildren()[prueba.crearEnemigo('pato_azul', 160, 264)], pato.terminarEntrada(), pato.escudo = false, pato.proximaDecision = Infinity, pato.setFlipX(false), pato.setVelocityX(55), true)"},
+    {"hasta": "rayos.length >= 5", "timeout": 5000, "nombre": "tira los rayos"},
+    {"wait": 300},
+    {"verificar": "tira 5 rayos seguidos, en línea recta hacia el ninja que tiene delante, con el dibujo animado", "eval": "({ cantidad: rayos.length, hacia: rayos.every(r => r.vx > 0), rectos: rayos.every(r => !r.p || !r.p.body || !r.p.body.allowGravity), seguidos: rayos[4].t - rayos[0].t < 1000, anima: rayos[0].p ? rayos[0].p.texture.key === 'Rayo' : true })", "espera": {"cantidad": 5, "hacia": true, "rectos": true, "seguidos": true, "anima": true}},
+    {"verificar": "mientras toca el tambor usa su animación y después vuelve a caminar", "eval": "({ libre: pato.accion === null || pato.accion.tipo !== 'tambor' })", "espera": {"libre": true}},
+    {"eval": "(prueba.sinEnemigos(), S.proyectiles.clear(true, true), rayos.length = 0, window.pato2 = S.enemigos.getChildren()[prueba.crearEnemigo('pato_azul', 160, 264)], pato2.terminarEntrada(), pato2.proximaDecision = Infinity, prueba.ponerJugador(1, 100, 264), pato2.setFlipX(false), pato2.setVelocityX(55), true)"},
+    {"wait": 1200},
+    {"verificar": "con el ninja atrás no tira", "eval": "({ rayos: rayos.length })", "espera": {"rayos": 0}},
+    {"eval": "(prueba.sinEnemigos(), window.pato3 = S.enemigos.getChildren()[prueba.crearEnemigo('pato_azul', 200, 264)], pato3.terminarEntrada(), pato3.proximaDecision = Infinity, prueba.ponerJugador(1, 280, 150), S.jugador.setVelocity(0, 0), S.jugador.body.moves = false, pato3.setFlipX(false), true)"},
+    {"wait": 1200},
+    {"verificar": "con el ninja más arriba tampoco", "eval": "(S.jugador.body.moves = true, { rayos: rayos.length })", "espera": {"rayos": 0}},
+    {"eval": "(prueba.sinEnemigos(), window.pato4 = S.enemigos.getChildren()[prueba.crearEnemigo('pato_azul', 200, 264)], pato4.terminarEntrada(), true)"},
+    {"wait": 200},
+    {"eval": "(S.matarEnemigo(pato4, S.jugador), true)"},
+    {"wait": 150},
+    {"verificar": "al morir cae cabeza abajo (su animación de muerto)", "eval": "(() => { const c = S.children.list.find(o => o.esCuerpo && o.texture && o.texture.key === 'PatoAzul'); return { anim: c && c.anims.currentAnim ? c.anims.currentAnim.key : null }; })()", "espera": {"anim": "PatoAzul-muerto"}}
+  ]
+}

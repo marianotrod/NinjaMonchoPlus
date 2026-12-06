@@ -168,6 +168,7 @@ function lanzarItem(escena, item, golpe) {
   item.lanzadoEn = escena.time.now;
   item.fuegoDejado = false;  // Fuego azul: lo deja el primer toque con el piso de cada empujón
   item.golpeados = new Set();
+  item.choques = 0;  // Cada empujón cuenta de nuevo los choques que lo rompen (FISICA.itemLetal.rompeEn)
   // Letal por unos rebotes o un rato (FISICA.itemLetal); lo lleva la escena (contarRebotesItem).
   // Los rebotes de más de quien lo empuja (pergamino 'rebotes') también cuentan, y cada uno suma su parte del rato
   const { activo, rebotes, duracion } = FISICA.itemLetal;
@@ -187,8 +188,12 @@ export const itemLanzado = (item) =>
 
 // Sin bando: talismanes y monedas
 export function resolverGolpe(escena, objetivo, golpe) {
+  // Sin nadie en pie, lo de los jugadores que sigue en juego solo aturde (si moriste primero, perdiste)
+  if (golpe.bando === BANDO.JUGADORES && objetivo.bando !== BANDO.JUGADORES && escena.nadieEnPie && escena.nadieEnPie()) {
+    golpe = { ...golpe, soloAturde: true };
+  }
   if (objetivo.esJefe) {
-    objetivo.recibirDaño(golpe.daño);
+    if (!golpe.soloAturde) objetivo.recibirDaño(golpe.daño);
   } else if (objetivo.bando === BANDO.DEMONIOS) {
     golpearEnemigo(escena, objetivo, golpe);
   } else if (objetivo.bando === BANDO.JUGADORES) {

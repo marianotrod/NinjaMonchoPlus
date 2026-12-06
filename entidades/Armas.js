@@ -9,6 +9,7 @@
 //   bomba:    rebota todo lo que quiera y explota por tiempo (o al tocar a un demonio); empuja todo lo que esté cerca.
 import { BANDO, CONFIG, FISICA } from '../config.js';
 import { proyectilVencido } from '../mundo/Mundo.js';
+import { sacarDeLaPared } from '../mundo/CargadorNivel.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { crearGolpe, itemLanzado, resolverGolpe } from '../reglas/Resolvedor.js';
@@ -73,7 +74,11 @@ export function dispararArma(scene, ninja, fuerza = 1) {
 
   const direccion = ninja.flipX ? -1 : 1;
   const datos = ARMAS[ninja.arma];
-  const proyectil = crearProyectil(scene, ninja.arma, ninja.x + direccion * 8, ninja.y - 2, ninja);
+  // Nace dentro de Moncho (si naciera adelante, pegado a una pared nacería metido en ella y la atravesaría), oculto
+  // hasta que sale de su cuerpo. Lo poco que asoma del lado de la pared se corre hacia atrás
+  const proyectil = crearProyectil(scene, ninja.arma, ninja.x, ninja.y - 2, ninja);
+  sacarDeLaPared(scene, proyectil, direccion);
+  ocultarAlSalir(scene, proyectil, ninja.x + direccion * 8, direccion);
 
   if (ninja.arma === 'shuriken') {
     proyectil.body.setAllowGravity(false);
@@ -100,6 +105,18 @@ export function dispararArma(scene, ninja, fuerza = 1) {
   if (gratis && !ninja.municionInfinita()) anotarPergamino(scene, 'municionGratis', { arma: ninja.arma }, ninja);
   if (!ninja.municionInfinita() && !gratis) ninja.municion--;
   return true;
+}
+
+// Se ve cuando pasa por donde antes nacía (8 px adelante de Moncho) o, si rebotó contra una pared, a los 60 ms
+function ocultarAlSalir(scene, proyectil, salida, direccion) {
+  proyectil.setVisible(false);
+  const nacio = scene.time.now;
+  const mirar = () => {
+    if (proyectil.active && (proyectil.x - salida) * direccion < 0 && scene.time.now - nacio < 60) return;
+    if (proyectil.active) proyectil.setVisible(true);
+    scene.events.off('update', mirar);
+  };
+  scene.events.on('update', mirar);
 }
 
 function crearProyectil(scene, tipo, x, y, duenio) {

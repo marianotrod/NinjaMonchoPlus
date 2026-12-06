@@ -95,7 +95,7 @@ export const CONFIG = {
   // Parpadeo de lo intocable (Moncho protegido, un enemigo que recién entra): 'duracion' ms visible y otro tanto casi
   // transparente ('alfaEnemigo'; el de Moncho depende de la protección). duro: prende y apaga de golpe (false: fundido).
   // Antes: 100 ms con fundido, que se notaba poco
-  PARPADEO: { duracion: 180, alfaEnemigo: 0.15, duro: true },
+  PARPADEO: { duracion: 180, alfaEnemigo: 0.35, duro: true },  // alfaEnemigo era 0.15: se veían muy fantasmales
   // Un demonio que se despierta del aturdimiento parpadea los últimos 'aviso' ms ('cada' ms prende y apaga, 'alfa' el
   // apagado). Si al despertarse está tocando a Moncho, no lo daña: lo empuja (x hacia afuera, y para arriba, durante 'duracion' ms) y por 'inmune' ms no
   // lo daña al tocarlo
@@ -132,7 +132,8 @@ export const CONFIG = {
   IMAN: [{ radio: 40, fuerza: 250 }, { radio: 56, fuerza: 375 }, { radio: 72, fuerza: 500 }],
   PROB_MUNICION_GRATIS: 0.2,
   // Parry que devuelve (roadmap 5.12): con true lo tienen todos, sin pergamino. velocidad: cuánto más rápido vuelve
-  PARRY_DEVUELVE: { siempre: false, velocidad: 1.3, minima: 160 },
+  // (1: a la misma velocidad; el parry no le agrega). minima: px/s, por si llegaba casi quieto (0: sin mínimo)
+  PARRY_DEVUELVE: { siempre: false, velocidad: 1, minima: 0 },
   // Pergamino proyectilesBuscan: todo lo tuyo que vuela (tiros, devueltos, ítems empujados, demonios lanzados) se
   // tuerce de a poco hacia el demonio más cercano que tenga adelante
   // (radio en px, giro: grados por segundo como máximo, cono: grados a cada lado de hacia donde va)
@@ -319,6 +320,10 @@ export const FISICA = {
   // perfecto: 'perfecto.factor' veces (más alto todavía, con chispas)
   rebote: { ventanaAntes: 250, ventanaDespues: 150, factor: 1.6, perfecto: { ventana: 50, factor: 2.1 } },
   caidaRapida: 480,
+  // Caída pesada: al golpear el piso (no a un enemigo) suelta una onda que aturde a los demonios cercanos y lanza
+  // monedas y talismanes como proyectiles tuyos. Cuanto más larga la caída, más grande y fuerte: entre altura[0] px
+  // (lo mínimo: radio[0] y empuje[0]) y altura[1] px (lo máximo). subida: lo mínimo que sube lo empujado (px/s)
+  caidaPesada: { altura: [24, 160], radio: [28, 72], empuje: [160, 320], subida: -140 },
 
   dash: 350,
   dashDuracion: 200,
@@ -332,8 +337,10 @@ export const FISICA = {
   empujeItem: { fuerza: 300, subidaMinima: -120 },  // Katana a un talismán o una moneda: se aleja del centro del ninja
   velocidadItemLanzado: 120,           // Un ítem empujado golpea hasta que anda más lento que esto (px/s)
   // Un ítem empujado es letal (con aura) hasta rebotar 'rebotes' veces contra el escenario o pasar 'duracion' ms;
-  // después sigue golpeando hasta frenar, pero solo aturde (también en la Cacería) y ya no lleva aura
-  itemLetal: { activo: true, rebotes: 2, duracion: 2000 },
+  // después ya no daña ni aturde: al chocar con un demonio rebota en él (desvio: lo que conserva de la velocidad) y sigue.
+  // rompeEn: al chocar tantas veces con el escenario se rompe (moneda o talismán; el talismán vuelve a caer desde
+  // arriba, como cuando se pierde). 0: no se rompe
+  itemLetal: { activo: true, rebotes: 2, duracion: 2000, desvio: 0.6, rompeEn: 4 },
   estelaPeligro: { activa: true, cada: 35, dura: 220, alfa: 0.55 },  // La estela de lo que vuela y daña: cada cuántos ms deja una copia y lo que dura
   auraPeligro: { activa: false, alfa: 0.9 },  // El aura de llama alrededor de lo que vuela y daña (graficos/aura.png)
   // Brillo que sigue la forma del dibujo de lo que vuela y daña, del color de a quién daña (solo con WebGL).

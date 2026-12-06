@@ -1,0 +1,19 @@
+{
+  "descripcion": "La katana no corta a través de una pared sólida de un tile, con el enemigo pegado del otro lado (su dibujo se mete en la pared) (ni engancha con el snap a lo que está detrás); sin la pared, el mismo tajo mata",
+  "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=ninguno&sinTiempo",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'", "timeout": 10000, "nombre": "arranca la Cacería"},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "J1 en el piso"},
+    {"wait": 500},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.CN = await import('./mundo/CargadorNivel.js'); prueba.proteger(1); S.enemigosCongelados = true; window.J = S.jugador; window.gx = Math.round(J.x / 16) * 16 + 32; window.Y = 264; prueba.ponerJugador(1, gx - 6, Y); window.col = gx / 16 + 1; window.filas = [Math.floor(Y / 16) + 2, Math.floor(Y / 16) + 1]; filas.forEach(f => CN.pintarCelda(S, col, f, 1)); window.e1 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', gx + 24, Y)]; e1.terminarEntrada(); e1.escudo = false; window.EX = gx + 16 + 4; e1.body.reset(EX, Y); e1.body.moves = false; return true; })()"},
+    {"wait": 200},
+    {"eval": "(prueba.mirar(1, 1), window.alcanzo = false, window.mira = setInterval(() => { if (J.katana && J.katana.getBounds().right > e1.getBounds().left) alcanzo = true; }, 10), prueba.atacar(1), true)"},
+    {"wait": 400},
+    {"verificar": "con la pared en el medio, la katana llega pero no lo mata", "eval": "(clearInterval(mira), { alcanzo, vivo: e1.active && !e1.muerto, pared: CN.hayParedEntre(S, J.x, J.y, e1.x, e1.y) })", "espera": {"alcanzo": true, "vivo": true, "pared": true}},
+    {"eval": "(filas.forEach(f => CN.pintarCelda(S, col, f, 0)), prueba.ponerJugador(1, gx - 6, Y), e1.body.reset(EX, Y), true)"},
+    {"wait": 200},
+    {"eval": "(prueba.mirar(1, 1), prueba.atacar(1), true)"},
+    {"wait": 400},
+    {"verificar": "sin la pared, el mismo tajo lo mata", "eval": "({ muerto: !e1.active || !!e1.muerto })", "espera": {"muerto": true}}
+  ]
+}

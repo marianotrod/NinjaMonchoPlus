@@ -1,5 +1,5 @@
 {
-  "descripcion": "Ítems empujados (FISICA.itemLetal): letales con aura unos rebotes o un rato; después solo aturden y sin aura, también en la Cacería",
+  "descripcion": "Ítems empujados (FISICA.itemLetal): letales con aura unos rebotes o un rato; después no dañan ni aturden (rebotan en el demonio) y sin aura; con muchos choques se rompen",
   "query": "?debug&nivel=3&mapa=n-peligros",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
@@ -19,13 +19,23 @@
     {"wait": 80},
     {"verificar": "pasado el rato: sigue volando pero ya no es letal ni tiene aura", "eval": "({ vuela: Rv.itemLanzado(moneda()), letal: Rv.itemLetal(moneda()), aura: moneda().aura !== undefined })", "espera": {"vuela": true, "letal": false, "aura": false}},
     {"verificar": "los rebotes: cuenta cuando empieza a tocar, no mientras sigue tocando", "eval": "(() => { const m = { letal: true, rebotesLetales: 2, letalHasta: Infinity, tocaba: false, body: { blocked: { down: false, up: false, left: false, right: false } } }; const paso = (toca) => { m.body.blocked.down = toca; S.contarRebotesItem(m); }; paso(true); paso(true); paso(true); const tras1 = m.rebotesLetales; paso(false); paso(true); const tras2 = m.letal; paso(false); paso(true); return { tras1, tras2, final: m.letal }; })()", "espera": {"tras1": 1, "tras2": true, "final": false}},
+    {"eval": "(() => { prueba.sinItems(); prueba.crearItem('coin', 200, 200); const m = moneda(); window.mRota = m; Rv.resolverGolpe(S, m, Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 200, vy: 0 } })); m.tocaba = false; const paso = (toca) => { m.body.blocked.left = toca; if (m.active) S.contarRebotesItem(m); }; window.choques = []; for (let i = 0; i < F.itemLetal.rompeEn && m.active; i++) { paso(true); choques.push(m.active); if (m.active) paso(false); } return true; })()"},
+    {"verificar": "una moneda empujada se rompe al chocar rompeEn veces con el escenario, y sale otra", "eval": "({ antes: choques.slice(0, -1).every(Boolean), rota: !mRota.active, otra: !!moneda() })", "espera": {"antes": true, "rota": true, "otra": true}},
+    {"eval": "(() => { prueba.sinItems(); prueba.crearItem('cuadrado', 200, 200); const t = S.items.getChildren().find(i => i.esTalisman); window.tRoto = t; window.repuesto = null; const original = S.spawnearItem.bind(S); S.spawnearItem = (tipo) => { repuesto = tipo; S.spawnearItem = original; return original(tipo); }; Rv.resolverGolpe(S, t, Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 200, vy: 0 } })); t.tocaba = false; for (let i = 0; i < F.itemLetal.rompeEn && t.active; i++) { t.body.blocked.left = true; S.contarRebotesItem(t); if (!t.active) break; t.body.blocked.left = false; S.contarRebotesItem(t); } return true; })()"},
+    {"wait": 1500},
+    {"verificar": "un talismán roto vuelve a caer desde arriba (el mismo)", "eval": "({ roto: !tRoto.active, repuesto })", "espera": {"roto": true, "repuesto": "cuadrado"}},
+    {"eval": "(() => { window.errores = []; window.addEventListener('error', (e) => errores.push(e.message)); prueba.sinEnemigos(); prueba.sinItems(); window.rompeAntes = F.itemLetal.rompeEn; F.itemLetal.rompeEn = 1; window.mFisica = S.items.getChildren()[prueba.crearItem('coin', 200, 200)]; window.cuantasAntes = S.items.getChildren().filter(i => !i.esTalisman).length; Rv.resolverGolpe(S, mFisica, Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 250, vy: 150 } })); mFisica.tocaba = false; return true; })()"},
+    {"hasta": "!mFisica.active", "timeout": 3000, "nombre": "se rompe chocando de verdad (en el recorrido de los ítems)"},
+    {"eval": "(window.cuadro0 = window.game.loop.frame, true)"},
+    {"wait": 300},
+    {"verificar": "romperse en medio del recorrido no traba el juego (regresión del freeze)", "eval": "(F.itemLetal.rompeEn = rompeAntes, { sinErrores: errores.length === 0, sigue: window.game.loop.frame > cuadro0 + 5 })", "espera": {"sinErrores": true, "sigue": true}},
     {"eval": "(prueba.sinItems(), prueba.completarRecoleccion(1), true)"},
     {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "llega la Cacería"},
     {"wait": 600},
     {"eval": "(prueba.sinEnemigos(), prueba.sinItems(), prueba.proteger(1), prueba.ponerJugador(1, 60, 264), window.e1 = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 300, 264)], e1.intocable = false, e1.escudo = false, prueba.crearItem('coin', 280, 262), true)"},
     {"wait": 200},
     {"eval": "(() => { const m = moneda(); Rv.resolverGolpe(S, m, Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 200, vy: 0 } })); m.letal = false; S.impactoItem(m, e1); return true; })()"},
-    {"verificar": "en la Cacería, sin letalidad solo aturde", "eval": "({ muerto: !e1.active || !!e1.muerto, aturdido: !!e1.aturdido })", "espera": {"muerto": false, "aturdido": true}},
+    {"verificar": "en la Cacería, sin letalidad no daña ni aturde: rebota en el demonio", "eval": "({ muerto: !e1.active || !!e1.muerto, aturdido: !!e1.aturdido, rebota: moneda().body.velocity.x < 0 })", "espera": {"muerto": false, "aturdido": false, "rebota": true}},
     {"eval": "(() => { prueba.sinItems(); prueba.crearItem('coin', e1.x - 20, 262); const m = moneda(); Rv.resolverGolpe(S, m, Rv.crearGolpe('katana', { duenio: S.jugador, empuje: { vx: 200, vy: 0 } })); S.impactoItem(m, e1); return true; })()"},
     {"verificar": "letal, en la Cacería mata", "eval": "({ muerto: !e1.active || !!e1.muerto })", "espera": {"muerto": true}}
   ]

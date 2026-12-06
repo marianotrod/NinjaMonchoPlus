@@ -1,0 +1,18 @@
+{
+  "descripcion": "Sin nadie en pie (todos muertos desde el golpe): lo de los jugadores que sigue en juego solo aturde (no gana la fase) y el reloj no corre; vuelve a correr al reaparecer. Si gana el compañero mientras uno cae, esa vida se cobra",
+  "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=esqueleto:1&jugadores=2",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria' && window.game.scene.getScene('NinjaMonchoScene').enemigos.countActive(true) > 0", "timeout": 10000, "nombre": "arranca la Cacería con un demonio"},
+    {"wait": 800},
+    {"eval": "(async () => { window.S = window.game.scene.getScene('NinjaMonchoScene'); window.Rv = await import('./reglas/Resolvedor.js'); prueba.ponerTiempo(40); window.J1 = S.jugadores[0]; window.J2 = S.jugadores[1]; window.e1 = S.enemigos.getChildren()[0]; e1.terminarEntrada(); e1.escudo = false; J1.morir(J1.x + 10); J2.morir(J2.x + 10); Rv.resolverGolpe(S, e1, Rv.crearGolpe('proyectil', { duenio: J1, direccion: 1 })); window.t0 = S.tiempoRestante; return true; })()"},
+    {"verificar": "con los dos muertos, un tiro suyo solo aturde al último demonio: la fase sigue", "eval": "({ vivo: e1.active && !e1.muerto, aturdido: !!e1.aturdido, fase: prueba.estado().fase })", "espera": {"vivo": true, "aturdido": true, "fase": "caceria"}},
+    {"wait": 2500},
+    {"verificar": "mientras no hay nadie en pie el reloj no corre", "eval": "({ igual: S.tiempoRestante === t0 })", "espera": {"igual": true}},
+    {"hasta": "!J1.muerto && !J2.muerto", "timeout": 8000, "nombre": "reaparecen"},
+    {"wait": 2300},
+    {"verificar": "al reaparecer el reloj vuelve a correr", "eval": "({ corre: S.tiempoRestante < t0 })", "espera": {"corre": true}},
+    {"eval": "(prueba.proteger(1), window.vidas2 = S.partida.vidas[1], J2.morir(J2.x + 10), prueba.terminarCaceria(), true)"},
+    {"wait": 200},
+    {"verificar": "si gana el compañero mientras uno cae, esa vida se cobra", "eval": "({ fase: prueba.estado().fase, vidas: S.partida.vidas[1] === vidas2 - 1 })", "espera": {"fase": "nivelCompletado", "vidas": true}}
+  ]
+}

@@ -265,6 +265,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         else if (this.body.velocity.x > 0) this.setFlipX(false);
 
         if (enPiso && config.carga) this.buscarCarga(config.carga, ahora);
+        if (enPiso && config.rayo) this.buscarRayo(config.rayo, ahora);
         if (enPiso && config.arco && !this.accion && ahora >= this.proximoArco && !this.intocable) this.apuntar(config.arco, ahora);
         if (enPiso && config.decision && !this.accion && ahora >= this.proximaDecision) this.decidir(config, ahora);
         this.animarCaminante(enPiso);
@@ -340,6 +341,32 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             this.accion = { tipo: 'preparar', fin: ahora + carga.aviso, direccion: this.direccion };
             anunciarDisparo(this, carga.aviso);
         }
+    }
+
+    // Pato azul: si un ninja está delante, a su altura y a tiro, avisa y toca el tambor tirando rayos seguidos
+    buscarRayo(rayo, ahora) {
+        if (this.accion || ahora < (this.proximoRayo || 0) || this.intocable) return;
+        const objetivo = this.scene.jugadorMasCercano(this.x, this.y);
+        if (!objetivo) return;
+        const dx = objetivo.x - this.x;
+        const direccion = this.direccion;
+        if (Math.sign(dx) !== direccion || Math.abs(dx) > rayo.distancia || Math.abs(objetivo.y - this.y) >= rayo.altura) return;
+        this.setVelocityX(0);
+        this.setFlipX(direccion < 0);
+        const duracion = rayo.cantidad * rayo.entre;
+        this.anunciar(ahora, duracion, (cuando) => {
+            this.accion = { tipo: 'tambor', direccion, tirados: 0, proximo: cuando, fin: cuando + duracion + 1000 };
+        });
+    }
+
+    tirarRayo(rayo, direccion) {
+        const proyectil = this.scene.dispararProyectilEnemigo(this.x + direccion * 8, this.y, direccion * rayo.velocidad, 0, { textura: 'Rayo' });
+        if (!proyectil) return;
+        proyectil.play('Rayo');
+        proyectil.setFlipX(direccion < 0);
+        proyectil.body.setSize(16, 16);  // Todas las armas chocan con un cuadrado de 16x16
+        proyectil.autor = this;
+        this.scene.romperSiNaceEnPared(proyectil);
     }
 
     get gravedadTotal() {
@@ -448,6 +475,18 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             return false;
         }
         if (accion.tipo === 'brinco') return this.seguirBrinco(config, accion, ahora, enPiso);
+        if (accion.tipo === 'tambor') {
+            this.setVelocityX(0);
+            if (accion.tirados < config.rayo.cantidad && ahora >= accion.proximo) {
+                this.tirarRayo(config.rayo, accion.direccion);
+                accion.tirados++;
+                accion.proximo += config.rayo.entre;
+            }
+            if (accion.tirados < config.rayo.cantidad && ahora < accion.fin) return true;
+            this.accion = null;
+            this.proximoRayo = ahora + config.rayo.espera;
+            return false;
+        }
 
         this.setVelocityX(0);
         if (ahora < accion.fin) return true;
@@ -524,7 +563,8 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         const tipo = this.accion && this.accion.tipo;
         // Qué animación va con cada acción
         const deAccion = { risa: 'risa', aviso: 'lanzar', apuntar: 'preparaArco', disparo: 'disparar', preparaSalto: 'preparaSalto',
-            preparar: 'preparaCarga', brinco: 'brinco', carga: 'carga', tiro: this.accion && this.accion.animacion };
+            preparar: 'preparaCarga', brinco: 'brinco', carga: 'carga', tiro: this.accion && this.accion.animacion,
+            tambor: 'tambor', anuncio: this.rasgos.caminante.rayo ? 'tambor' : null };  // El pato avisa ya tocando el tambor
         // Samurái: sube del primer brinco estirado y, al empezar a bajar, se hace bolita hasta el final de la carga
         if (tipo === 'brinco' && (this.accion.paso > 0 || this.accion.bolita || (this.accion.despego && this.body.velocity.y >= 0))) {
             this.accion.bolita = true;

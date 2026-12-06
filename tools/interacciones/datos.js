@@ -33,7 +33,7 @@ export const EFECTOS_MAPA = {
   dash: { toca: ['movimiento', 'katana'],
     como: 'Dash. Nivel 2: el dash lleva un katanazo (golpea y hace parry).' },
   caidaPesada: { toca: ['movimiento', 'enemigos'],
-    como: 'Golpe contra el piso al caer. Nivel 2: suelta bolas celestes al golpear.' },
+    como: 'Doble toque abajo en el aire: cae rápido. Al golpear el piso (no a un enemigo), una onda aturde a los demonios cercanos y lanza monedas y talismanes; más grande cuanto más larga la caída. Nivel 2: además suelta bolas celestes.' },
   wallJump: { toca: ['movimiento', 'vida'],
     como: 'Agarre y salto de pared. Nivel 2: intocable mientras salta de la pared (no para el fantasma).' },
   boulder: { toca: ['movimiento', 'enemigos'],

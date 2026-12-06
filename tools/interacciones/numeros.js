@@ -40,13 +40,15 @@ function itemsLetales(veces) {
   const { rebotes, duracion, activo } = FISICA.itemLetal;
   if (!activo) return [['Ítems empujados', 'letales siempre (FISICA.itemLetal apagado)']];
   const extra = veces('rebotes');
-  return [['Ítems empujados letales', `${conPergamino(rebotes, extra)} rebotes o ${ms(duracion * (1 + extra / Math.max(1, rebotes)))}`]];
+  const { rompeEn } = FISICA.itemLetal;
+  return [['Ítems empujados letales', `${conPergamino(rebotes, extra)} rebotes o ${ms(duracion * (1 + extra / Math.max(1, rebotes)))}`],
+    ['Ítem empujado se rompe', rompeEn ? `a los ${rompeEn} choques` : 'nunca']];
 }
 
 const HABILIDAD = {
   dobleSalto: (n) => [['Nivel', n], ...(n >= 2 ? [['Pasarela', `${CONFIG.PLATAFORMA_ANCHO} tiles, ${ms(CONFIG.PLATAFORMA_DURACION)}`]] : [])],
   dash: (n) => [['Nivel', n], ...(n >= 2 ? [['Nivel 2', 'katanazo y parry durante el dash']] : [])],
-  caidaPesada: (n) => [['Nivel', n], ...(n >= 2 ? [['Bolas celestes', `3 rebotes, ${ms(CONFIG.BOLA_CELESTE_DURACION)}`]] : [])],
+  caidaPesada: (n) => [['Nivel', n], ['Onda al caer', `radio ${FISICA.caidaPesada.radio.join('–')} px según la caída (${FISICA.caidaPesada.altura.join('–')} px)`], ...(n >= 2 ? [['Bolas celestes', `3 rebotes, ${ms(CONFIG.BOLA_CELESTE_DURACION)}`]] : [])],
   wallJump: (n) => [['Nivel', n], ...(n >= 2 ? [['Nivel 2', 'intocable mientras salta de la pared']] : [])],
   boulder: (n) => [['Nivel', n], ...(n >= 2 ? [['Nivel 2', 'los demonios salen disparados']] : [])]
 };
@@ -63,7 +65,7 @@ const NUMEROS = {
     return [['Se acerca desde', `${distancia} → ${pergamino.distancia} px`], ['A', `${velocidad} px/s, en cualquier dirección`]];
   },
   parry360: () => [['Radio del parry', `${FISICA.radioParry360} px alrededor`]],
-  parryDevuelve: (v) => [['Vuelve', `${CONFIG.PARRY_DEVUELVE.velocidad}× más rápido (mínimo ${CONFIG.PARRY_DEVUELVE.minima} px/s)`],
+  parryDevuelve: (v) => [['Vuelve', CONFIG.PARRY_DEVUELVE.velocidad === 1 ? 'a la misma velocidad' : `${CONFIG.PARRY_DEVUELVE.velocidad}× la velocidad`],
     ['Rebotes del tiro devuelto', v('rebotes') || 0]],
   parryRecarga: () => [['Chance de munición', pct(CONFIG.PROB_PARRY_RECARGA)]],
   municionGratis: () => [['Chance de tiro gratis', pct(CONFIG.PROB_MUNICION_GRATIS)]],

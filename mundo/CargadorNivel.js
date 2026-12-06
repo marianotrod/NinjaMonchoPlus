@@ -82,6 +82,51 @@ function crearBloque(scene, c, f, tipo) {
 }
 
 // Cambia un bloque sólido a otro tipo y su dibujo (trampa ↔ piedra)
+// ¿Hay un bloque sólido (no pasarela) en la línea entre dos puntos? Para que la katana no corte a través de paredes.
+// Mira cada 4 px; no cuenta los últimos 2 px de cada punta (lo que está apoyado o pegado a un bloque no queda tapado).
+// Con wrap, si la línea cruza el borde (más de media pantalla), no tapa
+export function hayParedEntre(scene, x1, y1, x2, y2) {
+  if (!scene.bloquesPorCelda) return false;
+  const largo = Math.hypot(x2 - x1, y2 - y1);
+  if (largo <= 4 || (scene.conWrap && Math.abs(x2 - x1) > scene.scale.width / 2)) return false;
+  const pasos = Math.ceil(largo / 4);
+  for (let i = 0; i <= pasos; i++) {
+    const t = Math.min(largo - 2, Math.max(2, (i / pasos) * largo)) / largo;
+    const c = Math.floor((x1 + (x2 - x1) * t) / MUNDO.tile) + MUNDO.columnasOcultas;
+    const f = Math.floor((y1 + (y2 - y1) * t) / MUNDO.tile) + MUNDO.filasOcultas;
+    const bloque = scene.bloquesPorCelda.get(`${c},${f}`);
+    if (bloque && bloque.active && !bloque.esOneWay) return true;
+  }
+  return false;
+}
+
+// Un proyectil recién tirado contra una pared nace con el cuerpo metido en ella, y la física no lo saca (lo atraviesa):
+// se lo corre hacia atrás hasta la cara de la pared. direccion: hacia dónde sale (1 derecha, -1 izquierda)
+export function sacarDeLaPared(scene, proyectil, direccion) {
+  if (!scene.bloquesPorCelda) return;
+  const medio = proyectil.body.width / 2;
+  const frente = proyectil.x + direccion * (medio - 0.1);
+  const c = Math.floor(frente / MUNDO.tile) + MUNDO.columnasOcultas;
+  for (const dy of [-6, -2, 2]) {
+    const f = Math.floor((proyectil.y + dy) / MUNDO.tile) + MUNDO.filasOcultas;
+    const bloque = scene.bloquesPorCelda.get(`${c},${f}`);
+    if (!bloque || !bloque.active || bloque.esOneWay) continue;
+    const cara = (c - MUNDO.columnasOcultas + (direccion > 0 ? 0 : 1)) * MUNDO.tile;
+    proyectil.body.reset(cara - direccion * (medio + 0.5), proyectil.y);
+    return;
+  }
+}
+
+// El punto de un objeto más cercano a (x, y), un poco hacia adentro (para mirar si hay una pared en el medio)
+export function puntoMasCercano(objeto, x, y) {
+  const b = objeto.getBounds();
+  const adentro = 2;
+  return {
+    x: Phaser.Math.Clamp(x, b.left + Math.min(adentro, b.width / 2), b.right - Math.min(adentro, b.width / 2)),
+    y: Phaser.Math.Clamp(y, b.top + Math.min(adentro, b.height / 2), b.bottom - Math.min(adentro, b.height / 2))
+  };
+}
+
 export function cambiarTile(scene, c, f, tipo, frame) {
   const bloque = scene.bloquesPorCelda.get(`${c},${f}`);
   if (!bloque) return;

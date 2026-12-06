@@ -15,6 +15,7 @@ import { ANIMACIONES, claveAnimacion, duracionAnimacion } from '../datos/Animaci
 import { aparecerConHumo } from '../sistemas/BombaHumo.js';
 import { ARMA_ANILLO, soltarArmaTemporal } from './AnilloFuego.js';
 import { enPausaDeFase } from '../sistemas/PausaDeFase.js';
+import { hayParedEntre, puntoMasCercano } from '../mundo/CargadorNivel.js';
 
 export const ESTADO = {
   APARECIENDO: 'apareciendo',   // Cae hasta tocar el piso, sin control
@@ -376,13 +377,17 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (input.recienAbajo) {
       const dobleToque = ahora - this.ultimoToqueAbajo < FISICA.dobleToque;
       this.ultimoToqueAbajo = dobleToque ? -Infinity : ahora;
-      if (dobleToque && !enElPiso && !agarrado && this.tieneHabilidad('caidaPesada')) this.enCaidaPesada = true;
+      if (dobleToque && !enElPiso && !agarrado && this.tieneHabilidad('caidaPesada')) {
+        this.enCaidaPesada = true;
+        this.inicioCaidaPesada = this.y;  // La fuerza de la onda sale de lo que cae desde acá
+      }
     }
     if (agarrado) this.enCaidaPesada = false;
     if (!enElPiso && this.enCaidaPesada) this.setVelocityY(FISICA.caidaRapida);
-    // Caída pesada nivel 2: al golpear el piso salen dos bolas celestes
+    // Caída pesada: al golpear el piso, la onda; nivel 2: además salen dos bolas celestes
     if (enElPiso && this.enCaidaPesada) {
       this.enCaidaPesada = false;
+      this.sceneRef.ondaCaidaPesada(this, this.y - (this.inicioCaidaPesada ?? this.y));
       if (this.habilidades.caidaPesada >= 2 && !this.sceneRef.reglas.soloBasico) this.sceneRef.soltarBolasCelestes(this);
     }
 
@@ -998,6 +1003,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     const b = objetivo.getBounds();
     const punto = { x: Phaser.Math.Clamp(this.x, b.left, b.right), y: Phaser.Math.Clamp(this.y, b.top, b.bottom) };
     if ((punto.x - this.x) * direccion < 0) return null;
+    // Detrás de una pared no se engancha (ni atrae)
+    const cerca = puntoMasCercano(objetivo, this.x, this.y);
+    if (hayParedEntre(this.sceneRef, this.x, this.y, cerca.x, cerca.y)) return null;
     let angulo = Phaser.Math.RadToDeg(Math.atan2(this.y - objetivo.y, (objetivo.x - this.x) * direccion));
     angulo = Phaser.Math.Clamp(angulo, -90, 90);  // Justo arriba o abajo, aunque el centro quede un poco atrás
     return { punto, distancia: Math.hypot(punto.x - this.x, punto.y - this.y), angulo };
@@ -1295,6 +1303,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   hacerPisoton(origen = 'enemigo') {
     anotar(this.sceneRef, 'pisotón', { origen }, this);
+    this.enCaidaPesada = false;  // Sobre un enemigo (o el compañero) la caída pesada termina en un pisotón, sin onda
     this.dashDisponible = true; // El combate aéreo recarga el dash
     this.ultimoDashTimer = 0; // Premia al jugador reseteando también el cooldown
     this.saltoExtraDisponible = this.tieneHabilidad('dobleSalto');

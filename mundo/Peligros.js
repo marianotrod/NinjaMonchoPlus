@@ -4,7 +4,7 @@
 //   azul eléctrico: a los demonios (lo que tira o empuja un jugador)
 //   a todos (lo de un jugador con fuego amigo o daño propio): rosa como lo que daña a los jugadores, porque también te daña
 // Vale para los proyectiles, los ítems lanzados y los enemigos lanzados por el boulder. Cuando deja de ser peligroso
-// (un ítem que frena o se pisa) o deja de ser letal (FISICA.itemLetal: solo aturde), pierde las dos y vuelve a su capa.
+// (un ítem que frena o se pisa) o deja de ser letal (FISICA.itemLetal: ya no daña), pierde las dos y vuelve a su capa.
 // El aura es graficos/aura.png (blanca: se tiñe acá). Colores en COLORES_PELIGRO; se apagan en FISICA.auraPeligro y estelaPeligro.
 // El brillo (FISICA.brilloPeligro) es un contorno que sigue la forma del dibujo, cuadro a cuadro: no hay que dibujarlo.
 // Lo que la katana no puede parar (sinParry) lleva el contorno de COLORES_PELIGRO.SIN_PARRY, distinto de todo lo demás.
@@ -53,7 +53,7 @@ function seguirAura(escena, objeto, color) {
   const { activa, alfa } = FISICA.auraPeligro;
   if (!activa) return;
   if (!objeto.aura) objeto.aura = escena.add.sprite(objeto.x, objeto.y, 'aura').play('aura').setAlpha(alfa).setDepth(CAPA_RASTRO);
-  objeto.aura.setPosition(objeto.x, objeto.y).setTint(color);
+  objeto.aura.setPosition(objeto.x, objeto.y).setTint(color).setVisible(objeto.visible);  // Un arma recién tirada nace oculta
 }
 
 // Solo con WebGL (preFX); con Canvas no se ve
@@ -69,7 +69,7 @@ function ponerBrillo(objeto, color) {
 
 function dejarEstela(escena, objeto, color) {
   const { activa, cada, dura, alfa } = FISICA.estelaPeligro;
-  if (!activa || escena.time.now < (objeto.proximaEstela ?? 0)) return;
+  if (!activa || !objeto.visible || escena.time.now < (objeto.proximaEstela ?? 0)) return;
   objeto.proximaEstela = escena.time.now + cada;
   const copia = escena.add.image(objeto.x, objeto.y, objeto.texture.key, objeto.frame.name)
     .setFlipX(objeto.flipX).setRotation(objeto.rotation).setTintFill(color).setAlpha(alfa).setDepth(CAPA_RASTRO);

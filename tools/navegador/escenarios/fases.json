@@ -24,7 +24,7 @@
     {"verificar": "los demonios de la Cacería están enfurecidos", "eval": "prueba.enemigos().every(e => e.enfurecido)"},
     {"eval": "window.antesCaceria = prueba.estado(); prueba.terminarCaceria(true)"},
     {"verificar": "limpiar la sala completa el nivel", "eval": "prueba.estado()", "espera": {"fase": "nivelCompletado", "enemigos": 0}},
-    {"verificar": "cada baja da 100 y limpiar da bono por tiempo", "eval": "(() => { const e = prueba.estado(); return e.puntajes[0] - antesCaceria.puntajes[0] === 300 + antesCaceria.tiempo * 100; })()"},
+    {"verificar": "cada baja da 100 y limpiar da bono por tiempo (más lo que pagan las monedas juntadas, si Moncho agarró alguna)", "eval": "(() => { const e = prueba.estado(); const c = window.game.scene.getScene('NinjaMonchoScene').combos[0]; const monedas = Math.round(c.valor * c.maximo); return { ok: e.puntajes[0] - antesCaceria.puntajes[0] === 300 + antesCaceria.tiempo * 100 + monedas }; })()", "espera": {"ok": true}},
     {"shot": "nivel_completado"},
     {"hasta": "prueba.estado().listoParaContinuar", "timeout": 3000, "nombre": "se puede continuar"},
     {"eval": "window.puntajeNivel1 = prueba.estado().puntajes[0]"},

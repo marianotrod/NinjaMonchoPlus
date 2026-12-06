@@ -14,7 +14,8 @@ export const GRAFICOS = [
 //   shuriken y bumeran: girando, dibujados yendo a la derecha (el juego los da vuelta, no los rota)
 //   bomba: la mecha largando chispas
 //   llamaAzul: la llama del fuego azul (pergamino fuegoAzul), con los mismos cuadros que la naranja
-export const GRAFICOS_ANIMADOS = ['llama', 'llamaAzul', 'flechasamurai', 'shuriken', 'bumeran', 'bomba'];
+//   Rayo: el rayo del pato azul, dibujado yendo a la derecha (el juego lo da vuelta)
+export const GRAFICOS_ANIMADOS = ['llama', 'llamaAzul', 'flechasamurai', 'shuriken', 'bumeran', 'bomba', 'Rayo'];
 
 // Como los animados, pero se ven una sola vez y desaparecen.
 //   arma_destruccion: cuando un arma que no explota se rompe (shuriken, bumerán, cuchilla, flecha)
@@ -24,9 +25,10 @@ export const GRAFICOS_UNA_VEZ = ['arma_destruccion'];
 //   esqueleto: sus animaciones están en datos/Animaciones.js
 //   samurai: sus animaciones están en datos/Animaciones.js
 //   volador: sus animaciones están en datos/Animaciones.js
+//   PatoAzul: sus animaciones están en datos/Animaciones.js
 //   ArmaFuegoAmarillo y ArmaFuegoAzul: una llama del anillo de fuego dando la vuelta entera (16 cuadros, giro antihorario;
 //     en el cuadro 0 va hacia la izquierda, arriba de Moncho). El cuadro sale del lugar del círculo donde está
-export const GRAFICOS_CUADROS = ['esqueleto', 'samurai', 'volador', 'ArmaFuegoAmarillo', 'ArmaFuegoAzul'];
+export const GRAFICOS_CUADROS = ['esqueleto', 'samurai', 'volador', 'PatoAzul', 'ArmaFuegoAmarillo', 'ArmaFuegoAzul'];
 
 // Como los animados, pero con cuadros de 24x24.
 //   aura: la llama alrededor de un ítem lanzado. Blanca: el juego la tiñe del color de a quién daña.
