@@ -43,7 +43,7 @@ export const EFECTOS_MAPA = {
   shuriken: { toca: ['armas', 'items'], como: 'Arma: tiro recto. Empuja monedas y talismanes.' },
   bumeran: { toca: ['armas', 'items'], como: 'Arma: va y vuelve (rebota una vez). Empuja monedas y talismanes.' },
   bomba: { toca: ['armas', 'explosiones', 'items'],
-    como: 'Arma: se tira en arco (tocar o cargar). Su explosión empuja ítems, que salen letales y tuyos.' },
+    como: 'Arma: se tira en arco (tocar o cargar) y explota al terminarse la mecha. Rebota en los demonios y los aturde (en los jugadores, con fuego amigo). Su explosión empuja ítems, que salen letales y tuyos.' },
   escudo: { toca: ['vida'], cuenta: true, como: 'Sobrevivís a un golpe que te mataba (no al fantasma).' },
   furiaTemporal: { toca: ['furia'], cuenta: true, como: 'La furia de los demonios se pasa sola después de un rato.' },
   iman: { toca: ['items'], como: 'Atrae los talismanes cercanos y lo que lanzan las explosiones enemigas (que daña). Tres niveles que se suman: más radio y más fuerza.' },
@@ -150,7 +150,8 @@ export const COMBOS = [
   { ids: ['fuegoAmigo', 'rebotes'], tipo: 'peligro', texto: 'Tus tiros rebotan más y te pueden pegar a vos: más rebotes, más riesgo.' },
   { ids: ['fuegoAmigo', 'bombaAlMorir'], tipo: 'peligro', texto: 'En coop, tu bomba al morir puede matar al compañero.' },
   { ids: ['fuegoAmigo', 'parryDevuelve'], tipo: 'peligro', texto: 'Los tiros devueltos son tuyos: con fuego amigo te pueden golpear.' },
-  { ids: ['fuegoAmigo', 'bomba'], tipo: 'peligro', texto: 'Tu propia explosión te golpea, y las monedas que empuja también.' },
+  { ids: ['fuegoAmigo', 'bomba'], tipo: 'peligro', texto: 'Tu propia explosión te golpea, y las monedas que empuja también. La bomba rebota en vos y en el compañero y los aturde; el parry la apaga.' },
+  { ids: ['parryDevuelve', 'bomba'], tipo: 'potencia', texto: 'Una bomba que te dañaría (fuego amigo) devuelta con el parry es tuya, con la mecha reiniciada al 75 % de la anterior: se puede pelotear, hasta que queda por debajo del 10 % y explota.' },
   { ids: ['fuegoAmigo', 'katanaLarga'], tipo: 'peligro', texto: 'Las monedas y talismanes que empujás con la katana te pueden golpear de rebote (en la Cacería, matar).' },
 
   // --- Explosiones y cosas que caen ---

@@ -6,7 +6,8 @@
 //   shuriken: proyectil rápido que cae muy poco (FISICA.caidaShuriken).
 //   bumeran:  va y vuelve y golpea varias veces. No se vence: dura hasta
 //             que lo agarrás (tocándolo) o hasta que choca sin rebotes. Cada rebote arranca una ida nueva.
-//   bomba:    rebota todo lo que quiera y explota por tiempo (o al tocar a un demonio); empuja todo lo que esté cerca.
+//   bomba:    rebota todo lo que quiera (también en los demonios, que aturde) y explota por tiempo; empuja todo lo cercano.
+// Las reglas no preguntan qué arma es: miran el comportamiento de cada proyectil (COMPORTAMIENTO, más abajo).
 import { BANDO, CONFIG, FISICA } from '../config.js';
 import { proyectilVencido } from '../mundo/Mundo.js';
 import { sacarDeLaPared } from '../mundo/CargadorNivel.js';
@@ -26,9 +27,12 @@ export const ARMAS = {
     sigue: 3, subida: 140
   },
   bomba: {
-    icono: 'icono-bomba', municion: 3, rebotes: Infinity, cooldown: 600, velocidadX: 160, velocidadY: -200, rebote: 0.4,
+    icono: 'icono-bomba', municion: 3, rebotes: Infinity, cooldown: 600, velocidadX: 160, velocidadY: -200, rebote: 0.6,
     espera: 2400, radio: 48, impulso: 300, impulsoMinimo: -150,
     caja: 10,  // Lado de la caja de colisión (px): la bola mide 8 en un cuadro de 16; con 16 flotaba 4 px sobre el piso
+    // Devuelta con el parry, la mecha arranca de nuevo con 'factor' de la anterior; si quedaría por debajo de 'minimo'
+    // de la original, ya no se reinicia y explota cuando se le termina
+    mecha: { factor: 0.75, minimo: 0.1 },
     // Toque corto: sale con 'minimo' de la velocidad de costado; manteniendo apretado carga en 'tiempo' ms hasta 'maximo'
     // (1 = la distancia de antes). Se tira al soltar. activa: false, siempre como antes
     carga: { activa: true, minimo: 0.5, maximo: 1.1, tiempo: 700 }
@@ -52,6 +56,53 @@ export function equiparEnPartida(partida, j, tipo) {
   const misma = !!actual && actual.tipo === tipo;
   partida.armas[j] = { tipo, municion: ARMAS[tipo].municion + (misma ? actual.municion : 0) };
   return misma;
+}
+
+// Cómo se comporta un proyectil, de un jugador o de un demonio. Las reglas miran esto y no qué arma es: un arma o
+// un tiro nuevo es una combinación de estos valores.
+const COMPORTAMIENTO = {
+  alTocar: 'golpea',        // A quien toca: 'golpea' o 'rebota' (rebota en él y lo aturde, sin romperse)
+  seRompeAlGolpear: false,  // Se rompe al golpear a alguien o al detonar una mina
+  pisaPasarelas: false,     // Se apoya en las pasarelas (si no, las atraviesa)
+  empujaItems: true,        // Empuja las monedas y los talismanes que toca
+  vuelve: false,            // Vuelve a su dueño, que lo agarra (el bumerán); nunca lo daña a la vuelta
+  vida: Infinity,           // ms hasta que se termina (corre con el tiempo del juego: se frena en las pausas)
+  alTerminar: 'desaparece', // Al terminarse la vida o los rebotes: 'desaparece' o 'explota'
+  mecha: null               // { factor, minimo }: devuelto con el parry, la vida arranca de nuevo más corta
+};
+const COMPORTAMIENTO_ARMAS = {
+  shuriken: { seRompeAlGolpear: true },
+  bumeran: { vuelve: true },
+  bomba: { alTocar: 'rebota', pisaPasarelas: true, empujaItems: false, alTerminar: 'explota' }
+};
+export const comportamiento = (p, clave) => (p.comportamiento && p.comportamiento[clave] !== undefined ? p.comportamiento[clave] : COMPORTAMIENTO[clave]);
+
+// Le da a un proyectil recién creado su comportamiento (lo que no diga, el de COMPORTAMIENTO)
+export function prepararProyectil(p, datos = {}) {
+  p.comportamiento = datos;
+  p.vidaRestante = comportamiento(p, 'vida');
+  p.ultimaMecha = undefined;
+  if (!p.golpeados) p.golpeados = new Set();
+  return p;
+}
+
+// Devuelto con el parry es un tiro nuevo: la vida arranca de nuevo. Con mecha, cada vez más corta, hasta un mínimo
+export function relanzarProyectil(p) {
+  const vida = comportamiento(p, 'vida');
+  const mecha = comportamiento(p, 'mecha');
+  if (vida === Infinity) return;
+  if (!mecha) { p.vidaRestante = vida; return; }
+  const nueva = (p.ultimaMecha ?? vida) * mecha.factor;
+  if (nueva < vida * mecha.minimo) return;
+  p.ultimaMecha = nueva;
+  p.vidaRestante = nueva;
+}
+
+// Se le terminó la vida (o los rebotes): explota o desaparece
+function terminarProyectil(scene, p, romper) {
+  if (comportamiento(p, 'alTerminar') === 'explota') scene.explotarBomba(p);
+  else if (romper) romperProyectil(scene, p);
+  else p.destroy();
 }
 
 // fuerza: cuánto de la velocidad de costado (la carga de la bomba)
@@ -132,6 +183,8 @@ function crearProyectil(scene, tipo, x, y, duenio) {
   proyectil.rebotesRestantes = ARMAS[tipo].rebotes + duenio.mods.rebotesExtra;
   proyectil.rebotesExtra = duenio.mods.rebotesExtra;  // Los últimos rebotes son los del pergamino (para el registro)
   proyectil.setBounce(1);  // No se tiñe: lleva aura y estela del color de a quién daña (mundo/Peligros.js)
+  const datos = ARMAS[tipo];
+  prepararProyectil(proyectil, { ...COMPORTAMIENTO_ARMAS[tipo], vida: datos.duracion ?? datos.espera ?? Infinity, mecha: datos.mecha });
   return proyectil;
 }
 
@@ -139,8 +192,7 @@ function armarBomba(scene, bomba, vx, vy) {
   bomba.body.setAllowGravity(true);
   bomba.setVelocity(vx, vy);
   bomba.setBounce(ARMAS.bomba.rebote);
-  ponerChispas(scene, bomba);
-  scene.time.delayedCall(ARMAS.bomba.espera, () => { if (bomba.active) scene.explotarBomba(bomba); });
+  ponerChispas(scene, bomba);  // Explota cuando se le termina la vida (ARMAS.bomba.espera): actualizarProyectiles
 }
 
 // La bomba es la bola sola (con el brillo de peligro); las chispas de la mecha van aparte, sin brillo, siguiéndola
@@ -175,11 +227,10 @@ export function chocarProyectil(scene, proyectil) {
     if (proyectil.bando === BANDO.DEMONIOS) anotarPergamino(scene, 'rebotesEnemigos');
     else if (proyectil.rebotesRestantes <= (proyectil.rebotesExtra || 0)) anotarPergamino(scene, 'rebotes', { de: proyectil.tipo }, proyectil.duenio);
     proyectil.rebotesRestantes--;
-    if (proyectil.tipo === 'bumeran') nuevaIda(scene, proyectil);
+    if (comportamiento(proyectil, 'vuelve')) nuevaIda(scene, proyectil);
     return;
   }
-  if (proyectil.tipo === 'bomba') scene.explotarBomba(proyectil);
-  else romperProyectil(scene, proyectil);
+  terminarProyectil(scene, proyectil, true);
 }
 
 // El bumerán que rebota arranca una ida nueva, hacia donde lo mandó el rebote
@@ -208,6 +259,7 @@ export function romperProyectil(scene, proyectil) {
 
 export function actualizarProyectiles(scene) {
   const ahora = scene.time.now;
+  const paso = scene.game.loop.delta * scene.time.timeScale;  // El tiempo del juego: en la pausa de fase casi no corre
   // Pergamino: también buscan lo demás que es tuyo mientras vuela: ítems empujados y demonios lanzados por el boulder
   scene.items.getChildren().forEach(item => { if (item.body && itemLanzado(item) && buscan(item.lanzador)) buscarDemonio(scene, item); });
   scene.enemigos.getChildren().forEach(enemigo => { if (enemigo.lanzado && buscan(enemigo.lanzado.duenio)) buscarDemonio(scene, enemigo); });
@@ -215,6 +267,10 @@ export function actualizarProyectiles(scene) {
     if (p.orientar && p.body) p.setRotation(Math.atan2(p.body.velocity.y, p.body.velocity.x));  // La flecha apunta hacia donde va
     // Los que no giran se dan vuelta según hacia dónde van. mira: hacia dónde está dibujado
     if (p.mira && p.body && p.body.velocity.x !== 0) p.setFlipX((p.body.velocity.x < 0) === (p.mira === 'derecha'));
+    if (p.vidaRestante !== undefined && p.vidaRestante !== Infinity) {
+      p.vidaRestante -= paso;
+      if (p.vidaRestante <= 0) { terminarProyectil(scene, p, false); return; }
+    }
     if (p.bando === BANDO.DEMONIOS) {
       const termino = scene.conWrap ? proyectilVencido(p, ahora) : (p.x < -24 || p.x > 536 || p.y > 310 || p.y < -60);
       if (termino) p.destroy();
@@ -225,7 +281,7 @@ export function actualizarProyectiles(scene) {
     // Pergamino: todos tus proyectiles buscan al demonio más cercano (el bumerán, solo a la ida)
     if (buscan(p.duenio) && !p.vuelta) buscarDemonio(scene, p);
 
-    if (p.tipo === 'bumeran') {
+    if (comportamiento(p, 'vuelve')) {
       const duenio = p.duenio;
       if (!duenio || !duenio.active) { p.destroy(); return; }
       if (!p.vuelta && (ahora - p.nacimiento > ARMAS.bumeran.duracionIda || fuera)) {
@@ -240,7 +296,7 @@ export function actualizarProyectiles(scene) {
         const vx = p.body.velocity.x + Math.sign(duenio.x - p.x) * aceleracionVuelta * scene.game.loop.delta / 1000;
         p.setVelocityX(Phaser.Math.Clamp(vx, -velocidadVuelta, velocidadVuelta));
         if (Phaser.Math.Distance.Between(p.x, p.y, duenio.x, duenio.y) < agarre) {
-          duenio.bumeranActivo = null;
+          if (duenio.bumeranActivo === p) duenio.bumeranActivo = null;
           p.destroy();
           return;
         }
@@ -249,9 +305,7 @@ export function actualizarProyectiles(scene) {
     }
 
     const vencido = scene.conWrap && proyectilVencido(p, ahora);
-    const vieja = (p.tipo === 'shuriken' && ahora - p.nacimiento > ARMAS.shuriken.duracion)
-      || (p.tipo === 'bolaCeleste' && ahora - p.nacimiento > CONFIG.BOLA_CELESTE_DURACION);
-    if (fuera || vencido || vieja) p.destroy();
+    if (fuera || vencido) p.destroy();
   });
 }
 

@@ -695,6 +695,9 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (this.muerto) return;
         this.setVelocity(vx, vy);
         if (this.inmuneStun) return;
+        // Aturdido no se vuelve a aturdir ni se le alarga hasta que se despierta: así no se lo puede tener aturdido
+        // para siempre encadenando golpes (el empujón sí lo recibe; lo que lo mata, también)
+        if (this.aturdido) return;
 
         this.accion = null;  // Un golpe corta lo que estaba haciendo (el aviso, la carga)
         this.tiroLanzador = null;  // También el tiro que el lanzador estaba avisando

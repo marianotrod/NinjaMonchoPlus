@@ -1,0 +1,185 @@
+{
+  "descripcion": "La bomba no explota al tocar: rebota en los demonios y los aturde; en los jugadores solo con fuego amigo. El parry la apaga sin explotar; con 'devolver con parry' pasa a ser de quien la para, con la mecha reiniciada al 75 % de la anterior. Pisada a tiempo se apaga. Un demonio aturdido no se vuelve a aturdir ni se le alarga. El bumerán de otro, devuelto, pasa a ser de quien lo para y vuelve a él",
+  "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=ninguno&sinTiempo&jugadores=2",
+  "pasos": [
+    {
+      "hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'",
+      "timeout": 10000,
+      "nombre": "arranca la Cacería"
+    },
+    {
+      "hasta": "prueba.listo(1) && prueba.listo(2)",
+      "timeout": 4000,
+      "nombre": "los dos en el piso"
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "(window.S = game.scene.getScene('NinjaMonchoScene'), window.A = S.proyectiles.getChildren, window.J = S.jugadores[0], window.J2 = S.jugadores[1], prueba.proteger(1), prueba.proteger(2), S.enemigosCongelados = true, window.explosiones = 0, window.orig = S.explotar, S.explotar = function (...a) { explosiones++; return orig.apply(this, a); }, prueba.ponerJugador(1, 60, 264), prueba.ponerJugador(2, 300, 264), prueba.equipar(1, 'bomba'), J.municion = 9, window.tirar = () => { J.proximoDisparo = 0; prueba.mirar(1, 1); J.usarEspecial(0.3); window.B = S.proyectiles.getChildren().find(p => p.tipo === 'bomba' && p.active); explosiones = 0; return !!B; }, window.e = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 200, 264)], e.terminarEntrada(), e.escudo = false, tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(B.body.reset(e.x - 14, e.y - 2), B.setVelocity(120, 0), true)"
+    },
+    {
+      "wait": 120
+    },
+    {
+      "verificar": "contra un demonio: rebota, lo aturde y no explota",
+      "eval": "({ explosiones, bomba: B.active, vuelve: B.body.velocity.x < 0, aturdido: !!e.aturdido, vivo: e.active && !e.muerto })",
+      "espera": {
+        "explosiones": 0,
+        "bomba": true,
+        "vuelve": true,
+        "aturdido": true,
+        "vivo": true
+      }
+    },
+    {
+      "verificar": "aturdido no se vuelve a aturdir ni se le alarga",
+      "eval": "(() => { const fin = e.finAturdido; e.aturdir(5000); return { igual: e.finAturdido === fin }; })()",
+      "espera": {
+        "igual": true
+      }
+    },
+    {
+      "eval": "(B.destroy(), prueba.ponerJugador(2, 300, 264), tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(prueba.quitarProteccion(2), B.body.reset(J2.x - 14, J2.y - 2), B.setVelocity(120, 0), true)"
+    },
+    {
+      "wait": 120
+    },
+    {
+      "verificar": "sin fuego amigo, al compañero lo atraviesa sin hacerle nada",
+      "eval": "({ explosiones, bomba: B.active, sigue: B.body.velocity.x > 0, aturdido: J2.estado === 'aturdido' })",
+      "espera": {
+        "explosiones": 0,
+        "bomba": true,
+        "sigue": true,
+        "aturdido": false
+      }
+    },
+    {
+      "eval": "(B.destroy(), prueba.ponerModGlobal('fuegoAmigo', true), prueba.proteger(2), prueba.ponerJugador(2, 300, 264), tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(prueba.quitarProteccion(2), B.body.reset(J2.x - 14, J2.y - 2), B.setVelocity(120, 0), true)"
+    },
+    {
+      "wait": 120
+    },
+    {
+      "verificar": "con fuego amigo, rebota en el compañero y lo aturde, sin matarlo ni explotar",
+      "eval": "({ explosiones, bomba: B.active, vuelve: B.body.velocity.x < 0, muerto: !!J2.muerto, estado: J2.estado })",
+      "espera": {
+        "explosiones": 0,
+        "bomba": true,
+        "vuelve": true,
+        "muerto": false,
+        "estado": "aturdido"
+      }
+    },
+    {
+      "eval": "(B.destroy(), prueba.proteger(2), J2.mods.parryDevuelve = false, tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(S.pararProyectil(J2, B), true)"
+    },
+    {
+      "verificar": "el parry sin pergamino la apaga: no explota",
+      "eval": "({ explosiones, bomba: B.active })",
+      "espera": {
+        "explosiones": 0,
+        "bomba": false
+      }
+    },
+    {
+      "eval": "(J2.mods.parryDevuelve = true, tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(S.pararProyectil(J2, B), window.v1 = B.vidaRestante, S.pararProyectil(J2, B), window.v2 = B.vidaRestante, true)"
+    },
+    {
+      "verificar": "con 'devolver con parry' pasa a ser de quien la para, con la mecha al 75 % y después al 75 % de eso",
+      "eval": "({ duenio: B.duenio === J2 ? 2 : 1, bomba: B.active, v1: Math.round(v1), v2: Math.round(v2) })",
+      "espera": {
+        "duenio": 2,
+        "bomba": true,
+        "v1": 1800,
+        "v2": 1350
+      }
+    },
+    {
+      "eval": "(B.ultimaMecha = 200, S.pararProyectil(J2, B), window.v3 = B.vidaRestante, true)"
+    },
+    {
+      "verificar": "por debajo del 10 % de la original ya no se reinicia",
+      "eval": "({ igual: B.vidaRestante === v3 && B.ultimaMecha === 200 })",
+      "espera": {
+        "igual": true
+      }
+    },
+    {
+      "hasta": "explosiones === 1",
+      "timeout": 3000,
+      "nombre": "explota cuando se le termina la mecha"
+    },
+    {
+      "eval": "(prueba.proteger(2), prueba.ponerJugador(2, 300, 264), tirar())"
+    },
+    {
+      "wait": 250
+    },
+    {
+      "eval": "(prueba.quitarProteccion(2), B.body.setAllowGravity(false), B.body.reset(200, 200), B.setVelocity(0, 0), J2.body.reset(200, 186), J2.body.setVelocityY(120), J2.ultimoSalto = S.time.now, true)"
+    },
+    {
+      "wait": 120
+    },
+    {
+      "verificar": "pisada a tiempo, se apaga sin explotar",
+      "eval": "({ explosiones, bomba: B.active, rebota: J2.body.velocity.y < 0 })",
+      "espera": {
+        "explosiones": 0,
+        "bomba": false,
+        "rebota": true
+      }
+    },
+    {
+      "eval": "(prueba.proteger(2), prueba.ponerJugador(1, 60, 264), prueba.equipar(1, 'bumeran'), J.municion = 9, J.proximoDisparo = 0, prueba.mirar(1, 1), J.usarEspecial(), window.BU = S.proyectiles.getChildren().find(p => p.tipo === 'bumeran' && p.active), !!BU)"
+    },
+    {
+      "wait": 150
+    },
+    {
+      "eval": "(S.pararProyectil(J2, BU), true)"
+    },
+    {
+      "verificar": "el bumerán de otro, devuelto con el parry, pasa a ser de quien lo para; el de antes puede tirar otro",
+      "eval": "({ duenio: BU.duenio === J2 ? 2 : 1, activo: BU.active, deJ2: J2.bumeranActivo === BU, libreJ1: J.bumeranActivo !== BU })",
+      "espera": {
+        "duenio": 2,
+        "activo": true,
+        "deJ2": true,
+        "libreJ1": true
+      }
+    }
+  ]
+}

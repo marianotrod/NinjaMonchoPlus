@@ -5,6 +5,7 @@
 // golpea a los demonios con las reglas de la fase y a vos solo con fuego amigo. Los pergaminos de fuego valen para los dos.
 import { BANDO, CONFIG, PROFUNDIDAD } from '../config.js';
 import { efecto as anotarPergamino } from '../sistemas/Registro.js';
+import { prepararProyectil } from '../entidades/Armas.js';
 
 const REBOTE_BOLA = 0.45;
 const FRENO_BOLA = 50;           // Rozamiento horizontal (px/s²), para que termine quieta
@@ -71,6 +72,7 @@ export function crearBolaCeleste(escena, duenio, x, y, vx, vy) {
   const bola = escena.proyectiles.create(x, y, 'bola-fuego');
   bola.bando = BANDO.JUGADORES;
   bola.tipo = 'bolaCeleste';
+  prepararProyectil(bola, { vida: CONFIG.BOLA_CELESTE_DURACION });
   bola.duenio = duenio;
   bola.golpeados = new Set();
   bola.nacimiento = escena.time.now;
@@ -89,6 +91,7 @@ export function crearBolaAzul(escena, duenio, x, y, vx, vy) {
   const bola = escena.proyectiles.create(x, y, 'bola-fuegoAzul');
   bola.bando = BANDO.JUGADORES;
   bola.tipo = 'bolaAzul';
+  prepararProyectil(bola);
   bola.duenio = duenio;
   bola.golpeados = new Set();
   bola.nacimiento = escena.time.now;

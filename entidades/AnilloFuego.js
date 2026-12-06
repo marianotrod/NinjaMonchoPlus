@@ -125,7 +125,7 @@ function quemarAlrededor(escena, ninja, r, golpeados) {
   if (escena.jefe && escena.jefe.active && !escena.jefe.muerto) golpear(escena.jefe);
   escena.items.getChildren().slice().forEach(item => golpear(item));
   escena.proyectiles.getChildren().slice()
-    .filter(p => p.tipo !== 'bomba' && !p.sinParry && escena.proyectilGolpea(p, ninja))
+    .filter(p => !p.sinParry && escena.proyectilGolpea(p, ninja))
     .forEach(p => golpear(p, () => escena.pararProyectil(ninja, p)));
   // El fantasma: como un golpe de katana o un pisotón, lo frena una sola vez y se enoja
   (escena.fantasmas || []).forEach(f => golpear(f, () => { if (!f.pisado && !f.enojado) f.serPisado(); }));
