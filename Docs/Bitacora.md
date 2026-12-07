@@ -5,6 +5,14 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-07 - Mariano y Claude: Moncho se deslizaba en la pausa de fase
+
+- Mariano perdió una vida al empezar la Cacería: con la pausa de fase Moncho siguió deslizándose solo y quedó sobre una trampa (de `trampasAlAzar`). El registro mostró la causa: venía caminando a la izquierda y durante toda la pausa no actuaba, pero al frenar y al arrancar la física sí se mueve (en cámara lenta) y arrastró la última velocidad; apretaba a la derecha y se fue 21 px a la izquierda.
+- Regla general: el jugador actúa siempre que el mundo se mueve; solo con el juego quieto (el cartel) guarda lo que se aprieta (`juegoQuieto` en `sistemas/PausaDeFase.js`, que reemplaza a `enPausaDeFase` en `entidades/Ninja.js`).
+- Escenario nuevo `pausa_fase_direccion` (falla con el código anterior, pasa ahora); `pausa_fase` y `pausa_fase_caida` bien.
+
+---
+
 ## 2026-12-06 - Mariano y Claude: la bomba contra la pared (costuras entre tiles)
 
 - La bomba tirada pegado a una pared y contra ella seguía quedándose arrastrando por el piso. Mariano lo recreó y guardó el registro (`n-torres`, pegado a la torre de un tile de ancho). Causa: cada tile es una caja de física aparte; al subir en diagonal contra una pared de tiles apilados, la bomba tocaba la esquina de abajo del tile de arriba (la costura entre los dos) y Phaser, que separa primero en vertical por la gravedad, la tomaba como un techo: perdía el impulso hacia arriba y, sin fricción, se arrastraba. No tenía que ver con dónde nace.

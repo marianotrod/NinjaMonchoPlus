@@ -1,0 +1,15 @@
+{
+  "descripcion": "Pausa de fase con Moncho caminando: al frenar y al arrancar el mundo se mueve y Moncho obedece lo que se aprieta; no se desliza con la velocidad de antes (así cayó en una trampa al empezar la Cacería)",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"wait": 1500, "eval": "(window.s = window.game.scene.getScene('NinjaMonchoScene'), window.J = s.jugador, prueba.sinEnemigos(), prueba.sinItems(), prueba.proteger(1), window.dir = 'derecha', window.leerOriginal = J.control.leer.bind(J.control), J.control.leer = () => ({ ...leerOriginal(), izquierda: dir === 'izquierda', derecha: dir === 'derecha' }), true)"},
+    {"wait": 400},
+    {"eval": "(window.vxAntes = J.body.velocity.x, prueba.completarRecoleccion(), window.dir = 'izquierda', true)"},
+    {"verificar": "venía caminando a la derecha", "eval": "({ derecha: vxAntes > 50 })", "espera": {"derecha": true}},
+    {"hasta": "s.pausaDeFase && s.pausaDeFase.etapa === 'cartel'", "timeout": 4000, "nombre": "el juego queda quieto"},
+    {"eval": "(window.xQuieto = J.x, window.xMax = J.x, window.mirar = setInterval(() => { xMax = Math.max(xMax, J.x); }, 5), true)"},
+    {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "la Cacería empieza al terminar la pausa"},
+    {"verificar": "al arrancar camina hacia donde se aprieta, no sigue deslizándose para el otro lado", "eval": "(clearInterval(mirar), J.control.leer = leerOriginal, { haciaLaIzquierda: J.body.velocity.x < 0, avanzoDeMas: Math.round(xMax - xQuieto) })", "espera": {"haciaLaIzquierda": true, "avanzoDeMas": {"max": 1}}}
+  ]
+}

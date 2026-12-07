@@ -14,7 +14,7 @@ import { arrojarLlave } from '../mundo/Rescate.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion } from '../datos/Animaciones.js';
 import { aparecerConHumo } from '../sistemas/BombaHumo.js';
 import { ARMA_ANILLO, soltarArmaTemporal } from './AnilloFuego.js';
-import { enPausaDeFase } from '../sistemas/PausaDeFase.js';
+import { juegoQuieto } from '../sistemas/PausaDeFase.js';
 import { hayParedEntre, puntoMasCercano } from '../mundo/CargadorNivel.js';
 
 export const ESTADO = {
@@ -245,8 +245,8 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.posicionarKatana();
       this.sceneRef.procesarKatana(this);
     }
-    // Pausa de fase: no actúa (lo que apriete queda guardado en entradaConPausa)
-    if (enPausaDeFase(this.sceneRef)) return;
+    // Pausa de fase con el juego quieto (el cartel): no actúa (lo que apriete queda guardado en entradaConPausa)
+    if (juegoQuieto(this.sceneRef)) return;
 
     // Cada estado sin control decide si ya terminó; si terminó, en este mismo cuadro el ninja actúa
     if (this.apareciendo && !this.terminoDeAparecer()) return;
@@ -267,10 +267,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.actuar(input);
   }
 
-  // Durante la pausa de fase el ninja no actúa: lo que se aprieta (recien..., toque...) se guarda y sale en el
-  // primer cuadro después, así se sale de la pausa ya en movimiento. Lo mantenido (dirección, salto) se lee normal.
+  // Mientras el juego está quieto en la pausa de fase el ninja no actúa: lo que se aprieta (recien..., toque...) se
+  // guarda y sale en el primer cuadro en que el mundo vuelve a moverse. Lo mantenido (dirección, salto) se lee normal.
   entradaConPausa(input) {
-    if (enPausaDeFase(this.sceneRef)) {
+    if (juegoQuieto(this.sceneRef)) {
       this.entradaGuardada ??= {};
       Object.keys(input).forEach(clave => {
         if ((clave.startsWith('recien') || clave.startsWith('toque')) && input[clave]) this.entradaGuardada[clave] = true;

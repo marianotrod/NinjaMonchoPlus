@@ -30,7 +30,9 @@ export function cartelesDeFase(escena, carteles, alTerminar) {
   escena.pausaDeFase = { etapa: 'frenando', t: 0, cola: [...carteles], alTerminar: alTerminar ? [alTerminar] : [], hasta: 0 };
 }
 
-export const enPausaDeFase = (escena) => !!escena.pausaDeFase;
+// Quieto de verdad solo mientras está el cartel. Al frenar y al arrancar el mundo se mueve (en cámara lenta) y los
+// jugadores actúan como todo lo demás: si no, Moncho se deslizaba con la última velocidad sin poder corregirla.
+export const juegoQuieto = (escena) => escena.pausaDeFase?.etapa === 'cartel';
 
 // Cada cuadro, con el tiempo real (delta de update, que no se escala)
 export function actualizarPausaDeFase(escena, delta) {
