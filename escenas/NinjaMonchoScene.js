@@ -15,7 +15,8 @@ import { efectoPorId } from '../datos/Pergaminos.js';
 import { RECOMIENZO, reglasDe } from '../reglas/Fases.js';
 import { iniciarGimnasio } from '../sistemas/Gimnasio.js';
 import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, itemLetal, resolverGolpe } from '../reglas/Resolvedor.js';
-import { marcarPeligros } from '../mundo/Peligros.js';
+import { marcarPeligros, pintarPeligro } from '../mundo/Peligros.js';
+import { DIBUJOS_FUEGO } from '../datos/Graficos.js';
 import { actualizarPausaDeFase, cartelesDeFase, cortarPausaDeFase } from '../sistemas/PausaDeFase.js';
 import { crearFondo, cambiarFondo, actualizarFondo } from '../mundo/Fondo.js';
 import { actualizarAmbiente, cambiarAmbiente, crearAmbiente } from '../mundo/Ambiente.js';
@@ -25,7 +26,7 @@ import { aparecerConHumo, desaparecerConHumo, ocultarNinja, spawnVisible } from 
 import { agarrarAnillo, puedeCaerAnillo, soltarAnillo } from '../entidades/AnilloFuego.js';
 import { anotar, descargaAutomatica, prepararRegistro, registrarCuadro, efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { actualizarCombos, anularCombo, cobroDeMonedas, prepararCombos, sumarMoneda } from '../reglas/Combo.js';
-import { ARMAS, actualizarProyectiles, chocarProyectil, comportamiento, empujarItem, prepararProyectil, relanzarProyectil, romperProyectil, soltarBomba } from '../entidades/Armas.js';
+import { ARMAS, COMPORTAMIENTO_BOMBA, actualizarProyectiles, chocarProyectil, comportamiento, empujarItem, empujarProyectil, prepararProyectil, puedeEmpujar, relanzarProyectil, romperProyectil, soltarBomba } from '../entidades/Armas.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { Guardado } from '../sistemas/Guardado.js';
 import { estilo } from '../sistemas/Estilo.js';
@@ -122,7 +123,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.proyectiles = this.physics.add.group({ allowGravity: false });
     // Las llamas caen hasta apoyarse en algo: si lo que tocó el tiro no estaba en un piso, no quedan flotando
     this.llamas = this.physics.add.group({ allowGravity: true });
-    this.peligros = this.physics.add.group();   // Minas y bombas especiales: solo dañan a los jugadores
+    this.peligros = this.physics.add.group();   // Minas: solo dañan a los jugadores (la bomba especial es un proyectil)
     this.armasSueltas = this.physics.add.group();  // Armas temporales que cayeron (anillo de fuego): las agarra cualquiera
 
     this.jugadores = [];
@@ -176,17 +177,20 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     }, (proyectil) => proyectil.bando === BANDO.JUGADORES, this);
     this.physics.add.collider(this.proyectiles, this.bloquesFisicos,
       (proyectil, bloque) => {
+        const rebota = comportamiento(proyectil, 'alChocarPared') === 'rebota';  // Rebota sin gastarse
         if (proyectil.bando === BANDO.JUGADORES) {
           if (this.tocaPiso(proyectil, bloque)) fuegoAlPiso(this, proyectil, bloque.body.top);
-          chocarProyectil(this, proyectil);
-        } else if (!proyectil.rebota) this.chocarProyectilEnemigo(proyectil, bloque);
+          if (!rebota) chocarProyectil(this, proyectil);
+        } else if (!rebota) this.chocarProyectilEnemigo(proyectil, bloque);
       },
-      (proyectil, bloque) => (proyectil.bando === BANDO.DEMONIOS
-        ? proyectil.rebota || (!proyectil.atraviesaBloques && !bloque.esOneWay)
-        : comportamiento(proyectil, 'pisaPasarelas') || !bloque.esOneWay), this);
+      (proyectil, bloque) => comportamiento(proyectil, 'alChocarPared') !== 'atraviesa'
+        && (comportamiento(proyectil, 'pisaPasarelas') || !bloque.esOneWay), this);
     this.physics.add.overlap(this.proyectiles, this.enemigos, this.impactoProyectil,
       (proyectil) => proyectil.bando === BANDO.JUGADORES, this);
     // Las armas de los jugadores empujan monedas y talismanes (la bomba no: los empuja su explosión)
+    // Y empujan las bombas, de quien sean (empujable)
+    this.physics.add.overlap(this.proyectiles, this.proyectiles, (a, b) => empujarProyectil(this, a, b),
+      (a, b) => puedeEmpujar(a, b) || puedeEmpujar(b, a), this);
     this.physics.add.overlap(this.proyectiles, this.items, (proyectil, item) => empujarItem(this, proyectil, item),
       (proyectil) => proyectil.bando === BANDO.JUGADORES && comportamiento(proyectil, 'empujaItems'), this);
 
@@ -1128,13 +1132,12 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       }
       if (item.lanzador) this.contarRebotesItem(item);
       if (!item.active) return;  // Se rompió: ya no tiene cuerpo
-      if (item.body.touching.down) {
-        item.setVelocityX(item.body.velocity.x * FISICA.roceItem);
-        if (Math.abs(item.body.velocity.x) < 1) item.setVelocityX(0);
-      } else {
-        if (item.body.velocity.y > 0) item.yaRestoPuntosEsteRebote = false;
-      }
+      this.rozarComoMoneda(item);
+      if (!item.body.touching.down && item.body.velocity.y > 0) item.yaRestoPuntosEsteRebote = false;
     });
+    // Lo demás que cayó como una moneda (minas, bombas de los demonios, el anillo) también roza como ella
+    [...this.peligros.getChildren(), ...this.armasSueltas.getChildren(), ...this.proyectiles.getChildren()]
+      .forEach(objeto => { if (objeto.rozaComoMoneda) this.rozarComoMoneda(objeto); });
 
     this.enemigos.getChildren().forEach(demonio => {
       if (this.DEBUG_DEMONIOS && demonio.textoDebug) {
@@ -1208,19 +1211,44 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     }
   }
 
-  // Una mina explota al tocarla; la bomba especial, además, sola después de un rato. No se van al pasar a la Cacería.
-  // espera: cuándo explota sola (la bomba especial). alTocar: false para que solo explote sola (o con un proyectil).
-  soltarPeligro(tipo, x = Phaser.Math.Between(32, 480), y = -8, { espera = CONFIG.ESPERA_BOMBA_ESPECIAL, alTocar = true } = {}) {
+  // Una mina explota al tocarla o con un tiro de un jugador, y no se va al pasar a la Cacería. La bomba especial es un
+  // tiro de los demonios (soltarBombaEnemiga). espera: cuándo explota la bomba. empujon: false para lo que suelta un
+  // demonio (cae donde murió, sin el empujón de costado de lo que cae del cielo)
+  soltarPeligro(tipo, x = Phaser.Math.Between(32, 480), y = -8, { espera = CONFIG.ESPERA_BOMBA_ESPECIAL, empujon = true } = {}) {
+    if (tipo === 'bomba-especial') return this.soltarBombaEnemiga(x, y, { espera, empujon });
     const peligro = this.peligros.create(x, y, tipo);
     peligro.setDepth(PROFUNDIDAD.PELIGROS);
-    peligro.setBounce(0.3);
     peligro.body.setSize(12, 10).setOffset(2, 6);
-    peligro.explotaAlTocar = alTocar;
-    if (tipo === 'bomba-especial') {
-      this.time.delayedCall(espera, () => this.detonarPeligro(peligro));
-      this.tweens.add({ targets: peligro, scale: 1.15, duration: alTocar ? 250 : 120, yoyo: true, repeat: -1 });
-    }
+    this.caerComoMoneda(peligro, { empujon });
+    peligro.explotaAlTocar = true;
     return peligro;
+  }
+
+  // La bomba de los demonios (la que cae en vez de una moneda y la que suelta un furioso) es la misma que la de los
+  // jugadores, más grande (COMPORTAMIENTO_BOMBA): no explota al tocarla sino al terminarse la mecha; rebota en quien
+  // toca y lo aturde; tus tiros la empujan; el parry la apaga o, con "devolver con parry", la vuelve tuya con la mecha
+  // reiniciada, cada vez más corta (la misma regla que tu bomba)
+  soltarBombaEnemiga(x, y, { espera = CONFIG.ESPERA_BOMBA_ESPECIAL, empujon = true } = {}) {
+    const bomba = this.proyectiles.create(x, y, 'bomba-especial');
+    bomba.bando = BANDO.DEMONIOS;
+    bomba.tipo = 'bombaEspecial';
+    bomba.setDepth(PROFUNDIDAD.PELIGROS);
+    bomba.body.setAllowGravity(true);
+    bomba.body.setSize(12, 10).setOffset(2, 6);
+    prepararProyectil(bomba, { ...COMPORTAMIENTO_BOMBA, vida: espera, mecha: ARMAS.bomba.mecha });
+    bomba.nacimiento = this.time.now;
+    bomba.rebotesRestantes = 0;
+    bomba.dibujos = DIBUJOS_FUEGO.bombaEspecial;
+    pintarPeligro(this, bomba);
+    // Sin latir: agrandarse la metía en el piso y la física la levantaba (rebotaba sin parar y nunca frenaba). El aviso
+    // es el aura y la estela de peligro, como cualquier tiro
+    this.caerComoMoneda(bomba, { empujon });
+    return bomba;
+  }
+
+  // Lo que hay en el piso que daña a los jugadores: minas y bombas de los demonios
+  peligrosEnJuego() {
+    return [...this.peligros.getChildren(), ...this.proyectiles.getChildren().filter(p => p.tipo === 'bombaEspecial')].filter(o => o.active);
   }
 
   detonarPeligro(peligro) {
@@ -1349,15 +1377,28 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     const item = this.items.create(xAleatoria, -8, 'coin');
 
     item.esTalisman = false;
-    item.setBounce(0.75);
-
-    const direccion = Phaser.Math.RND.pick([-1, 1]);
-    item.setVelocityX(Phaser.Math.Between(25, 80) * direccion);
-    item.setCollideWorldBounds(true);
+    this.caerComoMoneda(item);
     item.valorInicial = CONFIG.VALOR_MONEDA * this.modsGlobal.multPuntos;
     item.valorPuntos = item.valorInicial;
     item.yaRestoPuntosEsteRebote = false;
     return item;
+  }
+
+  // Lo que cae en vez de una moneda cae como ella (CONFIG.CAIDA_COMO_MONEDA): mismo rebote y un empujón de costado
+  caerComoMoneda(objeto, { empujon = true } = {}) {
+    const { rebote, empuje } = CONFIG.CAIDA_COMO_MONEDA;
+    objeto.rozaComoMoneda = true;  // Y roza el piso como ella (rozarComoMoneda)
+    objeto.setBounce(rebote);
+    if (empujon) objeto.setVelocityX(Phaser.Math.Between(empuje[0], empuje[1]) * Phaser.Math.RND.pick([-1, 1]));
+    objeto.setCollideWorldBounds(true);
+    return objeto;
+  }
+
+  // Apoyado en el piso, pierde velocidad de costado (FISICA.roceItem) hasta quedar quieto: donde queda, queda
+  rozarComoMoneda(objeto) {
+    if (!objeto.active || !objeto.body || !(objeto.body.touching.down || objeto.body.blocked.down)) return;
+    objeto.setVelocityX(objeto.body.velocity.x * FISICA.roceItem);
+    if (Math.abs(objeto.body.velocity.x) < 1) objeto.setVelocityX(0);
   }
 
   sumarPuntos(indice, puntos) {
@@ -1416,7 +1457,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     if (this.fase !== 'caceria') return;
     const monedas = this.items.getChildren().filter(item => item.active && !item.esTalisman).length;
     if (monedas >= CONFIG.TOPE_MONEDAS_CACERIA) return;
-    this.spawnearMoneda({ conPeligros: this.peligros.countActive(true) < CONFIG.TOPE_MONEDAS_CACERIA });
+    this.spawnearMoneda({ conPeligros: this.peligrosEnJuego().length < CONFIG.TOPE_MONEDAS_CACERIA });
   }
 
   // Al recibir un golpe en Recolección se caen todos los talismanes y desaparecen todas las monedas: quien se queda
@@ -1701,7 +1742,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     this.ultimaBaja = { x: enemigo.x, y: enemigo.y };  // Para el golpe final
     enemigo.morir(jugador ? jugador.x : null);
     // Suelta una bomba que explota después de un rato, no al tocarla: hay tiempo para alejarse
-    if (sueltaBomba) this.soltarPeligro('bomba-especial', enemigo.x, enemigo.y, { espera: CONFIG.ESPERA_BOMBA_FURIOSO, alTocar: false }).setVelocityY(-150);
+    if (sueltaBomba) this.soltarPeligro('bomba-especial', enemigo.x, enemigo.y, { espera: CONFIG.ESPERA_BOMBA_FURIOSO, empujon: false }).setVelocityY(-150);
 
     if (this.reglas.cuentaBajas) {
       this.emitirEnemigosRestantes();
@@ -1805,6 +1846,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     p.rebotesExtra = ninja.mods.rebotesExtra;
     p.ultimoChoque = -Infinity;
     p.fuegoDejado = false;
+    pintarPeligro(this, p);  // Un fuego devuelto toma el color de su nuevo dueño
     p.setVelocity(vx, vy);
   }
 
@@ -1839,7 +1881,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     if (!bomba.active) return;
     const { x, y } = bomba;
     bomba.destroy();
-    this.explotar(x, y, { duenio: bomba.duenio, bando: BANDO.JUGADORES });
+    this.explotar(x, y, { duenio: bomba.duenio, bando: bomba.bando ?? BANDO.JUGADORES });
   }
 
   // Empuja todo lo cercano. La de un jugador aturde o mata demonios; la de los demonios golpea a los jugadores.
@@ -1891,7 +1933,6 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     if (gravedad) proyectil.body.setGravityY(gravedadY);
     proyectil.body.setCircle(3, (proyectil.width - 6) / 2, (proyectil.height - 6) / 2);
     proyectil.setVelocity(vx, vy);
-    proyectil.atraviesaBloques = false;
     prepararProyectil(proyectil, { seRompeAlGolpear: true });  // El tiro de un demonio se rompe al pegar
     proyectil.nacimiento = this.time.now;
     proyectil.rebotesRestantes = this.modsGlobal.rebotesEnemigos;
@@ -1906,9 +1947,8 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     onda.setDepth(PROFUNDIDAD.PELIGROS);
     onda.setVelocity(vx, 0);
     onda.setFlipX(vx < 0);
-    onda.atraviesaBloques = true;
     onda.sinParry = true;  // Va por el piso: se salta
-    prepararProyectil(onda);  // Atraviesa todo: no se rompe al pegar
+    prepararProyectil(onda, { alChocarPared: 'atraviesa' });  // Atraviesa todo: no se rompe al pegar
     onda.nacimiento = this.time.now;
     return onda;
   }
@@ -1930,7 +1970,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   // contra su cara (sacarDeLaPared) y choca como cualquiera. Si igual queda metido en un bloque (nació en una pared
   // sin nadie atrás), se rompe ahí. Se llama después de darle su tamaño. Devuelve si se rompió.
   acomodarEnPared(proyectil, desdeX = proyectil.x) {
-    if (!proyectil || !proyectil.active || proyectil.atraviesaBloques) return false;
+    if (!proyectil || !proyectil.active || comportamiento(proyectil, 'alChocarPared') === 'atraviesa') return false;
     sacarDeLaPared(this, proyectil, desdeX);
     const b = proyectil.body;
     const adentro = this.bloquesFisicos.getChildren().some(({ body, esOneWay }) => !esOneWay
@@ -2006,7 +2046,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     this.efectoChispas(proyectil.x, proyectil.y, 0xffffff);
     Sonido.efecto(this, 'snd-parry', 0.4, { rate: 1.3 });
     if (proyectil.esTalisman !== undefined) proyectil.lanzador = null;  // Un ítem pisado deja de ser proyectil
-    else if (!proyectil.atraviesaBloques) romperProyectil(this, proyectil);
+    else if (comportamiento(proyectil, 'alChocarPared') !== 'atraviesa') romperProyectil(this, proyectil);
     return true;
   }
 

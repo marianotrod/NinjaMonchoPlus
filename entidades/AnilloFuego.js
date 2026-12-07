@@ -8,7 +8,9 @@
 // las paredes) lo resuelve el Resolvedor como un golpe 'anillo' (en la Recolección aturde, en la Cacería mata), los
 // tiros enemigos se paran como con el parry, las monedas y talismanes salen empujados como proyectiles de quien tiró y
 // el compañero sale empujado (con fuego amigo, golpeado). Moncho no queda protegido mientras giran.
-import { CONFIG, PROFUNDIDAD } from '../config.js';
+import { BANDO, CONFIG, PROFUNDIDAD } from '../config.js';
+import { DIBUJOS_FUEGO } from '../datos/Graficos.js';
+import { dibujoDePeligro } from '../mundo/Peligros.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { crearGolpe, resolverGolpe } from '../reglas/Resolvedor.js';
 import { Sonido } from '../sistemas/Sonido.js';
@@ -16,7 +18,8 @@ import { efecto as anotarPergamino } from '../sistemas/Registro.js';
 
 export const ARMA_ANILLO = 'anilloFuego';
 
-// Cae en vez de una moneda (spawnearMoneda), una sola vez por nivel
+// Cae en vez de una moneda (spawnearMoneda), una sola vez por nivel, y cae como ella (caerComoMoneda). Antes flotaba
+// con un tween que le ganaba a la gravedad: quedaba trabado arriba, fuera de la pantalla
 export function puedeCaerAnillo(escena) {
   return !!escena.modsGlobal.anilloFuego && !escena.anilloSalio && Math.random() < CONFIG.ANILLO_FUEGO.prob;
 }
@@ -25,10 +28,9 @@ export function soltarAnillo(escena, x = Phaser.Math.Between(32, 480), y = -8) {
   escena.anilloSalio = true;
   anotarPergamino(escena, 'anilloFuego', { cae: true });
   const item = escena.armasSueltas.create(x, y, 'ItemArmaFuego');
-  item.setDepth(PROFUNDIDAD.PELIGROS).setBounce(0.3);
-  item.setCollideWorldBounds(true);
+  item.setDepth(PROFUNDIDAD.PELIGROS);
+  escena.caerComoMoneda(item);
   item.armaTemporal = ARMA_ANILLO;
-  escena.tweens.add({ targets: item, y: '-=2', duration: 300, yoyo: true, repeat: -1 });
   return item;
 }
 
@@ -85,8 +87,8 @@ function cargarAnillo(escena, ninja) {
 // Las llamas en cruz dan una vuelta entera alrededor de Moncho (lo siguen si se mueve) en 'duracion' ms, a la
 // distancia radioEn(t) (t de 0 a 1); alPaso(radio) en cada cuadro. Al terminar desaparecen.
 function girarLlamas(escena, ninja, duracion, radioEn, alPaso = () => {}) {
-  const { llamas, color } = CONFIG.ANILLO_FUEGO;
-  const hoja = color === 'azul' ? 'ArmaFuegoAzul' : 'ArmaFuegoAmarillo';
+  const { llamas } = CONFIG.ANILLO_FUEGO;
+  const hoja = dibujoDePeligro(escena, BANDO.JUGADORES, DIBUJOS_FUEGO.anillo);  // Azul; con fuego amigo, magenta
   const sprites = Array.from({ length: llamas }, () => escena.add.sprite(ninja.x, ninja.y, hoja, 0).setDepth(PROFUNDIDAD.NINJA + 1));
   const cuadros = escena.textures.get(hoja).frameTotal - 1;  // Sin el cuadro __BASE
   const inicio = escena.time.now;

@@ -1,8 +1,9 @@
 // Peligros.js
 // Todo lo que vuela y daña lleva un aura de llama y deja una estela, las dos del color de a quién daña:
-//   rosa neón: a los jugadores (proyectiles de enemigos, bolas de fuego)
-//   azul eléctrico: a los demonios (lo que tira o empuja un jugador)
-//   a todos (lo de un jugador con fuego amigo o daño propio): rosa como lo que daña a los jugadores, porque también te daña
+//   naranja: a los jugadores (proyectiles de enemigos, el fuego del mapa)
+//   azul: a los demonios (lo que tira o empuja un jugador)
+//   magenta: a todos (lo de un jugador con fuego amigo o daño propio)
+// Los mismos tres colores valen para los dibujos del fuego (bolas, llamas, anillo): dibujoDePeligro.
 // Vale para los proyectiles, los ítems lanzados y los enemigos lanzados por el boulder. Cuando deja de ser peligroso
 // (un ítem que frena o se pisa) o deja de ser letal (FISICA.itemLetal: ya no daña), pierde las dos y vuelve a su capa.
 // El aura es graficos/aura.png (blanca: se tiñe acá). Colores en COLORES_PELIGRO; se apagan en FISICA.auraPeligro y estelaPeligro.
@@ -15,11 +16,23 @@ import { itemLetal } from '../reglas/Resolvedor.js';
 const CAPA_RASTRO = PROFUNDIDAD.RASTRO_PELIGRO;  // Lo que vuela y daña va delante de Moncho
 const CAPA_PELIGRO = PROFUNDIDAD.PELIGROS;
 
-// bando: el de quien lo lanzó
-export function colorDePeligro(escena, bando) {
-  if (bando === BANDO.DEMONIOS) return COLORES_PELIGRO.A_JUGADORES;
+// A quién daña lo que lanzó un bando: 'A_JUGADORES', 'A_DEMONIOS' o 'A_TODOS' (las claves de COLORES_PELIGRO)
+export function aQuienDaña(escena, bando) {
+  if (bando === BANDO.DEMONIOS) return 'A_JUGADORES';
   const { fuegoAmigo, dañoPropio } = escena.modsGlobal;
-  return fuegoAmigo || dañoPropio ? COLORES_PELIGRO.A_TODOS : COLORES_PELIGRO.A_DEMONIOS;
+  return fuegoAmigo || dañoPropio ? 'A_TODOS' : 'A_DEMONIOS';
+}
+
+export const colorDePeligro = (escena, bando) => COLORES_PELIGRO[aQuienDaña(escena, bando)];
+
+// dibujos: uno por cada a quién daña (DIBUJOS_FUEGO en datos/Graficos.js)
+export const dibujoDePeligro = (escena, bando, dibujos) => dibujos[aQuienDaña(escena, bando)];
+
+// Lo que tiene dibujos por color (objeto.dibujos) toma el de su bando: al nacer y al cambiar de dueño (parry)
+export function pintarPeligro(escena, objeto) {
+  if (!objeto.dibujos) return;
+  const dibujo = dibujoDePeligro(escena, objeto.bando, objeto.dibujos);
+  if (escena.textures.exists(dibujo)) objeto.setTexture(dibujo);  // Sin ese dibujo todavía, queda el que tiene
 }
 
 // Por grupo, el bando de quien volvió peligroso al objeto, o null si ahora no daña

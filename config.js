@@ -52,9 +52,10 @@ export const BANDO = { JUGADORES: 'jugadores', DEMONIOS: 'demonios' };
 
 // Color de lo que golpea: azul daña a los enemigos, rojo a los jugadores y negro a todos (con fuego amigo)
 export const COLORES = { JUGADORES: 0x60a5fa, DEMONIOS: 0xf87171, TODOS: 0x4b5563, INMORTAL: 0xfacc15 };
-// Aura y estela de todo lo que vuela y daña: del color de a quién daña (mundo/Peligros.js)
+// Aura y estela de todo lo que vuela y daña, y el dibujo del fuego: del color de a quién daña (mundo/Peligros.js).
+// Naranja a los jugadores, azul a los demonios, magenta a todos (lo tuyo con fuego amigo o daño propio)
 // SIN_PARRY: el contorno de lo que la katana no puede parar (proyectil.sinParry); todo lo demás se para
-export const COLORES_PELIGRO = { A_JUGADORES: 0xff3df0, A_DEMONIOS: 0x00b3ff, A_TODOS: 0xff3df0, SIN_PARRY: 0xb6ff00 };
+export const COLORES_PELIGRO = { A_JUGADORES: 0xff8c1a, A_DEMONIOS: 0x00b3ff, A_TODOS: 0xff3df0, SIN_PARRY: 0xb6ff00 };
 
 export const MUNDO = {
   columnas: 34, filas: 20, columnasOcultas: 1, filasOcultas: 2, tile: 16,
@@ -145,6 +146,9 @@ export const CONFIG = {
   PLATAFORMA_ANCHO: 3,          // Doble salto nivel 2: tiles de la plataforma fantasma
   PLATAFORMA_DURACION: 3000,    // Lo que dura la plataforma fantasma (ms); el último segundo titila
   BOLA_CELESTE_DURACION: 2500,  // Caída pesada nivel 2: lo que vive cada bola celeste (ms)
+  // Todo lo que cae en vez de una moneda (moneda, mina, bomba especial, anillo) cae igual: desde arriba en una x al azar,
+  // con este rebote y un empujón de costado (px/s, hacia un lado al azar). Donde queda, queda
+  CAIDA_COMO_MONEDA: { rebote: 0.75, empuje: [25, 80] },
   PROB_MINA: 0.1,               // Con el pergamino: probabilidad de que caiga una mina en vez de una moneda
   PROB_BOMBA_ESPECIAL: 0.1,     // Con el pergamino: lo mismo con la bomba especial
   ESPERA_BOMBA_ESPECIAL: 4000,  // La bomba especial explota sola después de esto (ms)
@@ -156,12 +160,12 @@ export const CONFIG = {
   // Anillo de fuego (entidades/AnilloFuego.js). Al agarrarlo, 'carga': las llamas arrancan a carga.radio px, dan una vuelta
   // y se juntan sobre Moncho en carga.duracion ms (arrancan lento y se aceleran, como chupadas). Cada tiro: salen de Moncho
   // disparadas, dan una vuelta y frenan al abrirse hasta 'radio' px en 'duracion' ms, quemando todo lo que queda adentro.
-  // color: 'amarillo' o 'azul' (graficos/ArmaFuegoAmarillo/Azul.png). sonido del tiro: sonidos/anillo_tiro.wav
+  // El color de las llamas sale de a quién daña (mundo/Peligros.js). sonido del tiro: sonidos/anillo_tiro.wav
   // (29_ruido_medio) una vez por cada velocidad (1: normal; más rápido es más agudo, menos es más grave). Cada una empieza
   // cuando a la anterior le falta 'solape' (0.3: el último 30%) para terminar: un poco superpuestas. rapidez multiplica
   // todas las velocidades (más corto y más agudo, con la misma forma). sonidoCarga: al agarrarlo (sonidos/anillo_carga.wav,
   // 38_ruido_largo_con_pitido_final)
-  ANILLO_FUEGO: { prob: 0.05, municion: 3, radio: 56, duracion: 400, llamas: 4, cooldown: 500, color: 'amarillo',
+  ANILLO_FUEGO: { prob: 0.05, municion: 3, radio: 56, duracion: 400, llamas: 4, cooldown: 500,
     carga: { radio: 72, duracion: 500 }, sonido: { velocidades: [1.5, 1.3, 1.15], rapidez: 1.2, solape: 0.5, volumen: 0.5 },
     sonidoCarga: { velocidad: 0.9, volumen: 0.5 } },
   ESPERA_BOMBA_FURIOSO: 1800,   // Pergamino negativo: la bomba que suelta un furioso al morir explota después de esto (ms)

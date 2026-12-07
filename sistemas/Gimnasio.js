@@ -403,10 +403,9 @@ export function spawnearJefe(tipo) {
   return escena.jefe;
 }
 
+// Cae como en el juego: desde arriba, como una moneda
 function soltarItemAnillo() {
-  const escena = escenaActual;
-  const j = escena.jugador;
-  return soltarAnillo(escena, Phaser.Math.Clamp(j.x + (j.flipX ? -40 : 40), 24, 488), Math.max(8, j.y - 60));
+  return soltarAnillo(escenaActual);
 }
 
 function borrarEnemigos() {
@@ -588,8 +587,13 @@ function pintar() {
     ...TIPOS_ARMA.map(t => boton(t, () => { equipar(t); pintar(); }, armaActual === t ? 'activo' : '')),
     boton('sin arma', () => { equipar(null); pintar(); }, !armaActual ? 'activo' : ''), inf
   ));
-  // El ítem del anillo de fuego cae cerca de Moncho, como si saliera en vez de una moneda (sin el pergamino ni la chance)
-  panel.append(fila(boton('+ ítem anillo de fuego', () => { soltarItemAnillo(); pintar(); })));
+  // Lo que cae en vez de una moneda, como en el juego: desde arriba (sin el pergamino ni la chance)
+  panel.append(fila(
+    boton('+ moneda', () => escenaActual.spawnearMoneda({ conPeligros: false })),
+    boton('+ mina', () => escenaActual.soltarPeligro('mina')),
+    boton('+ bomba', () => escenaActual.soltarPeligro('bomba-especial')),
+    boton('+ ítem anillo de fuego', () => { soltarItemAnillo(); pintar(); })
+  ));
 
   // Pergaminos: los modificadores que dejan, editables (no van al archivo de ajustes: son de la partida)
   panel.append(titulo('Pergaminos'));

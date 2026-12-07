@@ -9,6 +9,7 @@ import { BANDO, CONFIG } from '../config.js';
 import { PROTECCION, crearGolpe, resolverGolpe } from '../reglas/Resolvedor.js';
 import { todosLosNiveles, validarNivel } from '../mundo/Niveles.js';
 import { crearBola, escupirFuego } from '../mundo/Fuego.js';
+import { comportamiento } from '../entidades/Armas.js';
 import { tomarEfecto } from '../reglas/Pergaminos.js';
 import { EVENTOS } from '../datos/Eventos.js';
 import { Sonido } from './Sonido.js';
@@ -83,7 +84,7 @@ export function instalarPuertaPruebas(game) {
     },
     fuego: () => {
       const s = juego();
-      return { tiles: s.tilesFuego.length, bolas: s.proyectilesDe(BANDO.DEMONIOS).filter(p => p.rebota).length, llamas: s.llamas.countActive(true) };
+      return { tiles: s.tilesFuego.length, bolas: s.proyectilesDe(BANDO.DEMONIOS).filter(p => comportamiento(p, 'dejaLlama')).length, llamas: s.llamas.countActive(true) };
     },
     escupirFuego(i = 0) {
       const s = juego();
@@ -119,9 +120,9 @@ export function instalarPuertaPruebas(game) {
     cartas: () => (juego().cartas ? window.prueba.cartasLibres().map(c => ({ ...c.datos, x: Math.round(c.x), y: Math.round(c.y), encadenada: !!c.encadenada })) : []),
     tomados: () => JSON.parse(JSON.stringify(juego().partida.tomados)),
     spawn: (n = 1) => ({ ...juego().spawns[n - 1] }),
-    peligros: () => juego().peligros.getChildren().map(p => ({ tipo: p.texture.key, x: Math.round(p.x), y: Math.round(p.y) })),
+    peligros: () => juego().peligrosEnJuego().map(p => ({ tipo: p.texture.key, x: Math.round(p.x), y: Math.round(p.y) })),
     soltarPeligro(tipo, x, y) {
-      juego().soltarPeligro(tipo, x, y);
+      juego().soltarPeligro(tipo, x, y, { empujon: false });  // Donde lo pide la prueba, sin el empujón de costado
       return true;
     },
     // Cambia un valor de config.js mientras dura la prueba (por ejemplo, para no esperar 6 segundos de furia)

@@ -11,12 +11,13 @@ Armada el 2026-12-06 (después del commit 04f1a12).
    `mundo/CargadorNivel.js`): nace adelante de quien lo tira, como siempre (sin retraso), y si hay un bloque sólido en
    el medio, contra su cara; choca como cualquiera. Si igual queda metido (nació en una pared sin nadie atrás), se rompe.
 2. ~~**El arma recién tirada se oculta**~~ Hecho: ya no hace falta (se fue `ocultarAlSalir`).
-3. **El dibujo de la bomba se parte en bola y chispas** para que el brillo de peligro no tiemble (`separarBomba` en
-   `escenas/BootScene.js`, `ponerChispas` en `entidades/Armas.js`). Si se apaga el brillo de las armas, se puede sacar;
-   si no, generalizarlo a cualquier dibujo con partes que cambian.
-4. **El fuego pregunta `tipo === 'bolaAzul'`** para el color de la llama, y usa `p.rebota` (rebota en los bloques), que
-   se confunde con el `alTocar: 'rebota'` del comportamiento (`mundo/Fuego.js`). Pasarlo al comportamiento
-   (por ejemplo `dejaLlama`) y renombrar `rebota`.
+3. ~~**El dibujo de la bomba se parte en bola y chispas**~~ Se deja como está (2026-12-06, Mariano): con el brillo apagado
+   ya no hace falta, pero no molesta, la estela casi no cambia, y si se vuelve a prender el brillo ya está resuelto
+   (`separarBomba` en `escenas/BootScene.js`, `ponerChispas` en `entidades/Armas.js`).
+4. ~~**El fuego pregunta `tipo === 'bolaAzul'`**~~ Hecho (2026-12-06): `dejaLlama` y `alChocarPared` ('choca',
+   'rebota' o 'atraviesa', que reemplaza a `rebota` y a `atraviesaBloques`) son del comportamiento. El dibujo del fuego
+   sale de a quién daña (`dibujoDePeligro` en `mundo/Peligros.js`, `DIBUJOS_FUEGO` en `datos/Graficos.js`): naranja a
+   los jugadores, azul a los demonios, magenta a todos; los mismos colores que la estela. Sin tintes.
 5. **Jefes con números en el código:** el rey tira 7 por ráfaga y los demás 5; el espectro invoca espíritus cada dos
    ráfagas (`entidades/Jefe.js`, `iniciarRafaga`). Moverlo a los datos de `JEFES`.
 6. **Animaciones de enemigos con excepciones:** `preparaArco` no descuenta el último cuadro (`duracionDe`); el samurái

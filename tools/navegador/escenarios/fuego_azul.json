@@ -31,11 +31,20 @@
     {"verificar": "contra la pared no deja fuego", "eval": "({ naranjas: naranjas().length })", "espera": {"naranjas": 0}},
     {"eval": "(prueba.ponerModGlobal('proyectilDejaBola', false), true)"},
 
+    {"eval": "(S.llamas.clear(true, true), window.b = Fu.crearBola(S, 200, 200, 0, 0), window.antes = b.texture.key, S.devolverProyectil(S.jugador, b), b.setVelocity(0, 0), true)"},
+    {"verificar": "una bola de fuego devuelta con el parry pasa a ser tuya: azul", "eval": "({ antes, despues: b.texture.key, bando: b.bando })", "espera": {"antes": "bola-fuego", "despues": "bola-fuegoAzul", "bando": "jugadores"}},
+    {"hasta": "!b.active", "timeout": 3000, "nombre": "la bola devuelta se queda quieta"},
+    {"verificar": "y al quedar quieta deja una llama azul", "eval": "({ azules: azules().length, naranjas: naranjas().length })", "espera": {"azules": 1, "naranjas": 0}},
+
     {"eval": "(prueba.completarRecoleccion(), true)"},
     {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "empieza la Cacería"},
     {"wait": 600},
     {"eval": "(prueba.sinEnemigos(), prueba.proteger(1), prueba.ponerJugador(1, 40, 264), Fu.encenderLlama(S, 300, 272, S.jugador), window.e = S.enemigos.getChildren()[prueba.crearEnemigo('demonio_caminante', 300, 264)], e.intocable = false, e.escudo = false, true)"},
     {"hasta": "!e.active || e.muerto", "timeout": 1500, "nombre": "el demonio pisa la llama azul en la Cacería"},
-    {"verificar": "en la Cacería, la llama azul mata", "eval": "({ muerto: !e.active || !!e.muerto })", "espera": {"muerto": true}}
+    {"verificar": "en la Cacería, la llama azul mata", "eval": "({ muerto: !e.active || !!e.muerto })", "espera": {"muerto": true}},
+
+    {"eval": "(prueba.sinEnemigos(), S.llamas.clear(true, true), prueba.ponerModGlobal('fuegoAmigo', true), true)"},
+    {"verificar": "con fuego amigo, el fuego de un jugador es magenta (daña a todos) y el de los demonios sigue naranja", "eval": "(() => { const b = Fu.crearBolaAzul(S, S.jugador, 200, 150, 0, 0); const c = Fu.crearBolaCeleste(S, S.jugador, 220, 150, 0, 0); Fu.encenderLlama(S, 300, 272, S.jugador); Fu.encenderLlama(S, 340, 272); const ll = S.llamas.getChildren(); const r = { bola: b.texture.key, celeste: c.texture.key, llama: ll[0].texture.key, demonio: ll[1].texture.key }; b.destroy(); c.destroy(); S.llamas.clear(true, true); return r; })()", "espera": {"bola": "bola-fuegoMagenta", "celeste": "bola-fuegoMagenta", "llama": "llamaMagenta", "demonio": "llama"}},
+    {"eval": "(prueba.ponerModGlobal('fuegoAmigo', false), true)"}
   ]
 }

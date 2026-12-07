@@ -22,7 +22,7 @@
     {"down": "ArrowDown"},
     {"hasta": "prueba.proyectiles().jugador.filter(p => p.tipo === 'bolaCeleste').length === 2", "timeout": 1500, "nombre": "la caída pesada toca el piso"},
     {"up": "ArrowDown"},
-    {"verificar": "caída pesada nivel 2: al golpear el piso salen dos bolas celestes del jugador", "eval": "window.escena.proyectilesDe('jugadores').filter(p => p.tipo === 'bolaCeleste').every(p => p.tintTopLeft === 0x7dd3fc)"},
+    {"verificar": "caída pesada nivel 2: al golpear el piso salen dos bolas azules del jugador, con su dibujo (sin tinte)", "eval": "window.escena.proyectilesDe('jugadores').filter(p => p.tipo === 'bolaCeleste').every(p => p.texture.key === 'bola-fuegoAzul' && !p.isTinted)"},
     {"eval": "(prueba.crearEnemigo('lanzador', 104, 264), prueba.crearEnemigo('lanzador', 296, 264), prueba.ponerJugador(1, 200, 150), true)"},
     {"press": "ArrowDown", "delay": 40},
     {"down": "ArrowDown"},

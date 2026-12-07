@@ -1,11 +1,14 @@
 // Fuego.js
 // Los tiles de fuego escupen bolas al azar por sus caras libres. Una bola rebota, pierde el impulso rápido y, cuando
-// queda quieta sobre algo, se convierte en una llama que se apaga sola.
-// Fuego naranja: de los demonios (te golpea, enfurece a los demonios). Fuego azul: de un jugador (pergamino fuegoAzul):
-// golpea a los demonios con las reglas de la fase y a vos solo con fuego amigo. Los pergaminos de fuego valen para los dos.
+// queda quieta sobre algo, se convierte en una llama que se apaga sola (comportamiento dejaLlama).
+// El fuego de los demonios y del mapa te golpea y enfurece a los demonios. El de un jugador (pergamino fuegoAzul, bolas
+// de la caída pesada, un tiro de fuego devuelto) golpea a los demonios con las reglas de la fase y a vos solo con fuego
+// amigo. El dibujo sale de a quién daña (DIBUJOS_FUEGO): naranja, azul o magenta. Los pergaminos de fuego valen para todos.
 import { BANDO, CONFIG, PROFUNDIDAD } from '../config.js';
+import { DIBUJOS_FUEGO } from '../datos/Graficos.js';
 import { efecto as anotarPergamino } from '../sistemas/Registro.js';
-import { prepararProyectil } from '../entidades/Armas.js';
+import { comportamiento, prepararProyectil } from '../entidades/Armas.js';
+import { dibujoDePeligro, pintarPeligro } from './Peligros.js';
 
 const REBOTE_BOLA = 0.45;
 const FRENO_BOLA = 50;           // Rozamiento horizontal (px/s²), para que termine quieta
@@ -29,14 +32,39 @@ const probabilidad = (escena, p) => Math.min(1, p * frecuenciaFuego(escena));
 
 const proximaBola = (escena, ahora) => ahora + Phaser.Math.Between(CONFIG.FUEGO_ESPERA_MIN, CONFIG.FUEGO_ESPERA_MAX) / frecuenciaFuego(escena);
 
+// Una bola que rebota en todo y al quedar quieta deja una llama
+const BOLA_QUE_PRENDE = { alChocarPared: 'rebota', pisaPasarelas: true, dejaLlama: true };
+
+// Lo común a todas las bolas de fuego: su dibujo, su cuerpo y su caída
+function armarBola(escena, bola, vx, vy) {
+  bola.dibujos = DIBUJOS_FUEGO.bola;
+  pintarPeligro(escena, bola);
+  bola.body.setAllowGravity(true);
+  bola.body.setGravityY(200);
+  bola.body.setCircle(RADIO_BOLA, 1, 1);
+  bola.setBounce(REBOTE_BOLA);
+  bola.setVelocity(vx, vy);
+  return bola;
+}
+
 export function crearBola(escena, x, y, vx, vy) {
   const bola = escena.dispararProyectilEnemigo(x, y, vx, vy, { gravedad: true });
   if (!bola) return null;
-  bola.setTexture('bola-fuego');
-  bola.body.setCircle(RADIO_BOLA, 1, 1);
-  bola.setBounce(REBOTE_BOLA);
+  prepararProyectil(bola, { ...BOLA_QUE_PRENDE, seRompeAlGolpear: true });
+  armarBola(escena, bola, vx, vy);
   bola.setDragX(FRENO_BOLA);
-  bola.rebota = true;
+  return bola;
+}
+
+// Una bola de un jugador
+function bolaDe(escena, duenio, x, y, tipo, datos) {
+  const bola = escena.proyectiles.create(x, y, DIBUJOS_FUEGO.bola.A_DEMONIOS);
+  bola.bando = BANDO.JUGADORES;
+  bola.tipo = tipo;
+  prepararProyectil(bola, datos);
+  bola.duenio = duenio;
+  bola.golpeados = new Set();
+  bola.nacimiento = escena.time.now;
   return bola;
 }
 
@@ -66,50 +94,26 @@ export function escupirFuego(escena, tile) {
   }
 }
 
-// Caída pesada nivel 2: una bola como las del tile de fuego, pero del jugador: celeste y solo daña a los enemigos.
-// No deja llama: rebota unas veces y se apaga.
+// Caída pesada nivel 2: una bola como las del tile de fuego, pero del jugador: solo daña a los enemigos (salvo fuego
+// amigo). No deja llama: rebota unas veces y se apaga.
 export function crearBolaCeleste(escena, duenio, x, y, vx, vy) {
-  const bola = escena.proyectiles.create(x, y, 'bola-fuego');
-  bola.bando = BANDO.JUGADORES;
-  bola.tipo = 'bolaCeleste';
-  prepararProyectil(bola, { vida: CONFIG.BOLA_CELESTE_DURACION });
-  bola.duenio = duenio;
-  bola.golpeados = new Set();
-  bola.nacimiento = escena.time.now;
+  const bola = bolaDe(escena, duenio, x, y, 'bolaCeleste', { vida: CONFIG.BOLA_CELESTE_DURACION, pisaPasarelas: true });
   bola.rebotesRestantes = 3;
-  bola.body.setAllowGravity(true);
-  bola.body.setGravityY(200); // La misma caída que las bolas del tile de fuego
-  bola.body.setCircle(RADIO_BOLA, 1, 1);
-  bola.setBounce(REBOTE_BOLA);
-  bola.setVelocity(vx, vy);
-  bola.setTint(0x7dd3fc);
-  return bola;
+  return armarBola(escena, bola, vx, vy);
 }
 
-// Una bola azul: como las del tile de fuego, pero de un jugador. Rebota y al quedar quieta deja una llama azul
+// Como las del tile de fuego, pero de un jugador: rebota y al quedar quieta deja una llama
 export function crearBolaAzul(escena, duenio, x, y, vx, vy) {
-  const bola = escena.proyectiles.create(x, y, 'bola-fuegoAzul');
-  bola.bando = BANDO.JUGADORES;
-  bola.tipo = 'bolaAzul';
-  prepararProyectil(bola);
-  bola.duenio = duenio;
-  bola.golpeados = new Set();
-  bola.nacimiento = escena.time.now;
-  bola.rebotesRestantes = Infinity;
-  bola.fuegoDejado = true;  // Ya es fuego: no deja otra llama al tocar el piso, sino al frenar
-  bola.rebota = true;
-  bola.body.setAllowGravity(true);
-  bola.body.setGravityY(200);
-  bola.body.setCircle(RADIO_BOLA, 1, 1);
-  bola.setBounce(REBOTE_BOLA);
+  const bola = bolaDe(escena, duenio, x, y, 'bolaAzul', BOLA_QUE_PRENDE);
+  bola.rebotesRestantes = 0;
+  armarBola(escena, bola, vx, vy);
   bola.setDragX(FRENO_BOLA);
-  bola.setVelocity(vx, vy);
   return bola;
 }
 
-// duenio: el jugador, si es fuego azul (sin dueño, naranja)
+// duenio: el jugador, si el fuego es de un jugador (sin dueño, de los demonios)
 export function encenderLlama(escena, x, piso, duenio = null) {
-  const textura = duenio ? 'llamaAzul' : 'llama';
+  const textura = dibujoDePeligro(escena, duenio ? BANDO.JUGADORES : BANDO.DEMONIOS, DIBUJOS_FUEGO.llama);
   const llama = escena.llamas.create(x, piso - 8, textura).setDepth(PROFUNDIDAD.PELIGROS);
   if (duenio) {
     llama.bando = BANDO.JUGADORES;
@@ -139,19 +143,19 @@ export function encenderLlama(escena, x, piso, duenio = null) {
 }
 
 function apagarBolasQuietas(escena) {
-  escena.proyectiles.getChildren().filter(p => p.rebota && (p.bando === BANDO.DEMONIOS || p.tipo === 'bolaAzul')).forEach(bola => {
+  escena.proyectiles.getChildren().filter(p => comportamiento(p, 'dejaLlama')).forEach(bola => {
     const apoyada = bola.body.blocked.down || bola.body.touching.down;
     if (!apoyada || Math.abs(bola.body.velocity.y) > QUIETA) return;
-    encenderLlama(escena, bola.x, bola.body.bottom, bola.tipo === 'bolaAzul' ? bola.duenio : null);
+    encenderLlama(escena, bola.x, bola.body.bottom, bola.bando === BANDO.JUGADORES ? bola.duenio : null);
     bola.destroy();
   });
 }
 
 // Lo primero que toca el piso deja fuego (no las paredes ni el techo): los tiros enemigos con proyectilDejaBola (naranja)
-// y lo que tira o empuja un jugador con fuegoAzul (azul). Una vez por tiro (un tiro devuelto es nuevo).
-// piso: la altura del piso que tocó
+// y lo que tira o empuja un jugador con fuegoAzul. Una vez por tiro (un tiro devuelto es nuevo). Lo que ya es fuego
+// (dejaLlama) la deja al frenar, no al tocar el piso. piso: la altura del piso que tocó
 export function fuegoAlPiso(escena, objeto, piso) {
-  if (objeto.fuegoDejado || objeto.atraviesaBloques) return;
+  if (objeto.fuegoDejado || comportamiento(objeto, 'dejaLlama') || comportamiento(objeto, 'alChocarPared') === 'atraviesa') return;
   const deJugador = objeto.bando === BANDO.JUGADORES || (objeto.lanzador && objeto.lanzador.mods);
   const duenio = deJugador ? (objeto.duenio || objeto.lanzador) : null;
   if (deJugador ? !(duenio && duenio.mods && duenio.mods.fuegoAzul) : !escena.modsGlobal.proyectilDejaBola) return;

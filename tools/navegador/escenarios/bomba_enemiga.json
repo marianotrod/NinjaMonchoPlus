@@ -1,0 +1,42 @@
+{
+  "descripcion": "La bomba de los demonios (la especial que cae en vez de una moneda, la del furioso) es un tiro de los demonios: no explota al tocarla sino al terminarse la mecha, rebota en quien toca y lo aturde, tus tiros la empujan, el parry la apaga y con 'devolver con parry' pasa a ser tuya con la mecha al 75 %",
+  "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=ninguno&sinTiempo",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'", "timeout": 10000, "nombre": "arranca la Cacería"},
+    {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "Moncho en el piso"},
+    {"wait": 500},
+    {"eval": "(window.S = game.scene.getScene('NinjaMonchoScene'), window.J = S.jugadores[0], prueba.proteger(1), window.explosiones = [], window.orig = S.explotar, S.explotar = function (...a) { explosiones.push(a[2] && a[2].bando); return orig.apply(this, a); }, window.bomba = (x) => (prueba.soltarPeligro('bomba-especial', x, 240), S.proyectiles.getChildren().filter(p => p.tipo === 'bombaEspecial').at(-1)), prueba.configurar('ESPERA_BOMBA_ESPECIAL', 8000), prueba.ponerJugador(1, 60, 264), window.B = bomba(200), true)"},
+    {"wait": 700},
+    {"verificar": "es un tiro de los demonios, que cae y espera", "eval": "({ activa: B.active, bando: B.bando, cae: B.y > 240, explosiones: explosiones.length, peligros: prueba.peligros().length })", "espera": {"activa": true, "bando": "demonios", "cae": true, "explosiones": 0, "peligros": 1}},
+
+    {"eval": "(prueba.quitarProteccion(1), prueba.ponerJugador(1, B.x, 264), true)"},
+    {"wait": 300},
+    {"verificar": "tocarla no la hace explotar: rebota en Moncho y lo aturde", "eval": "({ activa: B.active, explosiones: explosiones.length, aturdido: !!J.aturdido, muerto: !!J.muerto })", "espera": {"activa": true, "explosiones": 0, "aturdido": true, "muerto": false}},
+    {"eval": "(B.destroy(), prueba.proteger(1), true)"},
+    {"hasta": "!J.aturdido", "timeout": 5000, "nombre": "se le pasa el aturdimiento"},
+
+    {"eval": "(prueba.ponerJugador(1, 150, 264), window.B = bomba(260), true)"},
+    {"wait": 900},
+    {"eval": "(B.setVelocity(0, 0), prueba.equipar(1, 'shuriken'), prueba.mirar(1, 1), prueba.disparar(1), true)"},
+    {"hasta": "B.body.velocity.x > 50", "timeout": 1500, "nombre": "el shuriken llega a la bomba"},
+    {"verificar": "tu tiro la empuja hacia donde iba, sin hacerla explotar ni volverla tuya", "eval": "({ activa: B.active, bando: B.bando, explosiones: explosiones.length })", "espera": {"activa": true, "bando": "demonios", "explosiones": 0}},
+
+    {"eval": "(B.destroy(), window.B = bomba(200), true)"},
+    {"wait": 700},
+    {"eval": "(S.pararProyectil(J, B), true)"},
+    {"verificar": "el parry, sin el pergamino, la apaga sin explotar", "eval": "({ activa: B.active, explosiones: explosiones.length })", "espera": {"activa": false, "explosiones": 0}},
+
+    {"eval": "(J.mods.parryDevuelve = true, window.B = bomba(200), true)"},
+    {"wait": 700},
+    {"eval": "(S.pararProyectil(J, B), J.mods.parryDevuelve = false, true)"},
+    {"verificar": "con 'devolver con parry' pasa a ser tuya, con la mecha al 75 %", "eval": "({ activa: B.active, bando: B.bando, duenio: B.duenio === J, mecha: B.vidaRestante > 5400 && B.vidaRestante <= 6000 })", "espera": {"activa": true, "bando": "jugadores", "duenio": true, "mecha": true}},
+
+    {"eval": "(B.destroy(), prueba.configurar('ESPERA_BOMBA_ESPECIAL', 500), window.B = bomba(300), true)"},
+    {"hasta": "explosiones.length === 1", "timeout": 2000, "nombre": "la bomba explota sola"},
+    {"verificar": "al terminarse la mecha explota, y la explosión es de los demonios", "eval": "({ activa: B.active, de: explosiones[0] })", "espera": {"activa": false, "de": "demonios"}},
+    {"eval": "(prueba.ponerJugador(1, 40, 264), window.M = S.soltarPeligro('mina', 260, 200), window.B = S.soltarBombaEnemiga(300, 200, { espera: 9000 }), M.setVelocityX(80), B.setVelocityX(-80), true)"},
+    {"hasta": "M.body.velocity.x === 0 && B.body.velocity.x === 0", "timeout": 6000, "nombre": "la mina y la bomba frenan"},
+    {"verificar": "la mina y la bomba que caen como una moneda rozan el piso como ella y quedan quietas", "eval": "({ mina: M.active && M.body.velocity.x, bomba: B.active && B.body.velocity.x })", "espera": {"mina": 0, "bomba": 0}},
+    {"eval": "(M.destroy(), B.destroy(), prueba.configurar('ESPERA_BOMBA_ESPECIAL', 4000), S.explotar = orig, true)"}
+  ]
+}

@@ -40,8 +40,7 @@ export const ARMAS = {
   // Munición y espera entre tiros en CONFIG.ANILLO_FUEGO
   anilloFuego: {
     temporal: true,
-    // Su ícono en el HUD, del color del anillo (CONFIG.ANILLO_FUEGO.color)
-    get icono() { return CONFIG.ANILLO_FUEGO.color === 'azul' ? 'icono-FuegoAzul' : 'icono-FuegoAmarillo'; }, rebotes: 0,
+    icono: 'icono-FuegoAzul', rebotes: 0,  // El ícono del HUD, siempre azul (las llamas cambian con el fuego amigo)
     get municion() { return CONFIG.ANILLO_FUEGO.municion; },
     get cooldown() { return CONFIG.ANILLO_FUEGO.cooldown; }
   }
@@ -63,16 +62,21 @@ const COMPORTAMIENTO = {
   alTocar: 'golpea',        // A quien toca: 'golpea' o 'rebota' (rebota en él y lo aturde, sin romperse)
   seRompeAlGolpear: false,  // Se rompe al golpear a alguien o al detonar una mina
   pisaPasarelas: false,     // Se apoya en las pasarelas (si no, las atraviesa)
-  empujaItems: true,        // Empuja las monedas y los talismanes que toca
+  alChocarPared: 'choca',   // Contra los bloques: 'choca' (gasta un rebote o se rompe), 'rebota' (siempre) o 'atraviesa'
+  dejaLlama: false,         // Al quedar quieto sobre algo se apaga en una llama del color de a quién daña
+  empujaItems: true,        // Empuja las monedas y los talismanes que toca, y lo empujable
+  empujable: false,         // Los tiros de los jugadores que empujan ítems también lo empujan a él (las bombas, de quien sean)
   vuelve: false,            // Vuelve a su dueño, que lo agarra (el bumerán); nunca lo daña a la vuelta
   vida: Infinity,           // ms hasta que se termina (corre con el tiempo del juego: se frena en las pausas)
   alTerminar: 'desaparece', // Al terminarse la vida o los rebotes: 'desaparece' o 'explota'
   mecha: null               // { factor, minimo }: devuelto con el parry, la vida arranca de nuevo más corta
 };
+// La bomba, la de los jugadores y la de los demonios (NinjaMonchoScene.soltarBombaEnemiga)
+export const COMPORTAMIENTO_BOMBA = { alTocar: 'rebota', pisaPasarelas: true, alChocarPared: 'rebota', empujaItems: false, empujable: true, alTerminar: 'explota' };
 const COMPORTAMIENTO_ARMAS = {
   shuriken: { seRompeAlGolpear: true },
   bumeran: { vuelve: true },
-  bomba: { alTocar: 'rebota', pisaPasarelas: true, empujaItems: false, alTerminar: 'explota' }
+  bomba: COMPORTAMIENTO_BOMBA
 };
 export const comportamiento = (p, clave) => (p.comportamiento && p.comportamiento[clave] !== undefined ? p.comportamiento[clave] : COMPORTAMIENTO[clave]);
 
@@ -256,7 +260,8 @@ export function actualizarProyectiles(scene) {
       if (p.vidaRestante <= 0) { terminarProyectil(scene, p, false); return; }
     }
     if (p.bando === BANDO.DEMONIOS) {
-      const termino = scene.conWrap ? proyectilVencido(p, ahora) : (p.x < -24 || p.x > 536 || p.y > 310 || p.y < -60);
+      // Con wrap se vencen, salvo lo que tiene su propia vida (la bomba)
+      const termino = scene.conWrap ? comportamiento(p, 'vida') === Infinity && proyectilVencido(p, ahora) : (p.x < -24 || p.x > 536 || p.y > 310 || p.y < -60);
       if (termino) p.destroy();
       return;
     }
@@ -321,6 +326,20 @@ function buscarDemonio(scene, p) {
   const paso = Phaser.Math.DegToRad(giro) * scene.game.loop.delta / 1000;
   const nuevo = Phaser.Math.Angle.RotateTo(rumbo, deseado, paso);
   p.setVelocity(Math.cos(nuevo) * rapidez, Math.sin(nuevo) * rapidez);
+}
+
+// Un tiro de un jugador que empuja ítems empuja también lo empujable (las bombas, de quien sean) hacia donde va, con la
+// misma fuerza que a una moneda. No le cambia el dueño. Una vez por pasada.
+export const puedeEmpujar = (tiro, objetivo) => tiro !== objetivo && tiro.bando === BANDO.JUGADORES
+  && comportamiento(tiro, 'empujaItems') && comportamiento(objetivo, 'empujable');
+
+export function empujarProyectil(scene, a, b) {
+  const [tiro, objetivo] = puedeEmpujar(a, b) ? [a, b] : [b, a];
+  if (!puedeEmpujar(tiro, objetivo) || tiro.golpeados.has(objetivo)) return;
+  tiro.golpeados.add(objetivo);
+  const { fuerza, subidaMinima } = FISICA.empujeItem;
+  const angulo = Math.atan2(tiro.body.velocity.y, tiro.body.velocity.x);
+  objetivo.setVelocity(Math.cos(angulo) * fuerza, Math.min(subidaMinima, Math.sin(angulo) * fuerza));
 }
 
 // Un arma que toca una moneda o un talismán lo empuja hacia donde va (con la fuerza de la katana, FISICA.empujeItem) y
