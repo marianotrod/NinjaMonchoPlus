@@ -1,5 +1,5 @@
 {
-  "descripcion": "Cartas de la sala (5.13): íconos, la elegida sube, al terminar se revela con el nivel oscurecido y queda grabada en la pared",
+  "descripcion": "Cartas de la sala (5.13): íconos, la elegida sube con J1 o J2 arriba (del color de su Moncho), al terminar se revela con el nivel oscurecido y queda grabada en la pared",
   "query": "?debug&nivel=2&sala&mapa=sala-pergaminos",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'sala'", "timeout": 8000, "nombre": "arranca la sala"},
@@ -9,6 +9,7 @@
     {"shot": "sala"},
     {"eval": "(window.carta = S().cartas.getChildren()[1], window.y0 = carta.y, prueba.tocarCarta(1, 1))"},
     {"wait": 400},
+    {"verificar": "arriba de la elegida dice quién la agarró (J1, rojo, encima del texto)", "eval": "({ texto: carta.quien && carta.quien.text, color: carta.quien && carta.quien.style.color, encima: !!carta.quien && carta.quien.getBounds().bottom <= carta.textoPositivo.getBounds().top })", "espera": {"texto": "J1", "color": "#EF4444", "encima": true}},
     {"verificar": "la elegida sube un poco y queda a la vista; las demás se van", "eval": "({ sube: Math.round(y0 - carta.y), visible: carta.active, otras: S().cartas.getChildren().filter(c => c !== carta).every(c => !c.active || c.alpha < 0.5) })", "espera": {"sube": 8, "visible": true, "otras": true}},
     {"verificar": "el nivel se oscurece y los dos pergaminos quedan grabados en la pared izquierda (J1)", "eval": "({ sombra: S().children.list.some(o => o.type === 'Rectangle' && o.depth === 28), grabados: S().grabados.length, izquierda: S().grabados.every(g => g.x < 32), claves: S().grabados.map(g => g.texture.key).join() === `grabado-perg-${carta.datos.positivo},grabado-perg-${carta.datos.negativo}` })", "espera": {"sombra": true, "grabados": 2, "izquierda": true, "claves": true}},
     {"wait": 600},

@@ -749,9 +749,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     // Los últimos ms del aturdimiento parpadea: está por despertarse (CONFIG.DESPERTAR)
     avisarDespertar() {
         if (this.parpadeo) return;  // El de la entrada manda
-        const { aviso, cada, alfa } = CONFIG.DESPERTAR;
+        const { aviso, cada, alfa, saltitos } = CONFIG.DESPERTAR;
         const ahora = this.scene.time.now;
-        this.setAlpha(this.finAturdido - ahora < aviso && Math.floor(ahora / cada) % 2 ? alfa : 1);
+        const porDespertar = this.finAturdido - ahora < aviso;
+        this.setAlpha(porDespertar && Math.floor(ahora / cada) % 2 ? alfa : 1);
+        // Los que caminan se están reponiendo: saltitos rápidos en el lugar cada vez que tocan el piso
+        const apoyado = this.body.blocked.down || this.body.touching.down;
+        if (porDespertar && saltitos.alto > 0 && this.rasgos.caminante.activo && apoyado && !this.lanzado) {
+            this.setVelocity(0, -this.velocidadSalto(saltitos.alto));
+        }
     }
 
     // Al despertarse pegado a Moncho no lo daña: lo empuja hacia afuera

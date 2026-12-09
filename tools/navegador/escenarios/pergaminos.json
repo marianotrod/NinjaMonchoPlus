@@ -37,6 +37,7 @@
     {"verificar": "J1 toca una carta: se la lleva, se le aplica y queda quieto", "eval": "(() => { const t = prueba.tomados(); return prueba.cartas().length === 2 && t[cartaJ1.positivo][0] === 1 && t[cartaJ1.negativo][0] === 1; })()"},
     {"verificar": "la sala sigue mientras J2 no eligió", "eval": "prueba.estado().fase === 'sala'"},
     {"eval": "(window.libreJ2 = prueba.cartas().findIndex(c => !c.encadenada), window.cartaJ2 = prueba.cartas()[libreJ2], prueba.tocarCarta(2, libreJ2))"},
+    {"verificar": "arriba de cada elegida dice quién la agarró, del color de su Moncho (J1 rojo, J2 verde)", "eval": "(() => { const cs = window.game.scene.getScene('NinjaMonchoScene').cartas.getChildren().filter(c => c.quien); return { quien: cs.map(c => `${c.quien.text} ${c.quien.style.color}`).sort().join(', ') }; })()", "espera": {"quien": "J1 #EF4444, J2 #4ADE80"}},
     {"hasta": "prueba.enJuego() && prueba.estado().nivel === 2 && prueba.estado().fase !== 'sala'", "timeout": 6000, "nombre": "cuando eligen los dos, sigue el nivel 2"},
     {"verificar": "las cartas siguen tomadas en el nivel siguiente: son permanentes", "eval": "(() => { const t = prueba.tomados(); return t[cartaJ1.positivo][0] === 1 && t[cartaJ2.positivo][1] === 1; })()"}
   ]

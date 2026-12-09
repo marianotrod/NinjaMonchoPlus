@@ -563,6 +563,12 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     tomarCarta(this.partida, carta.datos, jugador.indice);
     Sonido.beep(this, 784, 0.1, 0.1);
     this.efectoChispas(carta.x, carta.y, 0xfde047);
+    // Quién la agarró: J1 o J2, del color de su Moncho, arriba de la carta (sube con ella)
+    const arriba = carta.textoPositivo.y - carta.textoPositivo.displayHeight - 2;
+    carta.quien = this.add.text(carta.x, arriba, i18n.jugador(jugador.indice), estilo(8, CONFIG.COLOR_JUGADOR[jugador.indice], {
+      stroke: '#000000', strokeThickness: 3
+    })).setOrigin(0.5, 1).setDepth(PROFUNDIDAD.CARTA + 3);
+    carta.partes.push(carta.quien);
     // La elegida queda a la vista y sube un poco
     this.tweens.add({ targets: carta.partes, y: '-=8', duration: 180, ease: 'Back.Out' });
     const quedan = this.jugadores.some(j => !j.eliminado && !j.congelado);

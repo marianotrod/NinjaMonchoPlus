@@ -100,7 +100,8 @@ export const CONFIG = {
   // Un demonio que se despierta del aturdimiento parpadea los últimos 'aviso' ms ('cada' ms prende y apaga, 'alfa' el
   // apagado). Si al despertarse está tocando a Moncho, no lo daña: lo empuja (x hacia afuera, y para arriba, durante 'duracion' ms) y por 'inmune' ms no
   // lo daña al tocarlo
-  DESPERTAR: { aviso: 500, cada: 80, alfa: 0.3, empuje: { x: 160, y: -180, duracion: 200 }, inmune: 300 },
+  // saltitos: los que caminan, durante el aviso y apoyados, dan saltitos de 'alto' px cada vez que tocan el piso (0: no)
+  DESPERTAR: { aviso: 500, cada: 80, alfa: 0.3, empuje: { x: 160, y: -180, duracion: 200 }, inmune: 300, saltitos: { alto: 3 } },
   // Lo que Moncho pisó no lo daña mientras sigan tocándose después del pisotón (hasta 'maximo' ms): así un jefe o un
   // demonio que sube no lo mata justo cuando se termina el parpadeo del pisotón
   PISADO_SIN_DAÑO: { maximo: 1500 },
@@ -124,6 +125,8 @@ export const CONFIG = {
   // tiro (el esqueleto, el arquero, el lanzador); el jefe avisa durante la espera antes de su ráfaga
   AVISO_DISPARO: { activo: true, anticipo: 350, signo: true, destello: true, sonido: true, colorSigno: '#FDE047', cada: 70 },
   ULTIMO_TALISMAN: { activo: true, color: 0xfde047, halo: { escala: 1.6, alfa: 0.8, latidos: 2 }, chispas: 900, hud: true },
+  // El color de cada jugador (el de su Moncho): J1 rojo, J2 verde. Por ejemplo, el J1/J2 sobre la carta que agarró en la sala
+  COLOR_JUGADOR: ['#EF4444', '#4ADE80'],
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
   // Un enemigo que camina parado donde no tiene lugar para caminar (un tile suelto) se queda quieto y gira cada tanto (ms, al azar entre los dos)

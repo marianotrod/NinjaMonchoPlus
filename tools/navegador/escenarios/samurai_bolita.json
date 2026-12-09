@@ -1,5 +1,5 @@
 {
-  "descripcion": "Samurái rodando (bolita): no frena en los bordes y baja escalones; contra una pared rebota con un brinco y queda aturdido un momento",
+  "descripcion": "Samurái rodando (bolita): no frena en los bordes y baja escalones; contra una pared rebota con un brinco y queda aturdido un momento; antes de despertarse da saltitos (CONFIG.DESPERTAR.saltitos)",
   "query": "?debug&nivel=2&mapa=n-piramide&enemigos=ninguno",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
@@ -18,7 +18,10 @@
     {"hasta": "e.aturdido", "timeout": 1500, "nombre": "llega a la pared"},
     {"wait": 100},
     {"verificar": "contra la pared rebota hacia atrás con un brinco y queda aturdido", "eval": "(clearInterval(mirar), { aturdido: e.aturdido, haciaAtras: e.body.velocity.x > 0, brinco: Math.round(yPiso - yMin) })", "espera": {"aturdido": true, "haciaAtras": true, "brinco": {"min": 8}}},
+    {"hasta": "e.aturdido && e.body.blocked.down && e.finAturdido - s.time.now < 600", "timeout": 3000, "nombre": "aturdido en el piso, por despertarse"},
+    {"eval": "(window.pisoY = e.body.bottom, window.alturaMax = 0, window.saltos = 0, window.enAire = false, window.espiaSaltos = setInterval(() => { if (!e.aturdido) return; const alto = pisoY - e.body.bottom; alturaMax = Math.max(alturaMax, alto); if (alto > 0.5 && !enAire) { saltos++; enAire = true; } if (alto <= 0.5) enAire = false; }, 5), true)"},
     {"hasta": "!e.aturdido", "timeout": 3000, "nombre": "se despierta"},
+    {"verificar": "antes de despertarse da saltitos rápidos de pocos px", "eval": "(clearInterval(espiaSaltos), { saltos, alto: Math.round(alturaMax) })", "espera": {"saltos": {"min": 3}, "alto": {"min": 2, "max": 5}}},
     {"verificar": "al rato se despierta y no vuelve a rodar enseguida", "eval": "({ accion: e.accion ? e.accion.tipo : null })", "espera": {"accion": null}}
   ]
 }
