@@ -7,13 +7,17 @@
 //   loop:    se repite; si no, queda en el último cuadro
 //   cae:     solo en 'muerto'. false: muere en su lugar (explota) y desaparece al terminar; si no, cae fuera de la pantalla
 //   espejo:  los cuadros están dibujados mirando al revés que el resto de la hoja: al cargar se dan vuelta
+//   sueltaEnElUltimo: solo enemigos. Lo que tira sale al llegar al último cuadro, que queda un momento (el brazo
+//            estirado): la acción dura hasta ahí. Si no está, la acción dura la animación entera
+//   alBajar: solo enemigos. Otra animación que reemplaza a esta desde que empieza a bajar de un salto y hasta que termina
+//            la acción (puede ser la misma si sube y baja igual)
 // Nombres que usa Moncho (NinjaSpriteSheet.png y NinjaCoopSprite.png, con los mismos números de cuadro):
 //   idle, poses, caminar, saltar, caer, caidaAlta, stun, lanzar, saltoPared, colgado, trepar, aterrizajeJusto, golpePiso,
 //   aturdidoPiso, rodar, combo1, combo2, combo3
 // Nombres que usan los enemigos (el que falte, se reemplaza por el comportamiento de antes):
 //   quieto, caminar, volar, preparaSalto, subir, caer, lanzar, aturdido, despertar, risa, muerto,
 //   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái),
-//   tambor (el pato azul tirando rayos)
+//   tambor (el pato azul tirando rayos), aviso (el anticipo antes de tirar, con el '!'; si no está, sigue como estaba)
 const MONCHO = {
   idle:            { cuadros: '9' },                           // Recién quieto
   // Quieto un rato (espera, ms): poses. fps 0.5 = cada pose dura 2 segundos
@@ -46,7 +50,7 @@ export const ANIMACIONES = {
     quieto:       { cuadros: '0-2', fps: 6, loop: true },
     risa:         { cuadros: '4-5', fps: 6, loop: true },  // Cuando mata a un ninja, si está en el piso
     caminar:      { cuadros: '7-12', fps: 10, loop: true },
-    lanzar:       { cuadros: '14-16', fps: 8 },            // La cuchilla sale al llegar al último cuadro
+    lanzar:       { cuadros: '14-16', fps: 8, sueltaEnElUltimo: true },  // La cuchilla sale al llegar al último cuadro
     preparaSalto: { cuadros: '18', fps: 7 },               // Lo que dura es lo que se agacha antes de saltar
     subir:        { cuadros: '19' },
     caer:         { cuadros: '21' },                       // Cayendo, o empujado como proyectil
@@ -59,14 +63,14 @@ export const ANIMACIONES = {
     risa:         { cuadros: '4-6', fps: 6, loop: true },
     caminar:      { cuadros: '8-13', fps: 10, loop: true },
     preparaArco:  { cuadros: '15', fps: 4 },               // Lo que dura es lo que apunta
-    disparar:     { cuadros: '17-19', fps: 10 },           // La flecha sale al llegar al último cuadro
+    disparar:     { cuadros: '17-19', fps: 10, sueltaEnElUltimo: true },  // La flecha sale al llegar al último cuadro
     preparaSalto: { cuadros: '21', fps: 7 },
     subir:        { cuadros: '23' },
     caer:         { cuadros: '25' },
     aturdido:     { cuadros: '27-28', fps: 8 },
     despertar:    { cuadros: '30-31', fps: 8 },
     muerto:       { cuadros: '33-36', fps: 8 },
-    brinco:       { cuadros: '38' },                       // Subiendo del primer brinco antes de la carga
+    brinco:       { cuadros: '38', alBajar: 'carga' },     // Sube del primer brinco estirado; al bajar, bolita
     carga:        { cuadros: '39-40', fps: 14, loop: true },  // Bolita: desde que baja del primer brinco y en el boulder roll
     preparaCarga: { cuadros: '21' }                        // Solo si la carga no tiene saltos
   },

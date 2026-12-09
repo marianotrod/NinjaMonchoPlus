@@ -29,7 +29,6 @@ export const Bestiario = {
     // En un tile suelto no intenta caminar: solo se da vuelta.
     'esqueleto': {
         textura: 'esqueleto',
-        cuadros: true,
         hp: 1,
         costoIA: 1,
         nivelMinimo: 2,
@@ -58,7 +57,6 @@ export const Bestiario = {
     // corre hacia adelante. La katana no le hace nada: primero hay que aturdirlo (proyectil, explosión o pisotón).
     'samurai': {
         textura: 'samurai',
-        cuadros: true,
         hp: 1,
         costoIA: 2,
         nivelMinimo: 3,
@@ -76,8 +74,10 @@ export const Bestiario = {
                 salto: -260,
                 // Carga (boulder roll): ve al ninja delante, brinca en el lugar (saltos: alturas en px, su altura y la mitad;
                 // al bajar del primero ya se hace bolita)
-                // y se larga a rodar. Sin saltos, espera 'aviso' ms
-                carga: { distancia: 128, saltos: [16, 8], aviso: 350, velocidad: 240, duracion: 700, espera: 1500 },
+                // y se larga a rodar. Sin saltos, espera 'aviso' ms. Rodando no frena en los bordes: cae al piso de abajo.
+                // choque: si da contra una pared rebota (vx hacia atrás, vy) y queda aturdido 'aturde' ms
+                carga: { distancia: 128, saltos: [16, 8], aviso: 350, velocidad: 240, duracion: 700, espera: 1500,
+                    choque: { aturde: 1200, vx: 70, vy: -160 } },
                 // Cada tanto se da vuelta hacia el ninja más cercano y tira una flecha en arco hacia adelante
                 // (sube empinada y cae). intervalo: cada cuánto (ms, al azar entre los dos); gravedad: la suya, más la del mundo
                 arco: { intervalo: [2500, 4500], vx: 130, vy: -230, gravedad: 300 },
@@ -91,7 +91,6 @@ export const Bestiario = {
     // toca el tambor y tira 'cantidad' rayos seguidos en línea recta (se pueden devolver con el parry)
     'pato_azul': {
         textura: 'PatoAzul',
-        cuadros: true,
         hp: 1,
         costoIA: 2,
         nivelMinimo: 2,

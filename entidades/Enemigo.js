@@ -282,6 +282,14 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         return this.scene.physics.overlapRect(xPiso, this.body.bottom + 1, 2, 4, false, true).length > 0;
     }
 
+    // Un bloque sólido del mapa pegado al costado (sin contar las pasarelas ni el piso de los pies)
+    hayParedHacia(direccion) {
+        const xAlLado = direccion > 0 ? this.body.right : this.body.left - 2;
+        const x = this.scene.conWrap ? envolverX(xAlLado) : xAlLado;
+        const bloques = this.scene.physics.overlapRect(x, this.body.top + 2, 2, this.body.height - 4, false, true);
+        return bloques.some(cuerpo => !(cuerpo.gameObject && cuerpo.gameObject.esOneWay));
+    }
+
     sobrePasarela() {
         const bloques = this.scene.physics.overlapRect(this.body.left + 2, this.body.bottom + 1, this.body.width - 4, 4, false, true);
         return bloques.length > 0 && bloques.every(cuerpo => cuerpo.gameObject && cuerpo.gameObject.esOneWay);
@@ -314,8 +322,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
                 if (objetivo) this.setFlipX(objetivo.x < this.x);
             }
             // Con animación, la cuchilla sale cuando llega a su último cuadro. Antes, el aviso (CONFIG.AVISO_DISPARO)
-            const animacion = this.tieneAnimacion('lanzar') && this.animaciones.lanzar;
-            const aviso = animacion ? duracionAnimacion(animacion) - 1000 / (animacion.fps ?? 10) : config.lanza.aviso;
+            const aviso = this.duracionDe('lanzar', config.lanza.aviso);
             this.anunciar(ahora, aviso, (cuando) => {
                 this.accion = { tipo: 'aviso', fin: cuando + aviso };
                 this.animar('lanzar', { reiniciar: true });
@@ -435,11 +442,12 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.accion = { tipo: 'anuncio', fin: ahora + anticipo, sigue };
     }
 
-    // Lo que tarda una animación hasta su último cuadro (ahí sale lo que tira); sin animación, 'porDefecto' ms
+    // Lo que tarda una animación entera, o hasta su último cuadro si suelta algo ahí (sueltaEnElUltimo);
+    // sin animación, 'porDefecto' ms
     duracionDe(nombre, porDefecto) {
         if (!this.tieneAnimacion(nombre)) return porDefecto;
         const animacion = this.animaciones[nombre];
-        return duracionAnimacion(animacion) - (nombre === 'preparaArco' ? 0 : 1000 / (animacion.fps ?? 10));
+        return duracionAnimacion(animacion) - (animacion.sueltaEnElUltimo ? 1000 / (animacion.fps ?? 10) : 0);
     }
 
     // Lo que dura un cuadro de una animación (el último queda un momento, con el brazo estirado)
@@ -464,8 +472,18 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     seguirAccion(config, ahora, enPiso) {
         const { accion } = this;
         if (accion.tipo === 'carga') {
-            const choco = this.body.blocked.left || this.body.blocked.right || this.body.touching.left || this.body.touching.right;
-            if (ahora < accion.fin && !choco && (!enPiso || this.hayPisoHacia(accion.direccion))) {
+            // Rodando no frena en los bordes: sigue y cae al piso de abajo. Contra una pared del mapa rebota y queda
+            // aturdido (carga.choque): ahí se le puede pegar
+            const tocaAdelante = accion.direccion < 0 ? (this.body.blocked.left || this.body.touching.left) : (this.body.blocked.right || this.body.touching.right);
+            const contraPared = tocaAdelante && this.hayParedHacia(accion.direccion);
+            const choco = this.body.touching.left || this.body.touching.right;
+            if (contraPared && config.carga.choque) {
+                const { aturde, vx, vy } = config.carga.choque;
+                this.proximaCarga = ahora + config.carga.espera;
+                this.aturdir(aturde, -accion.direccion * vx, vy);
+                return true;
+            }
+            if (ahora < accion.fin && !contraPared && !choco) {
                 this.setVelocityX(accion.direccion * config.carga.velocidad * this.multVelocidad);
                 return true;
             }
@@ -543,19 +561,9 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.accion = { tipo: 'risa', fin: this.scene.time.now + (config.risa ?? 1500) };
     }
 
+    // Todo enemigo que camina tiene su hoja en datos/Animaciones.js
     animarCaminante(enPiso) {
-        if (this.animaciones) {
-            this.animarConHoja(enPiso);
-            return;
-        }
-        if (!this.config.cuadros) return;
-        const tipo = this.accion && this.accion.tipo;
-        let cuadro;
-        if (tipo === 'aviso' || tipo === 'preparar') cuadro = 2;
-        else if (tipo === 'carga') cuadro = 3;
-        else if (!enPiso) cuadro = 1;
-        else cuadro = this.body.velocity.x !== 0 ? Math.floor(this.scene.time.now / 160) % 2 : 0;
-        this.setFrame(cuadro);
+        if (this.animaciones && !this.aturdido) this.animarConHoja(enPiso);  // Aturdido (el choque de la carga) ya tiene la suya
     }
 
     // Con las animaciones de datos/Animaciones.js
@@ -564,13 +572,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         // Qué animación va con cada acción
         const deAccion = { risa: 'risa', aviso: 'lanzar', apuntar: 'preparaArco', disparo: 'disparar', preparaSalto: 'preparaSalto',
             preparar: 'preparaCarga', brinco: 'brinco', carga: 'carga', tiro: this.accion && this.accion.animacion,
-            tambor: 'tambor', anuncio: this.rasgos.caminante.rayo ? 'tambor' : null };  // El pato avisa ya tocando el tambor
-        // Samurái: sube del primer brinco estirado y, al empezar a bajar, se hace bolita hasta el final de la carga
-        if (tipo === 'brinco' && (this.accion.paso > 0 || this.accion.bolita || (this.accion.despego && this.body.velocity.y >= 0))) {
-            this.accion.bolita = true;
-            if (this.animar('carga')) return;
+            tambor: 'tambor', anuncio: 'aviso' };
+        const nombre = tipo && deAccion[tipo];
+        // Una animación con 'alBajar': desde que empieza a bajar y hasta que termina la acción, se usa esa otra
+        const alBajar = nombre && this.animaciones[nombre] && this.animaciones[nombre].alBajar;
+        if (alBajar && (this.accion.bajando || (!enPiso && this.body.velocity.y >= 0))) {
+            this.accion.bajando = true;
+            if (this.animar(alBajar)) return;
         }
-        if (tipo && deAccion[tipo] && this.animar(deAccion[tipo])) return;
+        if (nombre && this.animar(nombre)) return;
         if (!enPiso) {
             this.animar(this.body.velocity.y < 0 ? 'subir' : 'caer');
             return;

@@ -18,11 +18,17 @@ Armada el 2026-12-06 (después del commit 04f1a12).
    'rebota' o 'atraviesa', que reemplaza a `rebota` y a `atraviesaBloques`) son del comportamiento. El dibujo del fuego
    sale de a quién daña (`dibujoDePeligro` en `mundo/Peligros.js`, `DIBUJOS_FUEGO` en `datos/Graficos.js`): naranja a
    los jugadores, azul a los demonios, magenta a todos; los mismos colores que la estela. Sin tintes.
-5. **Jefes con números en el código:** el rey tira 7 por ráfaga y los demás 5; el espectro invoca espíritus cada dos
-   ráfagas (`entidades/Jefe.js`, `iniciarRafaga`). Moverlo a los datos de `JEFES`.
-6. **Animaciones de enemigos con excepciones:** `preparaArco` no descuenta el último cuadro (`duracionDe`); el samurái
+5. ~~**Jefes con números en el código:**~~ Se deja (2026-12-08, Mariano): los jefes van a ser muy distintos entre sí y
+   hay que desarrollarlos de nuevo; se ordena cuando se haga (pendiente en la bitácora). Hoy: el rey tira 7 por ráfaga y
+   los demás 5; el espectro invoca espíritus cada dos ráfagas (`entidades/Jefe.js`, `iniciarRafaga`).
+6. ~~**Animaciones de enemigos con excepciones:**~~ `preparaArco` no descuenta el último cuadro (`duracionDe`); el samurái
    se hace bolita a mitad del brinco; el pato usa el tambor como aviso solo si tiene rayo; los enemigos sin hoja usan
    cuadros fijos 2 y 3 (`entidades/Enemigo.js`, `animarCaminante` y `animarConHoja`). Pasar cada una a datos.
+   Hecho en parte (2026-12-08): `alBajar` en la animación (el brinco del samurái: `brinco` al subir, `carga` al bajar);
+   el aviso antes de tirar usa la animación `aviso` si el enemigo la tiene (el pato ya no toca el tambor en el aviso:
+   el tambor es el ataque); se borraron los cuadros fijos (código muerto: todos los que caminan tienen hoja).
+   Y `sueltaEnElUltimo` (la flecha del samurái y la cuchilla del esqueleto salen al llegar al último cuadro; lo demás,
+   como apuntar con `preparaArco`, dura la animación entera).
 7. **La carga (mantener apretado) solo existe para la bomba** (`entidades/Ninja.js`, `puedeCargarBomba`). Que el Ninja mire
    si el arma tiene `carga`, no su nombre.
 8. **El disparo tiene una rama por arma** (shuriken, bumerán, bomba, anillo) y "un solo bumerán a la vez" se controla

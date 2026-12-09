@@ -5,6 +5,18 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-08 - Mariano y Claude: repaso de emparches
+
+- Emparche 5 (números de los jefes en `Jefe.js`): se deja. Los jefes van a ser muy distintos entre sí.
+- Emparche 6, en parte: las animaciones de los enemigos pueden tener `alBajar` (otra animación desde que empiezan a bajar de un salto; el samurái sube del brinco estirado y baja hecho bolita, ahora como dato en `datos/Animaciones.js`). El aviso antes de tirar usa la animación `aviso` si el enemigo la tiene; el pato ya no toca el tambor durante el aviso (el tambor es el ataque). Se borró el camino de cuadros fijos de los enemigos sin hoja (y `cuadros: true` del Bestiario): ya no había ninguno. `samurai`, `esqueleto`, `enemigos_nuevos`, `pato_azul`, `aviso_disparo` y `enemigos` bien.
+- Emparche 6 terminado: `sueltaEnElUltimo` en la animación reemplaza el caso por nombre de `preparaArco` (también lo usa la cuchilla del esqueleto, que lo calculaba aparte).
+- Samurái (idea de Mariano, para poder "baitear" la bolita): rodando ya no frena en los bordes, sigue y baja escalones o cae a pisos más bajos; si da contra una pared del mapa rebota con un brinco y queda aturdido 1,2 s (ahí la katana le pega). `carga.choque` en el Bestiario (`aturde`, `vx`, `vy`); la pared se reconoce por los bloques del mapa al costado (`hayParedHacia`), no por chocar con un jugador u otro enemigo. Escenario nuevo `samurai_bolita` (pirámide de `n-piramide`); `samurai`, `enemigos_nuevos`, `golpes`, `combate` y `enemigos` bien.
+- Mariano: el juego se congeló dos veces en el gimnasio al pisar a un enemigo. Ahora el registro anota cada error de JavaScript (mensaje, archivo:línea y pila) y el primero baja el registro solo (`CONFIG.REGISTRO.alFallar`; verificación nueva en `registro`). Con eso salió la causa, que no tenía que ver con el samurái: los carteles del gimnasio (rebote, aterrizaje, el snap) se enganchaban al `update` de la escena y Phaser no los suelta al reiniciarla; después de cambiar de mapa dos veces, el primer rebote escribía en un cartel destruido y el juego se caía (solo con WebGL). Se sueltan al cerrar la escena (`cadaCuadro` en `sistemas/Gimnasio.js`), y también el que rellena las vidas. Escenario nuevo `gimnasio_reinicio` (falla con el código anterior); `gimnasio` bien.
+- Revisión del mismo descuido en todo el código (escuchadores sin soltar y marcas en la escena, que Phaser reutiliza entre niveles): el resto ya se soltaba bien (al cerrar la escena o al destruirse el objeto); los del gimnasio global (Tab, el pincel) se instalan una sola vez a propósito. Faltaba `esGimnasio`, que no volvía a `false` (ahora se reinicia al empezar la escena). Para que no se vuelva a colar: `gimnasio_reinicio` y `transicion_nivel` comparan todos los eventos de la escena antes y después de reiniciarla o pasar de nivel.
+- Pendiente: desarrollar los jefes (cada uno con su comportamiento propio); ahí sus números pasan a los datos de `JEFES`.
+
+---
+
 ## 2026-12-07 - Mariano y Claude: Moncho se deslizaba en la pausa de fase
 
 - Mariano perdió una vida al empezar la Cacería: con la pausa de fase Moncho siguió deslizándose solo y quedó sobre una trampa (de `trampasAlAzar`). El registro mostró la causa: venía caminando a la izquierda y durante toda la pausa no actuaba, pero al frenar y al arrancar la física sí se mueve (en cámara lenta) y arrastró la última velocidad; apretaba a la derecha y se fue 21 px a la izquierda.

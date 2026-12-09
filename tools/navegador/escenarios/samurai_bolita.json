@@ -1,0 +1,24 @@
+{
+  "descripcion": "Samurái rodando (bolita): no frena en los bordes y baja escalones; contra una pared rebota con un brinco y queda aturdido un momento",
+  "query": "?debug&nivel=2&mapa=n-piramide&enemigos=ninguno",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"wait": 1000, "eval": "(window.s = window.game.scene.getScene('NinjaMonchoScene'), prueba.sinEnemigos(), prueba.sinItems(), prueba.proteger(1), prueba.ponerJugador(1, 60, 264), true)"},
+
+    {"eval": "(prueba.crearEnemigo('samurai', 264, 152), prueba.sinDecisiones(0), true)"},
+    {"wait": 300},
+    {"eval": "(window.e = s.enemigos.getChildren()[0], window.yArriba = e.y, e.empezarCarga(e.rasgos.caminante, 1, s.time.now), true)"},
+    {"wait": 900},
+    {"verificar": "rodando desde arriba de la pirámide sigue de largo y baja los escalones", "eval": "({ bajo: Math.round(e.y - yArriba), aturdido: e.aturdido })", "espera": {"bajo": {"min": 48}, "aturdido": false}},
+    {"eval": "(prueba.sinEnemigos(), true)"},
+
+    {"eval": "(prueba.ponerJugador(1, 264, 152), prueba.crearEnemigo('samurai', 120, 264), prueba.sinDecisiones(0), true)"},
+    {"wait": 300},
+    {"eval": "(window.e = s.enemigos.getChildren()[0], window.yPiso = e.y, window.yMin = e.y, window.mirar = setInterval(() => { yMin = Math.min(yMin, e.y); }, 5), e.empezarCarga(e.rasgos.caminante, -1, s.time.now), true)"},
+    {"hasta": "e.aturdido", "timeout": 1500, "nombre": "llega a la pared"},
+    {"wait": 100},
+    {"verificar": "contra la pared rebota hacia atrás con un brinco y queda aturdido", "eval": "(clearInterval(mirar), { aturdido: e.aturdido, haciaAtras: e.body.velocity.x > 0, brinco: Math.round(yPiso - yMin) })", "espera": {"aturdido": true, "haciaAtras": true, "brinco": {"min": 8}}},
+    {"hasta": "!e.aturdido", "timeout": 3000, "nombre": "se despierta"},
+    {"verificar": "al rato se despierta y no vuelve a rodar enseguida", "eval": "({ accion: e.accion ? e.accion.tipo : null })", "espera": {"accion": null}}
+  ]
+}

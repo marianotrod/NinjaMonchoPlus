@@ -1,0 +1,18 @@
+{
+  "descripcion": "Gimnasio: al cambiar de mapa (la escena se reinicia) nada queda enganchado a los eventos de la escena vieja (los carteles de rebote y aterrizaje, las vidas, cualquier otro); antes quedaban escribiendo en textos destruidos y el primer rebote después del cambio colgaba el juego (con WebGL)",
+  "query": "?debug&gimnasio",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
+    {"wait": 500, "eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), window.contar = () => Object.fromEntries(S.events.eventNames().map(e => [String(e), S.events.listenerCount(e)])), window.antes = contar(), prueba.gimnasio.reiniciar('n-piramide'))"},
+    {"wait": 300},
+    {"hasta": "prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "vuelve a arrancar con el otro mapa"},
+    {"wait": 1500, "eval": "prueba.gimnasio.reiniciar('b-12')"},
+    {"wait": 300},
+    {"hasta": "prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "y con otro más"},
+    {"wait": 1500},
+    {"verificar": "ningún evento de la escena junta escuchadores de la escena vieja", "eval": "(() => { const ahora = contar(); const deMas = Object.keys(ahora).filter(e => ahora[e] > (antes[e] || 0)).map(e => `${e} +${ahora[e] - (antes[e] || 0)}`); return { deMas: deMas.join(', ') }; })()", "espera": {"deMas": ""}},
+    {"eval": "(window.j = S.jugador, prueba.proteger(1), prueba.ponerJugador(1, j.x, j.y - 60, 0, 0), j.rebotar(undefined, true), window.t0 = S.time.now, true)"},
+    {"wait": 400},
+    {"verificar": "después del rebote el juego sigue andando", "eval": "({ anda: S.time.now > t0 + 200 })", "espera": {"anda": true}}
+  ]
+}

@@ -74,6 +74,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.fase = 'intro';
     this.saliendoDelNivel = false;
     this.enTransicionNivel = false;
+    this.esGimnasio = false;  // Lo prende iniciarGimnasio; la escena se reutiliza entre partidas
     this.listoParaContinuar = false;
     this.inventario = [];
     this.fantasmas = [];

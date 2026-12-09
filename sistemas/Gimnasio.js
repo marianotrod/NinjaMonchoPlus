@@ -194,14 +194,24 @@ export function iniciarGimnasio(escena) {
   dibujoDelSnap(escena);
   verCajas(escena);
   // Al perder una vida, vuelve a tener todas (en el mismo arreglo, que la escena sigue usando)
-  escena.events.on(EVENTOS.VIDAS, (vidas) => {
+  const rellenarVidas = (vidas) => {
     if (vidas.every(v => v >= VIDAS)) return;
     vidas.fill(VIDAS);
     escena.time.delayedCall(0, () => escena.events.emit(EVENTOS.VIDAS, vidas));
-  });
+  };
+  escena.events.on(EVENTOS.VIDAS, rellenarVidas);
+  escena.events.once('shutdown', () => escena.events.off(EVENTOS.VIDAS, rellenarVidas));
   escena.events.emit(EVENTOS.BANNER, { titulo: i18n.t('gimnasio_titulo'), subtitulo: i18n.t('gimnasio_sub'), color: '#4ADE80', duracion: 1800 });
   if (!instalado) instalar(escena.game);
   leerComentarios();
+}
+
+// Algo que corre en cada cuadro mientras dure la escena. Al reiniciarla (cambiar de mapa en el gimnasio) se suelta:
+// Phaser no suelta solo lo que se engancha a los eventos de la escena; si no, seguía escribiendo en los carteles
+// viejos, ya destruidos, y el juego se colgaba en el siguiente rebote
+function cadaCuadro(escena, fn) {
+  escena.events.on('update', fn);
+  escena.events.once('shutdown', () => escena.events.off('update', fn));
 }
 
 // Muestra cómo salió cada aterrizaje desde altura y por cuánto, para practicar y calibrar (CONFIG.CAIDA_ALTA)
@@ -213,7 +223,7 @@ function cartelDeAterrizaje(escena) {
   const texto = escena.add.text(256, 40, '', { fontFamily: 'monospace', fontSize: '12px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 4, y: 2 } })
     .setOrigin(0.5, 0).setDepth(200).setScrollFactor(0).setVisible(false);
   let visto = null;
-  escena.events.on('update', () => {
+  cadaCuadro(escena, () => {
     const j = escena.jugadores && escena.jugadores.find(x => x.ultimoAterrizaje && x.ultimoAterrizaje !== visto && x.ultimoAterrizaje.cuando > (visto ? visto.cuando : 0));
     if (j) {
       visto = j.ultimoAterrizaje;
@@ -235,7 +245,7 @@ function cartelDeRebote(escena) {
   const texto = escena.add.text(256, 72, '', { fontFamily: 'monospace', fontSize: '12px', color: '#ffffff', backgroundColor: '#000000aa', padding: { x: 4, y: 2 } })
     .setOrigin(0.5, 0).setDepth(200).setScrollFactor(0).setVisible(false);
   let visto = null;
-  escena.events.on('update', () => {
+  cadaCuadro(escena, () => {
     const j = escena.jugadores && escena.jugadores.find(x => x.ultimoRebote && x.ultimoRebote.cuando !== undefined && x.ultimoRebote !== visto);
     if (j) {
       visto = j.ultimoRebote;
@@ -254,7 +264,7 @@ alto: -${ventanaAntes} a +${ventanaDespues} ms · perfecto: ±${perfecto.ventana
 // línea del apunte y un recuadro en el enganchado (amarillo; el cono rojo si no enganchó a nadie). Se ve medio segundo.
 function dibujoDelSnap(escena) {
   const g = escena.add.graphics().setDepth(199);
-  escena.events.on('update', () => {
+  cadaCuadro(escena, () => {
     g.clear();
     if (!sesion.verSnap || !escena.jugadores) return;
     escena.jugadores.forEach(j => {
@@ -361,7 +371,7 @@ function reiniciar({ jugadores, mapa } = {}) {
   const escena = escenaActual;
   const p = escena.partida;
   escena.registry.set('partida', partidaDeGimnasio(jugadores ?? p.jugadores, mapa ?? p.mapaForzado, p));
-  panel.style.display = 'none';
+  if (panel) panel.style.display = 'none';
   escena.input.keyboard.enableGlobalCapture();
   escena.scene.resume();
   escena.scene.stop('UIScene');
@@ -812,5 +822,6 @@ export const puertaGimnasio = {
   ambiente: (nombre) => { cambiarAmbiente(escenaActual, nombre); return true; },
   pintarCelda: (col, fila, tipo) => pintarCelda(escenaActual, col, fila, tipo),
   tilesFuego: () => escenaActual.tilesFuego.length,
-  pergaminos: () => escenaActual.partida.mods
+  pergaminos: () => escenaActual.partida.mods,
+  reiniciar: (mapa) => { reiniciar({ mapa }); return true; }  // Como elegir otro mapa en el menú
 };

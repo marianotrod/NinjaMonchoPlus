@@ -7,14 +7,29 @@
 // Los eventos se guardan desde que se abre el juego; los cuadros, solo los últimos segundos (pesan más).
 // Con F8 (o "Guardar registro" en la pausa) se descarga un .json con todo eso, más los números de config del momento;
 // también solo al perder una vida o en el game over (descargaAutomatica). Vive fuera de la escena: sobrevive a los cambios de nivel.
+// Un error de JavaScript (lo que congela el juego) queda como evento 'error de javascript', con el mensaje, dónde y la pila,
+// y el primero baja el registro solo (alFallar). F8 sigue andando con el juego congelado: Phaser atiende las teclas al llegar.
 import { CONFIG, FISICA } from '../config.js';
 
 const memoria = { cuadros: [], eventos: [], efectos: {} };
 const ahoraReal = () => Math.round(performance.now());
+let escenaDelRegistro = null;  // La última escena del juego, para descargar al fallar
+
+let yaBajoPorError = false;
+function anotarError(mensaje, donde, pila) {
+  if (!CONFIG.REGISTRO.activo) return;
+  memoria.eventos.push({ t: ahoraReal(), tipo: 'error de javascript', mensaje: String(mensaje), donde, pila: pila ? String(pila).split('\n').slice(0, 12) : null });
+  if (!CONFIG.REGISTRO.alFallar || yaBajoPorError || window.probando || !escenaDelRegistro) return;
+  yaBajoPorError = true;
+  try { descargarRegistro(escenaDelRegistro); } catch (e) { /* Que el registro no tape el error original */ }
+}
+window.addEventListener('error', ev => anotarError(ev.message, ev.filename ? `${ev.filename.split('/').slice(-2).join('/')}:${ev.lineno}:${ev.colno}` : null, ev.error && ev.error.stack));
+window.addEventListener('unhandledrejection', ev => anotarError(ev.reason && ev.reason.message ? ev.reason.message : ev.reason, 'promesa', ev.reason && ev.reason.stack));
 
 // Teclas de la escena del juego (se llama en create)
 export function prepararRegistro(escena) {
   if (!CONFIG.REGISTRO.activo) return;
+  escenaDelRegistro = escena;
   const tecla = escena.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[CONFIG.REGISTRO.tecla]);
   tecla.on('down', () => descargarRegistro(escena));
   escena.events.once('shutdown', () => tecla.removeAllListeners());

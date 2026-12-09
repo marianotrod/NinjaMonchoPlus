@@ -1,9 +1,10 @@
 {
-  "descripcion": "Pase entre niveles (CONFIG.TRANSICION_NIVEL): el nivel anterior baja y el nuevo entra desde arriba; mientras dura el juego está quieto, y después sigue normal",
+  "descripcion": "Pase entre niveles (CONFIG.TRANSICION_NIVEL): el nivel anterior baja y el nuevo entra desde arriba; mientras dura el juego está quieto, y después sigue normal; y no queda nada enganchado a los eventos de los niveles anteriores",
   "query": "?debug&nivel=3&enemigos=ninguno",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
-    {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), S.avanzarNivel(), true)"},
+    {"wait": 500, "eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), window.contar = () => Object.fromEntries(S.events.eventNames().map(e => [String(e), S.events.listenerCount(e)])), window.antes = contar(), true)"},
+    {"eval": "(S.avanzarNivel(), true)"},
     {"hasta": "S.enTransicionNivel === true", "timeout": 4000, "nombre": "empieza el pase"},
     {"wait": 300},
     {"shot": "a-mitad"},
@@ -16,6 +17,8 @@
     {"hasta": "S.enTransicionNivel === true", "timeout": 6000, "nombre": "al salir de la sala también hay pase"},
     {"hasta": "S.enTransicionNivel === false", "timeout": 3000, "nombre": "termina el pase"},
     {"hasta": "prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "el nivel siguiente arranca normal"},
+    {"wait": 500},
+    {"verificar": "ningún evento de la escena junta escuchadores de los niveles anteriores", "eval": "(() => { const ahora = contar(); const deMas = Object.keys(ahora).filter(e => ahora[e] > (antes[e] || 0)).map(e => `${e} +${ahora[e] - (antes[e] || 0)}`); return { deMas: deMas.join(', ') }; })()", "espera": {"deMas": ""}},
     {"verificar": "nivel 4, sin sala, con la UI a la vista", "eval": "({ nivel: S.nivelActual, sala: S.esSala, ui: S.scene.isVisible('UIScene') })", "espera": {"nivel": 4, "sala": false, "ui": true}}
   ]
 }

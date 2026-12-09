@@ -118,7 +118,7 @@ export const CONFIG = {
   // Registro de la partida (sistemas/Registro.js), para revisar algo raro: los eventos de toda la sesión y cada cuadro
   // de cada jugador de los últimos 'segundos'. Con la tecla (o "Guardar registro" en la pausa) se descarga un .json;
   // también solo al perder una vida o en el game over. Solo para probar: apagarlo (activo: false) en la versión final.
-  REGISTRO: { activo: true, segundos: 90, tecla: 'F8', alPerderVida: true, alGameOver: true },
+  REGISTRO: { activo: true, segundos: 90, tecla: 'F8', alPerderVida: true, alGameOver: true, alFallar: true },
   // Aviso antes de que un enemigo dispare o cargue (sistemas/AvisoDisparo.js): '!' sobre la cabeza, la silueta que
   // destella (cambia cada 'cada' ms) y un sonido. anticipo: ms que se queda quieto avisando antes de su animación de
   // tiro (el esqueleto, el arquero, el lanzador); el jefe avisa durante la espera antes de su ráfaga
