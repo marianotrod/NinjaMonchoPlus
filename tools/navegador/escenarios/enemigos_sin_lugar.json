@@ -1,0 +1,11 @@
+{
+  "descripcion": "Enemigos que caminan sin lugar para caminar (escalón de un tile contra una pared, en la pirámide de n-piramide): se quedan quietos y solo se dan vuelta cada tanto (CONFIG.GIRO_SIN_LUGAR); antes chocaban con la pared, no veían piso, y se daban vuelta como una ametralladora",
+  "query": "?debug&nivel=2&mapa=n-piramide&enemigos=ninguno",
+  "pasos": [
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+    {"wait": 800, "eval": "(window.s = window.game.scene.getScene('NinjaMonchoScene'), prueba.sinEnemigos(), prueba.proteger(1), prueba.ponerJugador(1, 60, 264), prueba.crearEnemigo('esqueleto', 165, 240), prueba.crearEnemigo('pato_azul', 362, 240), window.es = s.enemigos.getChildren(), true)"},
+    {"wait": 800, "eval": "(window.giros = es.map(() => 0), window.antes = es.map(e => e.flipX), window.xs = es.map(e => [e.x, e.x]), window.anims = new Set(), window.espia = setInterval(() => es.forEach((e, i) => { if (e.flipX !== antes[i]) giros[i]++; antes[i] = e.flipX; xs[i][0] = Math.min(xs[i][0], e.x); xs[i][1] = Math.max(xs[i][1], e.x); anims.add(e.anims.currentAnim ? e.anims.currentAnim.key : ''); }), 10), true)"},
+    {"wait": 4000},
+    {"verificar": "en el escalón (de los dos lados de la pirámide) quedan quietos, en idle (o tirando), sin saltar en el lugar, y se dan vuelta solo cada tanto", "eval": "(clearInterval(espia), { giros: Math.max(...giros), quietos: xs.every(([a, b]) => b - a < 1), enIdle: [...anims].every(a => a.endsWith('quieto') || a.endsWith('lanzar')), enElEscalon: es.every(e => Math.round(e.body.bottom) === 256) })", "espera": {"giros": {"min": 1, "max": 3}, "quietos": true, "enIdle": true, "enElEscalon": true}}
+  ]
+}

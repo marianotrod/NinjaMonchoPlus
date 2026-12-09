@@ -36,13 +36,13 @@
     {"verificar": "a veces baja de una pasarela", "eval": "prueba.enemigo(0).y > 250"},
     {"eval": "prueba.sinEnemigos()"},
 
-    {"eval": "(async () => { const s = window.game.scene.getScene('NinjaMonchoScene'); const { crearPlataformaFantasma } = await import('./mundo/CargadorNivel.js'); s.anchoPlataforma = 1; s.duracion = 60000; crearPlataformaFantasma(s, 152, 144); prueba.crearEnemigo('esqueleto', 152, 130); prueba.sinDecisiones(0); return true; })()"},
+    {"eval": "(async () => { const s = window.game.scene.getScene('NinjaMonchoScene'); const { crearPlataformaFantasma } = await import('./mundo/CargadorNivel.js'); s.anchoPlataforma = 1; s.duracion = 60000; crearPlataformaFantasma(s, 152, 144); prueba.crearEnemigo('esqueleto', 148, 130); prueba.sinDecisiones(0); return true; })()"},
     {"wait": 600},
-    {"eval": "(window.xs = [], window.flips = new Set(), true)"},
-    {"eval": "(() => { const e = window.game.scene.getScene('NinjaMonchoScene').enemigos.getChildren()[0]; window.espia = setInterval(() => { xs.push(e.x); flips.add(e.flipX); }, 50); return true; })()"},
-    {"wait": 2200},
+    {"eval": "(window.xs = [], window.giros = 0, window.ultimoFlip = null, window.anims = new Set(), true)"},
+    {"eval": "(() => { const e = window.game.scene.getScene('NinjaMonchoScene').enemigos.getChildren()[0]; window.espia = setInterval(() => { xs.push(e.x); if (ultimoFlip !== null && e.flipX !== ultimoFlip) giros++; ultimoFlip = e.flipX; anims.add(e.anims.currentAnim ? e.anims.currentAnim.key : ''); }, 20); return true; })()"},
+    {"wait": 4000},
     {"eval": "(clearInterval(espia), true)"},
-    {"verificar": "parado en un tile suelto no camina: solo se da vuelta", "eval": "({ quieto: Math.max(...xs) - Math.min(...xs) < 1, seDaVuelta: flips.size === 2, y: prueba.enemigo(0).y < 140 })", "espera": {"quieto": true, "seDaVuelta": true, "y": true}},
+    {"verificar": "parado en un tile suelto (aunque no esté centrado) no camina: queda quieto y solo se da vuelta cada tanto", "eval": "({ quieto: Math.max(...xs) - Math.min(...xs) < 1, giros, enIdle: [...anims].every(a => a.endsWith('quieto')), y: prueba.enemigo(0).y < 140 })", "espera": {"quieto": true, "giros": {"min": 1, "max": 3}, "enIdle": true, "y": true}},
     {"eval": "prueba.sinEnemigos()"},
 
     {"eval": "(prueba.ponerJugador(1, 200, 264), prueba.mirar(1, 1), prueba.crearEnemigo('samurai', 300, 264), prueba.sinDecisiones(0), true)"},

@@ -1,5 +1,5 @@
 // Enemigo.js
-import { BANDO, CONFIG, FISICA } from '../config.js';
+import { BANDO, CONFIG, FISICA, MUNDO } from '../config.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion, listaDeCuadros } from '../datos/Animaciones.js';
 import { envolverX, fueraDeVista } from '../mundo/Mundo.js';
 import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
@@ -239,26 +239,24 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         }
 
         const velocidad = config.velocidadX * this.multVelocidad;
+        // Sin lugar para caminar (un tile suelto, un escalón contra la pared): quieto, y se da vuelta de vez en cuando
+        if (enPiso && this.sinLugarParaCaminar()) {
+            this.setVelocityX(0);
+            if (ahora >= this.proximoGiro) {
+                if (this.proximoGiro > 0) this.setFlipX(!this.flipX);
+                this.proximoGiro = ahora + Phaser.Math.Between(...CONFIG.GIRO_SIN_LUGAR);
+            }
         // Invierte la dirección si choca contra una pared
-        if (this.body.blocked.left || this.body.touching.left) {
+        } else if (this.body.blocked.left || this.body.touching.left) {
             this.setVelocityX(velocidad);
         } else if (this.body.blocked.right || this.body.touching.right) {
             this.setVelocityX(-velocidad);
         } else if (enPiso) {
+            this.proximoGiro = 0;
             // ...o si se acaba la plataforma: miramos si hay un bloque justo delante y debajo de los pies
             const direccion = this.direccion;
-            if (this.hayPisoHacia(direccion)) {
-                this.setVelocityX(direccion * velocidad);
-            } else if (!config.decision || this.hayPisoHacia(-direccion)) {
-                this.setVelocityX(-direccion * velocidad);
-            } else if (ahora >= this.proximoGiro) {
-                // Parado en un tile suelto no puede caminar: solo se da vuelta de vez en cuando
-                this.setVelocityX(0);
-                this.setFlipX(!this.flipX);
-                this.proximoGiro = ahora + 1000;
-            } else {
-                this.setVelocityX(0);
-            }
+            if (this.hayPisoHacia(direccion)) this.setVelocityX(direccion * velocidad);
+            else this.setVelocityX(-direccion * velocidad);
         }
 
         if (this.body.velocity.x < 0) this.setFlipX(true);
@@ -282,6 +280,21 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         return this.scene.physics.overlapRect(xPiso, this.body.bottom + 1, 2, 4, false, true).length > 0;
     }
 
+    // Sin lugar para caminar: ni hacia un lado ni hacia el otro, a un tile entero de su centro, hay piso libre (con piso
+    // abajo y sin pared a la altura del cuerpo). Pasa en un tile suelto o en un escalón de un tile contra una pared.
+    // Antes miraba solo justo pasando el borde del cuerpo: chocaba con la pared, se daba vuelta, no veía piso, se daba
+    // vuelta otra vez... como una ametralladora
+    sinLugarParaCaminar() {
+        const bloques = (x, y, alto) => this.scene.physics.overlapRect(x - 1, y, 2, alto, false, true);
+        const hayLugarA = (dx) => {
+            const x = this.scene.conWrap ? envolverX(this.body.center.x + dx) : this.body.center.x + dx;
+            const piso = bloques(x, this.body.bottom + 1, 4).length > 0;
+            const pared = bloques(x, this.body.top + 2, this.body.height - 4).some(cuerpo => !(cuerpo.gameObject && cuerpo.gameObject.esOneWay));
+            return piso && !pared;
+        };
+        return !hayLugarA(MUNDO.tile) && !hayLugarA(-MUNDO.tile);
+    }
+
     // Un bloque sólido del mapa pegado al costado (sin contar las pasarelas ni el piso de los pies)
     hayParedHacia(direccion) {
         const xAlLado = direccion > 0 ? this.body.right : this.body.left - 2;
@@ -303,7 +316,9 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     // Elige al azar, según los pesos, qué hace un rato: seguir, frenar, saltar, bajar de la pasarela o tirar la cuchilla
     decidir(config, ahora) {
         this.proximaDecision = ahora + this.esperaDecision();
-        const opciones = Object.entries(config.pesos).filter(([opcion]) => opcion !== 'bajar' || this.sobrePasarela());
+        // Sin lugar para caminar no salta en el lugar: se queda quieto (sí puede tirar o hacer una pausa)
+        const sinLugar = this.sinLugarParaCaminar();
+        const opciones = Object.entries(config.pesos).filter(([opcion]) => (opcion !== 'bajar' || this.sobrePasarela()) && (opcion !== 'salto' || !sinLugar));
         const total = opciones.reduce((suma, [, peso]) => suma + peso, 0);
         let tirada = Math.random() * total;
         const [opcion] = opciones.find(([, peso]) => (tirada -= peso) < 0) || ['seguir'];

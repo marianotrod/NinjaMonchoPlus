@@ -318,10 +318,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
     else if (this.ataquePendiente) this.atacarPendiente();
     if (input.recienEspecial) {
-      if (this.puedeCargarBomba()) this.empezarCarga();
+      if (this.puedeCargar()) this.empezarCarga();
       else this.usarEspecial();
     }
-    if (this.cargaBomba) this.seguirCarga(input.especial);
+    if (this.cargaArma) this.seguirCarga(input.especial);
 
     const ahora = this.sceneRef.time.now;
     // Parado en el piso no hay rebote alto: cayendo sobre una moneda (que no lo hace rebotar) la ventana quedaba
@@ -1058,27 +1058,29 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       .setPosition(this.x + direccion * (adelante * cos + arriba * sen), this.y - (adelante * sen + arriba * cos));
   }
 
-  // Bomba con carga (ARMAS.bomba.carga): al apretar empieza a cargar y se tira al soltar
-  puedeCargarBomba() {
-    return this.arma === 'bomba' && ARMAS.bomba.carga.activa && this.municion > 0 && !this.sceneRef.reglas.soloBasico
+  // Un arma con carga (ARMAS[arma].carga, hoy la bomba): al apretar empieza a cargar y se tira al soltar, con más
+  // fuerza cuanto más se mantuvo. Qué hace la fuerza lo decide cada arma al disparar (la bomba: la velocidad de costado)
+  puedeCargar() {
+    const carga = this.arma && ARMAS[this.arma] && ARMAS[this.arma].carga;
+    return !!(carga && carga.activa) && this.municion > 0 && !this.sceneRef.reglas.soloBasico
       && puedeDisparar(this.sceneRef, this)
       && !(this.sceneRef.rescate && this.sceneRef.rescate.portador === this);  // Con la llave, el botón la arroja
   }
 
   empezarCarga() {
-    this.cargaBomba = { desde: this.sceneRef.time.now };
+    this.cargaArma = { arma: this.arma, desde: this.sceneRef.time.now };
     if (!this.barraCarga) this.barraCarga = this.sceneRef.add.graphics().setDepth(70);
   }
 
   // Cuánto va cargado (0 a 1)
   get nivelCarga() {
-    if (!this.cargaBomba) return 0;
-    return Math.min(1, (this.sceneRef.time.now - this.cargaBomba.desde) / ARMAS.bomba.carga.tiempo);
+    if (!this.cargaArma) return 0;
+    return Math.min(1, (this.sceneRef.time.now - this.cargaArma.desde) / ARMAS[this.cargaArma.arma].carga.tiempo);
   }
 
   seguirCarga(apretado) {
-    // Un golpe o cualquier cosa que le saque el control corta la carga sin tirar
-    if (this.estado !== ESTADO.LIBRE || this.arma !== 'bomba') {
+    // Un golpe, cualquier cosa que le saque el control o cambiar de arma corta la carga sin tirar
+    if (this.estado !== ESTADO.LIBRE || this.arma !== this.cargaArma.arma) {
       this.cortarCarga();
       return;
     }
@@ -1090,13 +1092,13 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
         .fillStyle(lleno ? 0xffffff : 0xfde047, 1).fillRect(this.x - 6, this.y - 14, Math.round(12 * nivel), 1);
       return;
     }
-    const { minimo, maximo } = ARMAS.bomba.carga;
+    const { minimo, maximo } = ARMAS[this.cargaArma.arma].carga;
     this.cortarCarga();
     this.usarEspecial(minimo + (maximo - minimo) * nivel);
   }
 
   cortarCarga() {
-    this.cargaBomba = null;
+    this.cargaArma = null;
     if (this.barraCarga) this.barraCarga.clear();
   }
 

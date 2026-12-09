@@ -29,8 +29,9 @@ Armada el 2026-12-06 (después del commit 04f1a12).
    el tambor es el ataque); se borraron los cuadros fijos (código muerto: todos los que caminan tienen hoja).
    Y `sueltaEnElUltimo` (la flecha del samurái y la cuchilla del esqueleto salen al llegar al último cuadro; lo demás,
    como apuntar con `preparaArco`, dura la animación entera).
-7. **La carga (mantener apretado) solo existe para la bomba** (`entidades/Ninja.js`, `puedeCargarBomba`). Que el Ninja mire
-   si el arma tiene `carga`, no su nombre.
+7. ~~**La carga (mantener apretado) solo existe para la bomba**~~ Hecho (2026-12-09): el Ninja mira si el arma tiene
+   `carga` en `ARMAS` (`puedeCargar`, `cargaArma`), no su nombre; cambiar de arma en medio corta la carga. Qué hace la
+   fuerza lo decide cada arma al disparar (hoy solo la bomba; las demás, cuando se haga el 8).
 8. **El disparo tiene una rama por arma** (shuriken, bumerán, bomba, anillo) y "un solo bumerán a la vez" se controla
    en varios lugares (`entidades/Armas.js`, `dispararArma`). Lo más razonable de la lista; se podría describir cada arma
    por cómo sale (velocidad, ángulo, gravedad, uno a la vez).

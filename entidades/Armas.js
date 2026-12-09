@@ -108,7 +108,7 @@ function terminarProyectil(scene, p, romper) {
   else p.destroy();
 }
 
-// fuerza: cuánto de la velocidad de costado (la carga de la bomba)
+// fuerza: lo que cargó (ARMAS[arma].carga); cada arma decide qué hace con ella (la bomba: cuánto de la velocidad de costado)
 // Se puede tirar ahora (sin mirar el cooldown de la carga)
 export function puedeDisparar(scene, ninja) {
   if (ninja.arma === 'bumeran' && ninja.bumeranActivo && ninja.bumeranActivo.active) return false;

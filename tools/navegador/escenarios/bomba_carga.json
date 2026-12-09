@@ -1,5 +1,5 @@
 {
-  "descripcion": "Bomba con carga (ARMAS.bomba.carga): toque corto, la mitad de lejos; mantenido, carga hasta un poco más que antes; un golpe corta la carga",
+  "descripcion": "Armas con carga (ARMAS[arma].carga, hoy la bomba): toque corto, la mitad de lejos; mantenido, carga hasta un poco más que antes; un golpe o cambiar de arma corta la carga; un arma sin carga sale al apretar",
   "query": "?debug&gimnasio",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
@@ -10,11 +10,16 @@
     {"verificar": "toque corto: sale con la mitad de velocidad de costado", "eval": "({ vx: Math.round(ultimaBomba().body.velocity.x), esperado: Math.round(A.bomba.velocidadX * A.bomba.carga.minimo) })", "espera": {"vx": {"min": 78, "max": 82}}},
     {"eval": "(limpiar(), j.proximoDisparo = 0, apretar(true, true), true)"},
     {"wait": 350},
-    {"verificar": "mientras se mantiene no sale y la barra se va llenando", "eval": "({ bomba: !!ultimaBomba(), cargando: !!j.cargaBomba, nivel: j.nivelCarga > 0.3 && j.nivelCarga < 0.8 })", "espera": {"bomba": false, "cargando": true, "nivel": true}},
+    {"verificar": "mientras se mantiene no sale y la barra se va llenando", "eval": "({ bomba: !!ultimaBomba(), cargando: !!j.cargaArma, nivel: j.nivelCarga > 0.3 && j.nivelCarga < 0.8 })", "espera": {"bomba": false, "cargando": true, "nivel": true}},
     {"wait": 600},
     {"eval": "(apretar(false, true), apretar(false, false), true)"},
     {"verificar": "carga llena: un poco más lejos que antes", "eval": "({ vx: Math.round(ultimaBomba().body.velocity.x) })", "espera": {"vx": {"min": 174, "max": 178}}},
+    {"eval": "(limpiar(), j.proximoDisparo = 0, apretar(true, true), prueba.equipar(1, 'shuriken'), apretar(false, true), apretar(false, false), true)"},
+    {"verificar": "cambiar de arma en medio de la carga la corta sin tirar", "eval": "({ tiro: S.proyectiles.getChildren().some(p => p.active), cargando: !!j.cargaArma })", "espera": {"tiro": false, "cargando": false}},
+    {"eval": "(prueba.equipar(1, 'shuriken'), j.municion = 99, j.proximoDisparo = 0, apretar(true, true), window.cargaShuriken = !!j.cargaArma, apretar(false, false), true)"},
+    {"verificar": "un arma sin carga (el shuriken) sale al apretar, sin cargar", "eval": "({ cargo: cargaShuriken, tiro: S.proyectiles.getChildren().some(p => p.active) })", "espera": {"cargo": false, "tiro": true}},
+    {"eval": "(limpiar(), prueba.equipar(1, 'bomba'), j.municion = 99, true)"},
     {"eval": "(limpiar(), j.proximoDisparo = 0, apretar(true, true), prueba.quitarProteccion(1), prueba.golpear(1), apretar(false, false), true)"},
-    {"verificar": "un golpe corta la carga sin tirar", "eval": "({ bomba: !!ultimaBomba(), cargando: !!j.cargaBomba })", "espera": {"bomba": false, "cargando": false}}
+    {"verificar": "un golpe corta la carga sin tirar", "eval": "({ bomba: !!ultimaBomba(), cargando: !!j.cargaArma })", "espera": {"bomba": false, "cargando": false}}
   ]
 }

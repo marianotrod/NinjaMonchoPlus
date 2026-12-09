@@ -5,6 +5,15 @@ El detalle fino de cada cambio está en `git log`.
 
 ---
 
+## 2026-12-09 - Mariano y Claude: enemigos sin lugar para caminar y emparche 7
+
+- Mariano: los enemigos que caminan, sobre un tile de un solo ancho, se daban vuelta como una ametralladora. Ya había una regla para el tile suelto, pero miraba solo 1 a 3 px pasando el borde del cuerpo; el caso que fallaba es el escalón de un tile contra una pared (la pirámide de `n-piramide`): chocaba con la pared, se daba vuelta, no veía piso, se daba vuelta otra vez (77 giros en 4 s). Ahora hay lugar para caminar solo si a un tile entero de su centro hay piso y no hay pared (`sinLugarParaCaminar` en `entidades/Enemigo.js`); sin lugar se queda quieto en idle, gira cada tanto (`CONFIG.GIRO_SIN_LUGAR`, 1,5 a 3,5 s) y no salta en el lugar (sí puede tirar o hacer una pausa). Escenario nuevo `enemigos_sin_lugar`; la prueba del tile suelto de `enemigos_nuevos` ahora pone al esqueleto corrido del centro y cuenta los giros.
+- Emparche 7: la carga de mantener apretado es de cualquier arma con `carga` en `ARMAS` (no solo la bomba); cambiar de arma en medio la corta. `bomba_carga` (con dos verificaciones nuevas), `armas`, `armas_niveles` y `bomba_humo` bien.
+- Pendiente (charlar con Mariano): en coop, que se vea qué Moncho agarró cada pergamino en la sala.
+- Las pruebas tardan a veces en arrancar la Recolección ("arranca la Recolección" por tiempo); al repetirlas pasan.
+
+---
+
 ## 2026-12-08 - Mariano y Claude: repaso de emparches
 
 - Emparche 5 (números de los jefes en `Jefe.js`): se deja. Los jefes van a ser muy distintos entre sí.

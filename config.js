@@ -126,6 +126,8 @@ export const CONFIG = {
   ULTIMO_TALISMAN: { activo: true, color: 0xfde047, halo: { escala: 1.6, alfa: 0.8, latidos: 2 }, chispas: 900, hud: true },
   TOPE_MONEDAS_CACERIA: 12,     // En la Cacería siguen cayendo monedas hasta este tope (sirven para pisar y llegar alto)
   INTERVALO_MONEDAS_CACERIA: 3000, // Cada cuánto cae una si hay menos que el tope (ms)
+  // Un enemigo que camina parado donde no tiene lugar para caminar (un tile suelto) se queda quieto y gira cada tanto (ms, al azar entre los dos)
+  GIRO_SIN_LUGAR: [1500, 3500],
   // Pergaminos
   DURACION_FURIA: 6000,         // Con "la furia se pasa": lo que dura enfurecido un demonio (ms)
   // Imán de talismanes: tres niveles que se suman (uno por pergamino). radio: distancia a la que atrae (px);
