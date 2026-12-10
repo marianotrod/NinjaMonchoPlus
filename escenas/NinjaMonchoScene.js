@@ -13,6 +13,7 @@ import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel 
 import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Pergaminos.js';
 import { efectoPorId } from '../datos/Pergaminos.js';
 import { RECOMIENZO, reglasDe } from '../reglas/Fases.js';
+import { saltitoMalabar } from '../reglas/Malabar.js';
 import { iniciarGimnasio } from '../sistemas/Gimnasio.js';
 import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, itemLetal, resolverGolpe } from '../reglas/Resolvedor.js';
 import { marcarPeligros, pintarPeligro } from '../mundo/Peligros.js';
@@ -208,10 +209,15 @@ export default class NinjaMonchoScene extends Phaser.Scene {
     this.teclaEsc = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     if (DEBUG) this.teclaSupr = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DELETE);
 
-    // Al volver de la pausa, las teclas que se soltaron mientras tanto quedarían "apretadas"
+    // Al volver de la pausa, las teclas que se soltaron mientras tanto quedarían "apretadas". Los botones del
+    // joystick cuentan como ya apretados hasta que se suelten: el START (o el A) con el que se sale de la pausa
+    // sigue apretado al volver, y si no, se leía como una pulsación nueva y la pausa se abría otra vez.
     const alReanudar = () => {
       this.input.keyboard.resetKeys();
       this.prevPadBotones = {};
+      (this.input.gamepad?.gamepads || []).forEach(pad => {
+        if (pad) pad.buttons.forEach((_, b) => { this.prevPadBotones[`${pad.index}-${b}`] = true; });
+      });
     };
     this.events.on('resume', alReanudar);
     // El contorno del brillo copia la posición final de cada cuadro: la física mueve los sprites en postupdate
@@ -1114,7 +1120,9 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
 
     if (!this.esFaseJugable() || this.enTransicionNivel) return;  // En el pase entre niveles todo queda quieto
 
-    if (Phaser.Input.Keyboard.JustDown(this.teclaEsc) || this.padRecienApretado([PAD.START])) {
+    // El ESC que sigue apretado al volver de la pausa repite la tecla: esa repetición no la vuelve a abrir
+    const esc = Phaser.Input.Keyboard.JustDown(this.teclaEsc) && !this.teclaEsc.originalEvent?.repeat;
+    if (esc || this.padRecienApretado([PAD.START])) {
       this.scene.pause();
       this.scene.pause('UIScene');
       this.scene.launch('PauseScene');
@@ -1716,11 +1724,13 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     resolverGolpe(this, jugador, crearGolpe('contacto', { bando: BANDO.DEMONIOS, fuenteX: demonio.x, autor: demonio }));
   }
 
-  // Boulder nivel 2: el enemigo sale disparado como un proyectil del jugador. Al terminar, si la fase lo permite, muere.
-  lanzarEnemigo(enemigo, golpe) {
+  // Boulder nivel 2 y final del malabar: el enemigo sale disparado como un proyectil del jugador. Al terminar, si la fase
+  // lo permite, muere. Sin 'salida' sale con el empuje del boulder. Aturdido desde cero: no se despierta en el aire
+  lanzarEnemigo(enemigo, golpe, salida = {}) {
     const { empujeNivel2, duracionLanzado } = CONFIG.BOULDER;
-    enemigo.aturdir(Math.max(enemigo.config.duracionStun, duracionLanzado), (golpe.direccion ?? 1) * empujeNivel2.x, empujeNivel2.y);
-    enemigo.lanzado = { duenio: golpe.duenio, fin: this.time.now + duracionLanzado, golpeados: new Set() };
+    const duracion = salida.duracion ?? duracionLanzado;
+    enemigo.reaturdir(Math.max(enemigo.config.duracionStun, duracion), salida.vx ?? (golpe.direccion ?? 1) * empujeNivel2.x, salida.vy ?? empujeNivel2.y);
+    enemigo.lanzado = { duenio: golpe.duenio, fin: this.time.now + duracion, golpeados: new Set() };
   }
 
   choqueLanzado(a, b) {
@@ -1781,6 +1791,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     const golpearDemonio = (objetivo) => alcanzar(objetivo, () => {
       resolverGolpe(this, objetivo, golpe);
       ninja.terminarImpulso('atraccion');  // Ya llegó
+      if (golpe.malabar) saltitoMalabar(ninja);  // Después de la atracción, que si no pisa la vertical
       if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
     });
     this.enemigos.getChildren().slice().forEach(enemigo => golpearDemonio(enemigo));

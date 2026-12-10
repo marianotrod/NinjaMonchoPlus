@@ -4,6 +4,7 @@
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'gimnasio'", "timeout": 8000, "nombre": "arranca el gimnasio"},
     {"eval": "(window.S = window.game.scene.getScene('NinjaMonchoScene'), prueba.gimnasio.todoAlDefault(), S.enemigosCongelados = true, prueba.proteger(1), prueba.ponerJugador(1, 120, 240), prueba.mirar(1, 1), true)"},
+    {"eval": "(async () => { (await import('./config.js')).FISICA.malabar.activo = false; return true; })()", "nombre": "sin malabar: este escenario prueba la katana que despacha en el acto (el malabar tiene el suyo)"},
     {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "Moncho en el piso"},
     {"wait": 300},
     {"eval": "(window.tajo = (arriba, apunte) => { prueba.atacar(1, arriba, apunte); const j = S.jugador; const z = j.katana.getBounds(); const r = { angulo: j.katanaAngulo, arriba: j.katanaArriba, x0: Math.round(z.left - j.x), x1: Math.round(z.right - j.x), y0: Math.round(z.top - j.y), y1: Math.round(z.bottom - j.y) }; j.katana.destroy(); j.katana = null; return r; }, true)"},

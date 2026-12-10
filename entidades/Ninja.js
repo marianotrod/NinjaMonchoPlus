@@ -384,6 +384,9 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     }
     if (agarrado) this.enCaidaPesada = false;
     if (!enElPiso && this.enCaidaPesada) this.setVelocityY(FISICA.caidaRapida);
+    // Malabar: un rato después de cada golpe en el aire cae despacito (air time). Abajo o el piso lo cortan
+    if (enElPiso || input.abajo || this.enCaidaPesada) this.flotarHasta = 0;
+    else if (ahora < (this.flotarHasta ?? 0) && this.body.velocity.y > FISICA.malabar.caidaFlotando) this.setVelocityY(FISICA.malabar.caidaFlotando);
     // Caída pesada: al golpear el piso, la onda; nivel 2: además salen dos bolas celestes
     if (enElPiso && this.enCaidaPesada) {
       this.enCaidaPesada = false;

@@ -3,6 +3,7 @@
   "query": "?debug&nivel=1",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego()", "timeout": 8000, "nombre": "arranca el nivel"},
+    {"eval": "(async () => { (await import('./config.js')).FISICA.malabar.activo = false; return true; })()", "nombre": "sin malabar: este escenario prueba la katana que despacha en el acto (el malabar tiene el suyo)"},
     {"hasta": "prueba.estado().fase === 'recoleccion'", "timeout": 4000, "nombre": "arranca la Recolección"},
     {"eval": "(prueba.sinEnemigos(), prueba.sinCajasArmas(), true)"},
     {"hasta": "prueba.listo(1)", "timeout": 4000, "nombre": "J1 en el piso"},

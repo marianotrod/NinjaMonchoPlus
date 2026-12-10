@@ -4,6 +4,7 @@ import { ANIMACIONES, claveAnimacion, duracionAnimacion, listaDeCuadros } from '
 import { envolverX, fueraDeVista } from '../mundo/Mundo.js';
 import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
 import { efecto as anotarPergamino } from '../sistemas/Registro.js';
+import { seguirMalabar } from '../reglas/Malabar.js';
 
 export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, configConfiguracion) {
@@ -139,6 +140,12 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             if (this.muerto) return;
         }
 
+        // Malabar: en el aire mientras le sigan pegando (reglas/Malabar.js)
+        if (this.malabar) {
+            seguirMalabar(this.scene, this);
+            if (this.muerto) return;
+        }
+
         if (this.estrellaStun) {
             this.estrellaStun.setPosition(this.x + Math.sin(this.scene.time.now / 80) * 6, this.y - 12);
         }
@@ -147,7 +154,8 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (this.lanzado) this.animar('caer');
 
         if (this.aturdido) {
-            if (this.rasgos.volador.activo) this.setVelocity(this.body.velocity.x * 0.95, this.body.velocity.y * 0.95);
+            // El que vuela frena en el aire; en el malabar no: cae como Moncho (reglas/Malabar.js)
+            if (this.rasgos.volador.activo && !this.malabar) this.setVelocity(this.body.velocity.x * 0.95, this.body.velocity.y * 0.95);
             this.avisarDespertar();
             return;
         }
@@ -744,6 +752,13 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
                 this.terminarAturdimiento();
             }
         });
+    }
+
+    // Lo aturde otra vez desde cero, aunque ya esté aturdido: el malabar y el lanzado lo tienen aturdido hasta que terminan
+    reaturdir(duracion, vx, vy) {
+        if (this.muerto) return;
+        this.aturdido = false;
+        this.aturdir(duracion, vx, vy);
     }
 
     // Los últimos ms del aturdimiento parpadea: está por despertarse (CONFIG.DESPERTAR)

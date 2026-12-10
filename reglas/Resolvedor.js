@@ -15,6 +15,7 @@ import { Sonido } from '../sistemas/Sonido.js';
 import { GOLPE_AL_NINJA } from './Fases.js';
 import { soltarLlave } from '../mundo/Rescate.js';
 import { anotar, efecto as anotarPergamino } from '../sistemas/Registro.js';
+import { golpearMalabar, puedeMalabar } from './Malabar.js';
 
 // normal: lo aturden y lo dañan. invulnerable: lo aturden, pero no recibe daño. intocable: no le pasa nada.
 export const PROTECCION = { NORMAL: 'normal', INVULNERABLE: 'invulnerable', INTOCABLE: 'intocable' };
@@ -130,6 +131,11 @@ function golpearEnemigo(escena, enemigo, golpe) {
     const { vx, vy } = empujeDe(golpe, FISICA.empujeEnemigo);
     enemigo.aturdir(enemigo.config.duracionStun, golpe.tipo === 'pisoton' ? 0 : vx, golpe.tipo === 'pisoton' ? 100 : vy);
     escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
+    return;
+  }
+  // Malabar: la katana levanta al enemigo chico en vez de despacharlo (reglas/Malabar.js)
+  if (puedeMalabar(escena, enemigo, golpe)) {
+    golpearMalabar(escena, enemigo, golpe);
     return;
   }
   if (golpe.lanza) {

@@ -1,0 +1,32 @@
+{
+  "descripcion": "Pausa con el joystick: START (o A en Continuar) cierra la pausa de una vez y no la vuelve a abrir mientras sigue apretado. Simula un joystick reemplazando navigator.getGamepads",
+  "query": "?debug&nivel=1",
+  "pasos": [
+    {"eval": "window.padFalso = { index: 0, id: 'joystick de prueba', connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; window.apretar = (b, si) => { padFalso.buttons[b] = { pressed: si, touched: si, value: si ? 1 : 0 }; padFalso.timestamp = performance.now(); }; navigator.getGamepads = () => [padFalso, null, null, null]; window.dispatchEvent(new Event('gamepadconnected')); true"},
+    {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'recoleccion'", "timeout": 8000, "nombre": "arranca la Recolección"},
+
+    {"eval": "apretar(9, true); true"},
+    {"wait": 150},
+    {"eval": "apretar(9, false); true"},
+    {"wait": 300},
+    {"verificar": "START abre la pausa", "eval": "prueba.escenas().includes('PauseScene')"},
+    {"eval": "apretar(9, true); true"},
+    {"wait": 400},
+    {"verificar": "START la cierra y, todavía apretado, no la vuelve a abrir", "eval": "!prueba.escenas().includes('PauseScene')"},
+    {"eval": "apretar(9, false); true"},
+    {"wait": 300},
+    {"verificar": "al soltarlo sigue el juego", "eval": "!prueba.escenas().includes('PauseScene')"},
+
+    {"eval": "apretar(9, true); true"},
+    {"wait": 150},
+    {"eval": "apretar(9, false); true"},
+    {"wait": 300},
+    {"verificar": "START la abre otra vez", "eval": "prueba.escenas().includes('PauseScene')"},
+    {"eval": "apretar(0, true); true"},
+    {"wait": 400},
+    {"verificar": "A en Continuar la cierra y no la vuelve a abrir", "eval": "!prueba.escenas().includes('PauseScene')"},
+    {"eval": "apretar(0, false); true"},
+    {"wait": 300},
+    {"verificar": "al soltar A sigue el juego", "eval": "!prueba.escenas().includes('PauseScene')"}
+  ]
+}
