@@ -1,5 +1,5 @@
 {
-  "descripcion": "Volador con hoja nueva: vuela en loop mirando hacia donde va y al morir explota en su lugar",
+  "descripcion": "Volador con hoja nueva: vuela en loop mirando hacia donde va y al morir cae despedido como todos (ya no explota), con el primer cuadro de volar hasta que tenga su animación de muerte",
   "query": "?debug&nivel=3&mapa=b-09&fase=caceria&enemigos=ninguno&sinTiempo",
   "pasos": [
     {"hasta": "window.prueba && prueba.enJuego() && prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "arranca en la Cacería"},
@@ -14,7 +14,7 @@
     {"verificar": "hacia la derecha no", "eval": "({ flip: E().flipX })", "espera": {"flip": false}},
     {"eval": "(window.pos = { x: E().x, y: E().y }, S().matarEnemigo(E(), S().jugador), true)"},
     {"wait": 50},
-    {"verificar": "al morir explota en su lugar, sin caer", "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, anim: c ? c.anims.currentAnim.key : null, quieto: c ? Math.abs(c.y - pos.y) < 1 : false }; })()", "espera": {"cuerpo": true, "anim": "volador-muerto", "quieto": true}},
-    {"hasta": "!S().children.list.some(o => o.esCuerpo)", "timeout": 1500, "nombre": "y desaparece al terminar la explosión"}
+    {"verificar": "al morir no explota: cae despedido con el primer cuadro de volar", "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, sinAnimacion: c ? !c.anims.isPlaying : false, cuadro: c ? String(c.frame.name) : null, despedido: c ? c.body.velocity.y < 0 || c.y > pos.y + 1 : false }; })()", "espera": {"cuerpo": true, "sinAnimacion": true, "cuadro": "0", "despedido": true}},
+    {"hasta": "!S().children.list.some(o => o.esCuerpo)", "timeout": 3500, "nombre": "y desaparece después de caer"}
   ]
 }

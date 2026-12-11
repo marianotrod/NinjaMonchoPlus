@@ -158,7 +158,10 @@ export default class NinjaMonchoScene extends Phaser.Scene {
         if (this.modsGlobal.trampaSeExtiende) extenderTrampa(this, bloque);
       },
       // Los voladores no chocan; los caminantes atraviesan las pasarelas mientras bajan de una
-      (enemigo, bloque) => !enemigo.rasgos.volador.activo && !(bloque.esOneWay && this.time.now < enemigo.atravesando), this);
+      // Mientras lo lleva un golpe (el malabar, el lanzado), también el que vuela choca como todos. Unido a Moncho en el
+      // malabar no choca: choca Moncho por los dos
+      (enemigo, bloque) => (!enemigo.rasgos.volador.activo || !!enemigo.malabar || !!enemigo.lanzado) && !(enemigo.malabar && enemigo.malabar.unido)
+        && !(bloque.esOneWay && this.time.now < enemigo.atravesando), this);
     // El fuego naranja enfurece a los demonios; el azul (de un jugador) los golpea
     this.physics.add.overlap(this.enemigos, this.llamas, (enemigo, llama) => (llama.bando === BANDO.JUGADORES ? this.quemarDemonio(enemigo, llama) : enemigo.enfurecer()),
       (enemigo) => !enemigo.intocable);
@@ -900,9 +903,10 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       ? resolverGolpe(this, j, crearGolpe('llama', { duenio: llama.duenio, fuenteX: llama.x }))
       : this.golpearConTile(j, 'llama', llama.x)), enJuego, this);
 
+    // El que lleva en el malabar, unido, no cuenta como contacto (es parte de su cuerpo)
     this.physics.add.overlap(jugador, this.enemigos, (j, demonio) => {
       this.tocarDemonio(j, demonio);
-    }, enJuego, this);
+    }, (j, demonio) => enJuego() && !(demonio.malabar && demonio.malabar.unido && demonio.malabar.duenio === j), this);
 
     this.physics.add.overlap(jugador, this.proyectiles, this.impactoProyectilEnemigo,
       (j, proyectil) => enJuego() && this.proyectilGolpea(proyectil, j), this);
@@ -1729,8 +1733,23 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   lanzarEnemigo(enemigo, golpe, salida = {}) {
     const { empujeNivel2, duracionLanzado } = CONFIG.BOULDER;
     const duracion = salida.duracion ?? duracionLanzado;
+    // Vuela como todos los lanzados (Enemigo.tomarFisicaDeGolpe); si ya iba lanzado o en un malabar (el boulder lo
+    // alcanza), lo suyo ya está guardado ahí
+    let fisica;
+    if (enemigo.lanzado) fisica = enemigo.lanzado.fisica;
+    else if (enemigo.malabar) {
+      fisica = enemigo.malabar.fisica;
+      enemigo.malabar = null;
+    } else fisica = enemigo.tomarFisicaDeGolpe();
     enemigo.reaturdir(Math.max(enemigo.config.duracionStun, duracion), salida.vx ?? (golpe.direccion ?? 1) * empujeNivel2.x, salida.vy ?? empujeNivel2.y);
-    enemigo.lanzado = { duenio: golpe.duenio, fin: this.time.now + duracion, golpeados: new Set() };
+    enemigo.lanzado = { duenio: golpe.duenio, fin: this.time.now + duracion, golpeados: new Set(), fisica };
+    // comoMoneda (el malabar): vuela, rebota y roza como una moneda empujada, y golpea mientras va rápido, unos rebotes
+    // (FISICA.itemLetal) o el rato (Enemigo.seguirComoMoneda)
+    if (salida.comoMoneda) {
+      enemigo.body.setGravityY(0);
+      enemigo.setBounce(salida.comoMoneda.rebote);
+      Object.assign(enemigo.lanzado, { comoMoneda: true, rebotes: FISICA.itemLetal.rebotes, tocaba: true });
+    }
   }
 
   choqueLanzado(a, b) {
@@ -1754,10 +1773,9 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       this.sumarPuntos(jugador.indice, puntos);
       this.mostrarTextoFlotante(enemigo.x, enemigo.y - 8, `+${puntos}`, '#4ADE80');
     }
-    this.efectoExplosion(enemigo.x, enemigo.y, 10);
     Sonido.efecto(this, 'snd-grito', 0.3, { rate: 1.4 });
     this.ultimaBaja = { x: enemigo.x, y: enemigo.y };  // Para el golpe final
-    enemigo.morir(jugador ? jugador.x : null);
+    enemigo.morir(jugador ? jugador.x : null);  // Cae despedido (ya no explota ninguno)
     // Suelta una bomba que explota después de un rato, no al tocarla: hay tiempo para alejarse
     if (sueltaBomba) this.soltarPeligro('bomba-especial', enemigo.x, enemigo.y, { espera: CONFIG.ESPERA_BOMBA_FURIOSO, empujon: false }).setVelocityY(-150);
 
@@ -1790,7 +1808,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     // A un demonio: si aguanta el golpe (no muere ni queda aturdido), Moncho retrocede
     const golpearDemonio = (objetivo) => alcanzar(objetivo, () => {
       resolverGolpe(this, objetivo, golpe);
-      ninja.terminarImpulso('atraccion');  // Ya llegó
+      ninja.llegarConAtraccion();  // Ya llegó: no sigue de largo
       if (golpe.malabar) saltitoMalabar(ninja);  // Después de la atracción, que si no pisa la vertical
       if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
     });

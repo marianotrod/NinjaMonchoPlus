@@ -1,5 +1,5 @@
 {
-  "descripcion": "Malabar (FISICA.malabar): la katana levanta al enemigo chico, encadena golpes en el aire con saltitos de Moncho y al cortarse (FISICA.malabar.golpes, dejar de pegar, tocar el piso) sale disparado de Moncho hacia él y muere; en la Recolección sale como de un katanazo y queda aturdido",
+  "descripcion": "Malabar (FISICA.malabar): la katana levanta al enemigo chico, encadena golpes en el aire con saltitos de Moncho y al completar el combo (FISICA.malabar.golpes) sale disparado un poco en diagonal hacia adelante y muere; cortado antes (dejar de pegar, tocar el piso) muere ahí; en la Recolección sale como de un katanazo y queda aturdido",
   "query": "?debug&gimnasio",
   "pasos": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "verificar": "Moncho va subiendo de a poco mientras pega (no tanto como para trepar)",
-      "eval": "subio > 15 && subio < 80"
+      "eval": "subio > F.malabar.golpes * 1.5 && subio < F.malabar.golpes * 8 || subio"
     },
     {
       "verificar": "el enemigo sube con él: lo sigue teniendo a tiro",
@@ -66,25 +66,21 @@
       "wait": 300
     },
     {
-      "eval": "(async () => { prueba.ponerJugador(1, 120, 150, 0, -120); window.e2 = poner('esqueleto', 14, 0); window.otro = poner('esqueleto', 60, -10); prueba.atacar(1); await espera(50); window.malabarDespuesDe1 = !!e2.malabar; return true; })()"
+      "eval": "(async () => { prueba.ponerJugador(1, 120, 150, 0, -120); window.e2 = poner('esqueleto', 14, 0); window.otro = poner('esqueleto', 60, -10); prueba.atacar(1); await espera(50); window.malabarDespuesDe1 = !!e2.malabar; window.vyUnGolpe = []; for (let k = 0; k < 8; k++) { await espera(40); if (e2.malabar) vyUnGolpe.push(Math.round(e2.body.velocity.y)); } return true; })()"
     },
     {
       "wait": 600
     },
     {
-      "verificar": "si deja de pegar, se corta y sale disparado de Moncho hacia él",
-      "eval": "({ antes: malabarDespuesDe1, lanzado: !!e2.lanzado || !e2.active, corte: cortes().pop(), alejandose: !e2.active || e2.body.velocity.x > 0 })",
+      "verificar": "con un solo golpe no flota (hace la curva y cae) y, al dejar de pegar, muere ahí sin salir disparado",
+      "eval": "({ antes: malabarDespuesDe1, cae: vyUnGolpe.some(v => v > F.malabar.caidaFlotando + 30), muerto: !e2.active || !!e2.muerto, lanzado: !!e2.lanzado, corte: ['ventana', 'piso'].includes(cortes().pop()) })",
       "espera": {
         "antes": true,
-        "lanzado": true,
-        "corte": "ventana",
-        "alejandose": true
+        "cae": true,
+        "muerto": true,
+        "lanzado": false,
+        "corte": true
       }
-    },
-    {
-      "hasta": "!e2.active || e2.muerto",
-      "timeout": 2000,
-      "nombre": "y muere al frenar"
     },
     {
       "eval": "(otro.active && otro.destroy(), true)"
@@ -117,18 +113,15 @@
       "nombre": "el levantado desde el piso termina el malabar"
     },
     {
-      "verificar": "desde el piso también lo levanta, y Moncho sube con él; después se corta (por el piso o por dejar de pegar)",
-      "eval": "({ sube: subeDesdeElPiso, moncho: vyMonchoEnPiso < 0, corte: ['piso', 'ventana'].includes(cortes().pop()) })",
+      "verificar": "desde el piso también lo levanta, y Moncho sube con él; después se corta (por el piso o por dejar de pegar) y muere sin salir disparado",
+      "eval": "({ sube: subeDesdeElPiso, moncho: vyMonchoEnPiso < 0, corte: ['piso', 'ventana'].includes(cortes().pop()), muerto: !e3.active || !!e3.muerto, lanzado: !!e3.lanzado })",
       "espera": {
         "sube": true,
         "moncho": true,
-        "corte": true
+        "corte": true,
+        "muerto": true,
+        "lanzado": false
       }
-    },
-    {
-      "hasta": "!e3.active || e3.muerto",
-      "timeout": 2000,
-      "nombre": "el disparado desde el piso muere"
     },
     {
       "wait": 300
@@ -150,7 +143,7 @@
     {
       "hasta": "!sam.active || sam.muerto",
       "timeout": 3000,
-      "nombre": "el samurái disparado muere"
+      "nombre": "el samurái muere"
     },
     {
       "wait": 300
@@ -204,11 +197,11 @@
       "wait": 200
     },
     {
-      "eval": "(async () => { const j = S.jugador; window.porTipo = {}; for (const clave of ['demonio_saltarin', 'esqueleto', 'pato_azul', 'lanzador', 'espiritu_volador']) { prueba.ponerJugador(1, 120, 150, 0, 0); S.enemigosCongelados = true; const e = poner(clave, 14, 0); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; const y0 = j.y; let peor = 0; let golpes = 0; for (let i = 0; i < 6; i++) { prueba.atacar(1); await espera(30); if (e.malabar) golpes = e.malabar.golpes; await espera(280); peor = Math.max(peor, Math.abs(e.y - j.y)); } porTipo[clave] = { golpes, peor: Math.round(peor), subio: Math.round(y0 - j.y) }; if (e.active) e.destroy(); await espera(700); } return porTipo; })()"
+      "eval": "(async () => { const j = S.jugador; window.porTipo = {}; for (const clave of ['demonio_saltarin', 'esqueleto', 'pato_azul', 'lanzador', 'espiritu_volador']) { prueba.ponerJugador(1, 120, 150, 0, 0); S.enemigosCongelados = true; const e = poner(clave, 14, 0); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; const y0 = j.y; let peor = 0; let golpes = 0; for (let i = 0; i < F.malabar.golpes - 1; i++) { prueba.atacar(1); await espera(30); if (e.malabar) golpes = e.malabar.golpes; await espera(280); peor = Math.max(peor, Math.abs(e.y - j.y)); } porTipo[clave] = { golpes, peor: Math.round(peor), subio: Math.round(y0 - j.y) }; if (e.active) e.destroy(); await espera(700); } return porTipo; })()"
     },
     {
-      "verificar": "con cada enemigo chico (cada uno con su gravedad) encadena 6 golpes y suben a la par",
-      "eval": "Object.values(porTipo).every(t => t.golpes === 6 && t.peor < 14 && t.subio > 5)"
+      "verificar": "con cada enemigo chico (cada uno con su gravedad) encadena golpes hasta antes del último y suben a la par",
+      "eval": "Object.values(porTipo).every(t => t.golpes === F.malabar.golpes - 1 && t.peor < 14 && t.subio > 5)"
     },
     {
       "hasta": "prueba.jugador(1).enPiso",
@@ -219,16 +212,104 @@
       "wait": 300
     },
     {
-      "eval": "(async () => { Object.defineProperty(S, 'reglas', { value: { ...S.reglas, enemigosVulnerables: false }, configurable: true }); window.gravedades = {}; for (const clave of ['demonio_saltarin', 'esqueleto', 'espiritu_volador']) { prueba.ponerJugador(1, 120, 150, 0, 0); S.enemigosCongelados = true; const e = poner(clave, 14, 0); const antes = { cae: e.body.allowGravity, extra: e.body.gravity.y }; await espera(20); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); const durante = e.body.gravity.y; for (let k = 0; k < 60 && e.malabar; k++) await espera(20); gravedades[clave] = { igual: !e.malabar && e.body.allowGravity === antes.cae && e.body.gravity.y === antes.extra, durante }; e.destroy(); await espera(600); } delete S.reglas; return gravedades; })()"
+      "eval": "(async () => { Object.defineProperty(S, 'reglas', { value: { ...S.reglas, enemigosVulnerables: false }, configurable: true }); window.gravedades = {}; for (const clave of ['demonio_saltarin', 'esqueleto', 'espiritu_volador']) { prueba.ponerJugador(1, 120, 150, 0, 0); S.enemigosCongelados = true; const e = poner(clave, 14, 0); const antes = { cae: e.body.allowGravity, extra: e.body.gravity.y, rebote: e.body.bounce.y }; await espera(20); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); const durante = e.body.gravity.y; const reboteDurante = e.body.bounce.y; for (let k = 0; k < 60 && e.malabar; k++) await espera(20); gravedades[clave] = { igual: !e.malabar && e.body.allowGravity === antes.cae && e.body.gravity.y === antes.extra && e.body.bounce.y === antes.rebote, durante, reboteDurante }; e.destroy(); await espera(600); } delete S.reglas; return gravedades; })()"
     },
     {
-      "verificar": "al terminar, cada uno vuelve a su gravedad (el saltarín y el que vuela también)",
-      "eval": "Object.values(gravedades).every(g => g.igual && g.durante === F.gravedadJugador)"
+      "verificar": "durante el malabar todos caen como Moncho y no rebotan; al terminar, cada uno vuelve a su gravedad y su rebote (el saltarín y el que vuela también)",
+      "eval": "Object.values(gravedades).every(g => g.igual && g.durante === F.gravedadJugador && g.reboteDurante === 0) || gravedades"
     },
     {
       "hasta": "prueba.jugador(1).enPiso",
       "timeout": 3000,
       "nombre": "Moncho en el piso (después de las gravedades)"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "eval": "(async () => { const j = S.jugador; prueba.ponerJugador(1, 120, 150, 0, 0); prueba.mirar(1, 1); S.enemigosCongelados = true; const e = window.e6 = poner('esqueleto', 14, 0); e.body.reset(j.x + j.alcanceKatana() + e.body.width / 2 + 10, j.y); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; let vxSnap = 0; prueba.atacar(1); for (let k = 0; k < 6; k++) { await espera(10); vxSnap = Math.max(vxSnap, j.body.velocity.x); } for (let k = 0; k < 15 && !e.malabar; k++) await espera(10); const primero = e.malabar ? e.malabar.golpes : 0; await espera(200); const vxDespues = Math.round(j.body.velocity.x); const adelante = Math.round(e.x - j.x); prueba.atacar(1); await espera(60); window.snapMalabar = { vxSnap: Math.round(vxSnap), primero, vxDespues, adelante, segundo: e.malabar ? e.malabar.golpes : 0 }; return snapMalabar; })()"
+    },
+    {
+      "verificar": "el snap lo lleva hasta el enemigo y al llegar no sigue de largo (le devuelve la velocidad que traía): el segundo golpe también le pega",
+      "eval": "snapMalabar.vxSnap > 200 && snapMalabar.primero === 1 && Math.abs(snapMalabar.vxDespues) < 30 && snapMalabar.adelante > 4 && snapMalabar.segundo === 2 || snapMalabar"
+    },
+    {
+      "eval": "(e6.active && e6.destroy(), true)"
+    },
+    {
+      "hasta": "prueba.jugador(1).enPiso",
+      "timeout": 3000,
+      "nombre": "Moncho en el piso (después del snap)"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "eval": "(async () => { const j = S.jugador; const res = {}; try { prueba.ponerJugador(1, 120, 150, 0, 0); prueba.mirar(1, 1); S.enemigosCongelados = true; const e = poner('demonio_saltarin', 14, 0); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; for (let i = 0; i < F.malabar.golpes; i++) { prueba.atacar(1); await espera(30); if (i < F.malabar.golpes - 1) await espera(250); } res.volando = e.body ? { lanzado: !!e.lanzado, comoMoneda: !!(e.lanzado && e.lanzado.comoMoneda), gravedad: e.body.gravity.y, rebote: e.body.bounce.y } : 'murio enseguida'; if (e.active) e.destroy(); await espera(300); Object.defineProperty(S, 'reglas', { value: { ...S.reglas, enemigosVulnerables: false }, configurable: true }); S.enemigosCongelados = true; const f = poner('demonio_saltarin', 30, -30); const rebote = f.body.bounce.y, extra = f.body.gravity.y; S.enemigosCongelados = false; S.lanzarEnemigo(f, { duenio: j, direccion: 1 }, { vx: 0, vy: 0, duracion: 200 }); for (let k = 0; k < 40 && f.lanzado; k++) await espera(20); res.despues = { vivo: f.active && !f.muerto, gravedad: f.body.gravity.y === extra, rebote: f.body.bounce.y === rebote }; f.destroy(); } finally { delete S.reglas; } window.saltarinLanzado = res; return res; })()"
+    },
+    {
+      "verificar": "el saltarín disparado vuela como una moneda empujada (la gravedad del mundo, rebota como ella) y al terminar vuelve a lo suyo",
+      "eval": "saltarinLanzado",
+      "espera": {
+        "volando": { "lanzado": true, "comoMoneda": true, "gravedad": 0, "rebote": 0.75 },
+        "despues": { "vivo": true, "gravedad": true, "rebote": true }
+      }
+    },
+    {
+      "hasta": "prueba.jugador(1).enPiso",
+      "timeout": 3000,
+      "nombre": "Moncho en el piso (después del saltarín disparado)"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "eval": "(async () => { const j = S.jugador; window.salidas = {}; for (const [caso, dy, apunte] of [['diagonal', 0, { x: 1, y: -1, analogico: false }], ['derechoDesdeArriba', 8, null]]) { prueba.ponerJugador(1, 120, 150, 0, 0); prueba.mirar(1, 1); S.enemigosCongelados = true; const e = poner('esqueleto', 14, dy); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; for (let i = 0; i < F.malabar.golpes; i++) { const ultimo = i === F.malabar.golpes - 1; prueba.atacar(1, false, ultimo ? apunte : null); if (ultimo) { for (let k = 0; k < 15 && !e.lanzado && e.active; k++) await espera(10); } else await espera(280); } const y0 = e.y; const t0 = performance.now(); salidas[caso] = e.body ? { lanzado: !!e.lanzado, vx: Math.round(e.body.velocity.x), vy: Math.round(e.body.velocity.y) } : 'sin cuerpo'; await espera(400); if (e.body && typeof salidas[caso] === 'object') salidas[caso].subio = Math.round(y0 - e.y); for (let k = 0; k < 200 && e.active && !e.muerto; k++) await espera(20); if (typeof salidas[caso] === 'object') { salidas[caso].vivio = Math.round(performance.now() - t0); salidas[caso].murio = !e.active || !!e.muerto; } if (e.active) e.destroy(); await espera(700); } return salidas; })()"
+    },
+    {
+      "verificar": "al completar el combo sale siempre un poco en diagonal hacia adelante (apunte el último tajo o no, y aunque el enemigo esté más abajo) como una moneda empujada: 400 ms después sigue más arriba de donde salió, y vuela más que antes (600 ms) hasta frenar o rebotar, y muere",
+      "eval": "Object.values(salidas).every(c => c.lanzado && c.vx > 230 && c.vy < -100 && c.vy > -170 && c.subio > 10 && c.murio && c.vivio > 650 && c.vivio < 2600) || salidas"
+    },
+    {
+      "hasta": "prueba.jugador(1).enPiso",
+      "timeout": 3000,
+      "nombre": "Moncho en el piso (después de las salidas)"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "eval": "(async () => { const j = S.jugador; prueba.ponerJugador(1, 120, 240); prueba.mirar(1, 1); for (let k = 0; k < 50 && !j.body.blocked.down; k++) await espera(20); await espera(100); S.enemigosCongelados = true; const e = window.u1 = poner('esqueleto', 14, 0); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; prueba.atacar(1); await espera(250); prueba.atacar(1); await espera(40); const nb = j.body; const formada = { unido: !!(e.malabar && e.malabar.unido), combo: !!j.combo, ancho: nb.width, separacion: Math.round(e.body.center.x - (nb.x + 5)), pies: Math.abs(Math.round(e.body.bottom - nb.bottom)) <= 3 }; const x0 = j.x; prueba.forzarEntrada(1, { derecha: true }); let vxMax = 0; for (let i = 0; i < 3; i++) { prueba.atacar(1); for (let k = 0; k < 12; k++) { await espera(20); vxMax = Math.max(vxMax, j.body.velocity.x); } } prueba.forzarEntrada(1, null); const camino = { avanzo: Math.round(j.x - x0), vxMax: Math.round(vxMax), sigueUnido: !!(e.malabar && e.malabar.unido), separacion: Math.round(e.body.center.x - (j.body.x + 5)) }; for (let k = 0; k < 60 && e.active && !e.muerto; k++) await espera(20); const corte = { muerto: !e.active || !!e.muerto, cae: S.children.list.some(o => o.esCuerpo && o.active), suelto: !j.combo, ancho: j.body.width }; window.unidad = { formada, camino, corte }; return unidad; })()"
+    },
+    {
+      "verificar": "con el segundo golpe Moncho y el enemigo son una unidad: el enemigo pegado delante a un tile, con los pies a su altura, y Moncho choca con el ancho de los dos",
+      "eval": "unidad.formada",
+      "espera": { "unido": true, "combo": true, "ancho": 29, "separacion": 16, "pies": true }
+    },
+    {
+      "verificar": "unido camina más despacio (FISICA.malabar.velocidadUnido) y el enemigo va con él",
+      "eval": "unidad.camino.avanzo > 5 && unidad.camino.vxMax > 20 && unidad.camino.vxMax <= Math.round(F.velocidadCarrera * F.malabar.velocidadUnido) + 2 && unidad.camino.sigueUnido && unidad.camino.separacion === 16 || unidad.camino"
+    },
+    {
+      "verificar": "al cortarse el combo, el enemigo muere cayendo (no explota) y Moncho vuelve a su cuerpo",
+      "eval": "unidad.corte",
+      "espera": { "muerto": true, "cae": true, "suelto": true, "ancho": 10 }
+    },
+    {
+      "eval": "(async () => { const j = S.jugador; for (let k = 0; k < 100 && !j.body.blocked.down; k++) await espera(20); await espera(300); prueba.mirar(1, 1); S.enemigosCongelados = true; const e = poner('esqueleto', 14, 0); e.setVelocity(0, 0); await espera(20); S.enemigosCongelados = false; prueba.atacar(1); await espera(250); prueba.atacar(1); await espera(40); const antes = !!(e.malabar && e.malabar.unido); j.ultimoAtaque = -9999; j.pasoCombo = 0; j.golpeCombo = 0; j.comboBloqueado = false; prueba.forzarEntrada(1, { izquierda: true, recienAtaque: true }); await espera(80); prueba.forzarEntrada(1, null); window.vuelta = { antes, miraAtras: j.flipX, muerto: !e.active || !!e.muerto, suelto: !j.combo, ancho: j.body.width }; if (e.active) e.destroy(); return vuelta; })()"
+    },
+    {
+      "verificar": "pegar hacia el otro lado lo da vuelta y suelta al que llevaba (se corta su combo)",
+      "eval": "vuelta",
+      "espera": { "antes": true, "miraAtras": true, "muerto": true, "suelto": true, "ancho": 10 }
+    },
+    {
+      "eval": "(prueba.mirar(1, 1), true)"
+    },
+    {
+      "hasta": "prueba.jugador(1).enPiso",
+      "timeout": 3000,
+      "nombre": "Moncho en el piso (después de la unidad)"
     },
     {
       "wait": 300

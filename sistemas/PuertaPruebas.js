@@ -281,6 +281,23 @@ export function instalarPuertaPruebas(game) {
       resolverGolpe(juego(), j, crearGolpe('contacto', { bando: BANDO.DEMONIOS, fuenteX: j.x + desdeLado * 5 }));
       return true;
     },
+    // Suma a lo que lee el control del jugador n (por ejemplo { derecha: true } o { izquierda: true, recienAtaque: true })
+    // hasta que se llame con null. Lo 'recien...' vale un solo cuadro
+    forzarEntrada(n = 1, extra = null) {
+      const control = jugador(n).control;
+      if (!extra) {
+        delete control.leer;  // Vuelve el del prototipo
+        return true;
+      }
+      const leer = Object.getPrototypeOf(control).leer.bind(control);
+      const forzado = { ...extra };
+      control.leer = () => {
+        const leido = { ...leer(), ...forzado };
+        Object.keys(forzado).forEach(clave => { if (clave.startsWith('recien')) delete forzado[clave]; });
+        return leido;
+      };
+      return true;
+    },
     // apunte: { x, y, analogico } como lo da Control (el stick o el teclado), para la katana dirigida
     atacar(n = 1, arriba = false, apunte = null) {
       const j = jugador(n);

@@ -132,9 +132,11 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.actualizarEntrada();
 
         // Boulder nivel 2: disparado, golpea a los otros hasta que se le acaba el impulso
+        if (this.lanzado && this.lanzado.comoMoneda) this.seguirComoMoneda();
         if (this.lanzado && this.scene.time.now >= this.lanzado.fin) {
-            const { duenio } = this.lanzado;
+            const { duenio, fisica } = this.lanzado;
             this.lanzado = null;
+            this.devolverFisica(fisica);
             if (this.aturdido && !this.animar('aturdido')) this.setTint(0x88ccff);
             this.scene.terminarLanzamiento(this, duenio);
             if (this.muerto) return;
@@ -754,6 +756,38 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         });
     }
 
+    // Mientras lo lleva un golpe (el malabar, el lanzado) todos caen igual que Moncho y ninguno rebota: el saltarín (poca
+    // gravedad, rebote 1) y el que vuela (sin gravedad) salían para cualquier lado. Devuelve lo suyo, para devolvérselo
+    // gravedad: la de más sobre la del mundo (sin pasarla, la de Moncho)
+    tomarFisicaDeGolpe(gravedad = FISICA.gravedadJugador) {
+        const b = this.body;
+        const suya = { cae: b.allowGravity, extra: b.gravity.y, rebote: { x: b.bounce.x, y: b.bounce.y } };
+        b.setAllowGravity(true);
+        b.setGravityY(gravedad);
+        this.setBounce(0);
+        return suya;
+    }
+
+    devolverFisica(suya) {
+        if (!this.body || !suya) return;
+        this.body.setAllowGravity(suya.cae);
+        this.body.setGravityY(suya.extra);
+        this.setBounce(suya.rebote.x, suya.rebote.y);
+    }
+
+    // Disparado como una moneda empujada (el malabar): rebota, roza el piso y golpea mientras va rápido, hasta unos
+    // rebotes (FISICA.itemLetal, como las monedas); el rato lo lleva 'fin'. Al dejar de ir rápido termina
+    seguirComoMoneda() {
+        const lanzado = this.lanzado;
+        const b = this.body.blocked;
+        const toca = b.down || b.up || b.left || b.right;
+        if (toca && !lanzado.tocaba) lanzado.rebotes--;
+        lanzado.tocaba = toca;
+        if (b.down) this.setVelocityX(this.body.velocity.x * FISICA.roceItem);
+        const rapido = Math.hypot(this.body.velocity.x, this.body.velocity.y) >= FISICA.velocidadItemLanzado;
+        if (lanzado.rebotes < 0 || !rapido) lanzado.fin = Math.min(lanzado.fin, this.scene.time.now);
+    }
+
     // Lo aturde otra vez desde cero, aunque ya esté aturdido: el malabar y el lanzado lo tienen aturdido hasta que terminan
     reaturdir(duracion, vx, vy) {
         if (this.muerto) return;
@@ -804,32 +838,31 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     morir(fuenteX = null) {
         if (this.muerto) return;
         this.muerto = true;
-        if (this.tieneAnimacion('muerto')) this.dejarCuerpo(fuenteX);
+        this.dejarCuerpo(fuenteX);
         this.destroy();
     }
 
     // Como Moncho: sale despedido y cae fuera de la pantalla atravesando el escenario. Es solo un dibujo: el enemigo
-    // ya no está en juego (no cuenta, no choca, no daña).
+    // ya no está en juego (no cuenta, no choca, no daña). Todos mueren así (ya no explota ninguno): con su animación
+    // 'muerto' si tiene una para caer; si no, con el primer cuadro de quieto (hasta que tenga su animación de muerte)
     dejarCuerpo(fuenteX) {
         const escena = this.scene;
-        const muerto = this.animaciones.muerto;
-        if (muerto.cae === false) {
-            // Muere en su lugar (explota) y desaparece cuando termina la animación
-            const resto = escena.add.sprite(this.x, this.y, this.texture.key).setFlipX(this.flipX).setDepth(60);
-            resto.esCuerpo = true;
-            resto.play(claveAnimacion(this.texture.key, 'muerto'));
-            resto.once('animationcomplete', () => resto.destroy());
-            escena.time.delayedCall(duracionAnimacion(muerto) + 500, () => resto.active && resto.destroy());
-            return;
-        }
+        const muerto = this.tieneAnimacion('muerto') && this.animaciones.muerto.cae !== false ? this.animaciones.muerto : null;
         const lado = fuenteX === null ? (this.flipX ? 1 : -1) : (this.x < fuenteX ? -1 : 1);
-        const cuerpo = escena.physics.add.sprite(this.x, this.y, this.texture.key).setFlipX(this.flipX).setDepth(60);
+        const cuerpo = escena.physics.add.sprite(this.x, this.y, this.texture.key, this.primerCuadroQuieto()).setFlipX(this.flipX).setDepth(60);
         if (this.enfurecido) cuerpo.setTint(0xff9999);
-        cuerpo.play(claveAnimacion(this.texture.key, 'muerto'));
+        if (muerto) cuerpo.play(claveAnimacion(this.texture.key, 'muerto'));
         cuerpo.body.setGravityY(FISICA.gravedadJugador);
         cuerpo.setVelocity(lado * FISICA.knockbackX, FISICA.knockbackY);
         cuerpo.esCuerpo = true;
         escena.time.delayedCall(3000, () => cuerpo.destroy());
+    }
+
+    // El primer cuadro de quieto (o de la primera animación que tenga, como el que vuela); sin animaciones, el 0
+    primerCuadroQuieto() {
+        if (!this.animaciones) return 0;
+        const animacion = this.animaciones.quieto ?? this.animaciones.caminar ?? this.animaciones.volar ?? Object.values(this.animaciones)[0];
+        return animacion ? listaDeCuadros(animacion.cuadros)[0] : 0;
     }
 
     destroy(fromScene) {

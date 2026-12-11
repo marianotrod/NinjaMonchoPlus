@@ -16,6 +16,7 @@ import { aparecerConHumo } from '../sistemas/BombaHumo.js';
 import { ARMA_ANILLO, soltarArmaTemporal } from './AnilloFuego.js';
 import { juegoQuieto } from '../sistemas/PausaDeFase.js';
 import { hayParedEntre, puntoMasCercano } from '../mundo/CargadorNivel.js';
+import { soltarUnidad } from '../reglas/Malabar.js';
 
 export const ESTADO = {
   APARECIENDO: 'apareciendo',   // Cae hasta tocar el piso, sin control
@@ -263,8 +264,42 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.reproducir(this.animacionQuieto());
       return;
     }
+    // Malabar: unido a un enemigo (reglas/Malabar.js) solo pega. Si el combo ya no está (el enemigo murió por otra
+    // cosa), vuelve a su cuerpo
+    if (this.combo) {
+      const { enemigo } = this.combo;
+      if (enemigo.active && !enemigo.muerto && enemigo.malabar && enemigo.malabar.unido) {
+        this.actuarEnCombo(input);
+        return;
+      }
+      soltarUnidad(this);
+    }
 
     this.actuar(input);
+  }
+
+  // Unido a un enemigo en el malabar: sin poderes (ni salto, dash, armas o pergaminos); pega, camina más despacio
+  // (FISICA.malabar.velocidadUnido, sin el pergamino de velocidad) sin darse vuelta, y cada golpe le da su saltito (cae
+  // despacito, como en el malabar suelto). Pegar mirando al otro lado lo da vuelta y suelta al que llevaba (se corta
+  // su combo; ver Malabar.seguirMalabar)
+  actuarEnCombo(input) {
+    const ahora = this.sceneRef.time.now;
+    const direccion = this.flipX ? -1 : 1;
+    if (input.recienAtaque && ((input.izquierda && direccion > 0) || (input.derecha && direccion < 0))) {
+      this.combo.suelta = true;
+      this.setFlipX(direccion > 0);
+    }
+    if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
+    else if (this.ataquePendiente) this.atacarPendiente();
+    const enElPiso = this.body.touching.down || this.body.blocked.down;
+    const tope = FISICA.velocidadCarrera * FISICA.malabar.velocidadUnido;
+    const objetivo = input.izquierda ? -tope : (input.derecha ? tope : 0);
+    const vx = Phaser.Math.Linear(this.body.velocity.x, objetivo, enElPiso ? FISICA.suavizado : FISICA.suavizadoAire);
+    this.setVelocityX(Math.abs(vx) < 5 && objetivo === 0 ? 0 : vx);
+    if (enElPiso) this.flotarHasta = 0;
+    else if (ahora < (this.flotarHasta ?? 0) && this.body.velocity.y > FISICA.malabar.caidaFlotando) this.setVelocityY(FISICA.malabar.caidaFlotando);
+    this.enAire = !enElPiso;
+    this.animar(enElPiso);
   }
 
   // Mientras el juego está quieto en la pausa de fase el ninja no actúa: lo que se aprieta (recien..., toque...) se
@@ -925,7 +960,11 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     const katana = this.katana;
     const golpeados = this.katanaGolpeados;
     const enCombo = FISICA.comboKatana.activo && !forzar ? this.comboId : null;
+    const enganchado = this.katanaAsistida;
+    const atrajo = this.vxAntesDeAtraccion !== null && this.vxAntesDeAtraccion !== undefined;
+    const angulo = this.katanaAngulo || 0;
     this.sceneRef.time.delayedCall(duracion, () => {
+      this.anotarTajo(golpeados, enganchado, atrajo, angulo);
       if (enCombo !== null && enCombo === this.comboId) this.contarFalloCombo(golpeados.size === 0);
       // Falló (no tocó nada): el próximo ataque tarda más (FISICA.katanaFallo)
       const { activa, pausa, sonido } = FISICA.katanaFallo;
@@ -937,6 +976,24 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       katana.destroy();
       this.katana = null;
     });
+  }
+
+  // Registro: cada tajo, con lo que pasó y dónde estaba el demonio más cercano (dx adelante, dy abajo), para entender por
+  // qué uno no pegó (el snap, el malabar)
+  anotarTajo(golpeados, enganchado, atrajo, angulo) {
+    if (!this.body) return;
+    const direccion = this.flipX ? -1 : 1;
+    let cerca = null;
+    this.objetivosKatana().forEach(e => {
+      const d = Math.hypot(e.x - this.x, e.y - this.y);
+      if (d <= 80 && (!cerca || d < cerca.d)) cerca = { e, d };
+    });
+    const datos = { pego: golpeados.size > 0, angulo, enganchado: enganchado ? enganchado.texture.key : null, atrajo };
+    if (cerca) {
+      const { e } = cerca;
+      Object.assign(datos, { cerca: e.texture.key, dx: Math.round((e.x - this.x) * direccion), dy: Math.round(e.y - this.y), malabar: e.malabar ? e.malabar.golpes : 0, aturdido: !!e.aturdido });
+    }
+    anotar(this.sceneRef, 'tajo', datos, this);
   }
 
   // Al terminar un tajo del combo: acertar pone los fallos en cero; 'fallos' fallos seguidos cortan el combo
@@ -1234,6 +1291,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
   // Atracción del golpe (FISICA.atraccionKatana): hacia el enganchado por la puntería asistida, en cualquier dirección,
   // si la katana no lo alcanza todavía. El tiempo sale de la distancia que falta
   atraerHaciaObjetivo() {
+    this.vxAntesDeAtraccion = null;
     const { activa, velocidad, maxDuracion } = FISICA.atraccionKatana;
     const objetivo = this.katanaAsistida;
     if (!activa || !this.katana || !objetivo) return;
@@ -1247,7 +1305,19 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     let vx = dx / largo * velocidad;
     if (Math.sign(this.body.velocity.x) === Math.sign(vx) && Math.abs(this.body.velocity.x) > Math.abs(vx)) vx = this.body.velocity.x;
     const vy = Math.abs(dy) > 2 ? dy / largo * velocidad : null;  // A la misma altura no toca la caída
+    this.vxAntesDeAtraccion = this.body.velocity.x;
     this.impulsar('atraccion', vx, Math.min(maxDuracion, falta / velocidad * 1000), { vy });
+  }
+
+  // El tajo que atrajo a Moncho pegó: corta la atracción y le devuelve la velocidad de costado que traía. Si no, en el
+  // aire seguía de largo con la de la atracción y pasaba al enemigo (en el malabar, el siguiente tajo no le pegaba).
+  // La atracción está calculada para llegar justo, así que suele terminar por tiempo un cuadro antes de pegar: por eso
+  // se recuerda por tajo y no en el impulso
+  llegarConAtraccion() {
+    this.terminarImpulso('atraccion');
+    if (this.vxAntesDeAtraccion === null || this.vxAntesDeAtraccion === undefined || !this.body) return;
+    this.setVelocityX(this.vxAntesDeAtraccion);
+    this.vxAntesDeAtraccion = null;
   }
 
   // Retroceso (FISICA.retrocesoGolpe) al pegarle a algo que aguantó el golpe. direccion: hacia donde fue el golpe

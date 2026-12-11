@@ -5,7 +5,8 @@
 //   cuadros: '0-2' (del 0 al 2), '2-0' (al revés), '18' (uno solo) o '4,5,4' (en ese orden)
 //   fps:     cuadros por segundo (si no está, 10)
 //   loop:    se repite; si no, queda en el último cuadro
-//   cae:     solo en 'muerto'. false: muere en su lugar (explota) y desaparece al terminar; si no, cae fuera de la pantalla
+//   cae:     solo en 'muerto'. false: la animación no sirve para caer (era una explosión): cae despedido con el primer
+//            cuadro de quieto, como los que no tienen 'muerto' (ya no explota ninguno)
 //   espejo:  los cuadros están dibujados mirando al revés que el resto de la hoja: al cargar se dan vuelta
 //   sueltaEnElUltimo: solo enemigos. Lo que tira sale al llegar al último cuadro, que queda un momento (el brazo
 //            estirado): la acción dura hasta ahí. Si no está, la acción dura la animación entera
@@ -75,18 +76,19 @@ export const ANIMACIONES = {
     preparaCarga: { cuadros: '21' }                        // Solo si la carga no tiene saltos
   },
   // Pato azul. Entre una animación y otra hay un cuadro vacío de separador
+  // Toda la hoja del pato está dibujada mirando a la izquierda (espejo): caminaba al revés
   PatoAzul: {
-    quieto:       { cuadros: '0' },
-    caminar:      { cuadros: '0-4', fps: 10, loop: true },
-    tambor:       { cuadros: '6-7', fps: 10, loop: true },  // Golpea el tambor: avisa y tira los rayos
-    subir:        { cuadros: '9-10', fps: 10 },
-    caer:         { cuadros: '12-13', fps: 10, loop: true },
-    aturdido:     { cuadros: '15-16', fps: 8, loop: true },
-    muerto:       { cuadros: '18-19', fps: 8, loop: true }   // Cabeza abajo: cae fuera de la pantalla
+    quieto:       { cuadros: '0', espejo: true },
+    caminar:      { cuadros: '0-4', fps: 10, loop: true, espejo: true },
+    tambor:       { cuadros: '6-7', fps: 10, loop: true, espejo: true },  // Golpea el tambor: avisa y tira los rayos
+    subir:        { cuadros: '9-10', fps: 10, espejo: true },
+    caer:         { cuadros: '12-13', fps: 10, loop: true, espejo: true },
+    aturdido:     { cuadros: '15-16', fps: 8, loop: true, espejo: true },
+    muerto:       { cuadros: '18-19', fps: 8, loop: true, espejo: true }   // Cabeza abajo: cae fuera de la pantalla
   },
   volador: {
     volar:        { cuadros: '0-3', fps: 10, loop: true },
-    muerto:       { cuadros: '4-5', fps: 10, cae: false }  // Explota en su lugar
+    muerto:       { cuadros: '4-5', fps: 10, cae: false }  // Era su explosión: ya no se usa (cae con el primer cuadro de volar)
   }
 };
 

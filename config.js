@@ -414,17 +414,21 @@ export const FISICA = {
   // Katana hacia arriba (arriba + katana): lo que toca sale para arriba. lado: fracción del empuje de costado que conserva
   katanaArriba: { subida: 260, lado: 0.25 },
   // Malabar (prueba; reglas/Malabar.js): la katana no despacha enseguida a un enemigo chico (de un tile): cada golpe le
-  // da a Moncho (también desde el piso) y al enemigo un empujón de 'saltito' px/s para arriba (al enemigo, además, 'lado'
-  // px/s hacia donde pegó); mientras dura, el enemigo tiene la gravedad de Moncho (también el saltarín y los que vuelan),
-  // así hacen la misma curva. Después los dos caen a no más de 'caidaFlotando' px/s (Moncho durante 'flota' ms; abajo
-  // lo corta): van subiendo juntos de a poco
-  // (unos px por golpe: no sirve para trepar). El enemigo, mientras se le siga pegando, está aturdido y no daña.
-  // Se corta si pasan 'ventana' ms sin otro golpe, si el enemigo toca el piso o al golpe número 'golpes'. Al cortarse
-  // en la Cacería sale disparado en la dirección de Moncho hacia él, a 'velocidad' px/s, como proyectil del jugador
-  // durante 'duracion' ms, y después muere; en la Recolección sale como de un katanazo común y queda aturdido. No les
-  // pasa a los que aguantan el golpe (samurái sin aturdir, inmunes al aturdimiento) ni a los jefes. false: la katana como antes
-  malabar: { activo: true, golpes: 10, ventana: 500, lado: 0, saltito: 125, flota: 450, caidaFlotando: 20,
-    velocidad: 320, duracion: 600 },
+  // da a Moncho (también desde el piso) un empujón de 'saltito' px/s para arriba y después cae a no más de
+  // 'caidaFlotando' px/s durante 'flota' ms (abajo lo corta): sube de a poco (no sirve para trepar). El enemigo, mientras
+  // se le siga pegando, está aturdido y no daña. Con el primer golpe salta 'saltito' (y 'lado' px/s hacia donde pegó) y
+  // cae como Moncho. Con el segundo, si hay lugar delante, los dos son una unidad: el enemigo pegado delante, a un tile,
+  // sin física propia, y Moncho choca con el escenario con el ancho de los dos; mientras dura, Moncho no tiene poderes:
+  // pega, camina a 'velocidadUnido' de su velocidad sin darse vuelta, y pegar hacia el otro lado (o a otro enemigo)
+  // suelta al que llevaba. Se corta si pasan 'ventana' ms sin otro golpe (o, suelto, si toca el piso): en la Cacería
+  // muere ahí, cayendo como todos. Al golpe número 'golpes' sale disparado alejándose de Moncho, un poco en diagonal
+  // ('salida.angulo' grados sobre la horizontal), a 'velocidad' px/s, y es un proyectil más del jugador: vuela como una
+  // moneda empujada (la gravedad del mundo, rebota 'salida.rebote' como las monedas, roza el piso) y golpea a los otros
+  // mientras va rápido (FISICA.velocidadItemLanzado), unos rebotes o un rato (FISICA.itemLetal); después muere. En la
+  // Recolección, al cortarse o completarse, sale como de un katanazo común y queda aturdido. No les pasa a los que
+  // aguantan el golpe (samurái sin aturdir, inmunes al aturdimiento) ni a los jefes. false: la katana como antes
+  malabar: { activo: true, golpes: 6, ventana: 500, lado: 0, saltito: 125, flota: 450, caidaFlotando: 20,
+    velocidad: 300, salida: { angulo: 25, rebote: 0.75 }, velocidadUnido: 0.5 },
   // Katana dirigida: con el stick, el tajo sale en el ángulo al que apunta, entre adelante y arriba, para alcanzar lo que
   // pasa en diagonal. Menos de 'minimo' grados es el golpe de costado (con la atracción); más de 'maximo', el de arriba.
   // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).
