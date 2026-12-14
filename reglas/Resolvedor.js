@@ -114,6 +114,8 @@ function anotarGolpe(escena, ninja, golpe, muere) {
 
 function golpearEnemigo(escena, enemigo, golpe) {
   if (enemigo.muerto || enemigo.intocable || golpe.bando === enemigo.bando) return;
+  // Ya sin vida, saliendo en la curva de muerte: solo otro katanazo (el doble toque) lo puede agarrar (reglas/Malabar.js)
+  if (enemigo.malabar && enemigo.malabar.muriendo && golpe.tipo !== 'katana') return;
   // Pergamino: el primer demonio del nivel tiene un escudo que se rompe con el primer golpe
   if (enemigo.escudo) {
     enemigo.romperEscudo();
@@ -133,9 +135,9 @@ function golpearEnemigo(escena, enemigo, golpe) {
     escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
     return;
   }
-  // Malabar: la katana levanta al enemigo chico en vez de despacharlo (reglas/Malabar.js)
+  // Malabar: el katanazo a un enemigo chico deja abierto el doble toque que empieza el combo (reglas/Malabar.js)
   if (puedeMalabar(escena, enemigo, golpe)) {
-    golpearMalabar(escena, enemigo, golpe);
+    golpearMalabar(escena, enemigo, golpe, empujeDe(golpe, FISICA.empujeEnemigo));
     return;
   }
   if (golpe.lanza) {

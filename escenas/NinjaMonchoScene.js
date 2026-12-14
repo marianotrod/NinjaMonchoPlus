@@ -13,7 +13,7 @@ import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel 
 import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Pergaminos.js';
 import { efectoPorId } from '../datos/Pergaminos.js';
 import { RECOMIENZO, reglasDe } from '../reglas/Fases.js';
-import { saltitoMalabar } from '../reglas/Malabar.js';
+import { saltitoMalabar, pendienteDeAgarrar } from '../reglas/Malabar.js';
 import { iniciarGimnasio } from '../sistemas/Gimnasio.js';
 import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, itemLetal, resolverGolpe } from '../reglas/Resolvedor.js';
 import { marcarPeligros, pintarPeligro } from '../mundo/Peligros.js';
@@ -160,7 +160,7 @@ export default class NinjaMonchoScene extends Phaser.Scene {
       // Los voladores no chocan; los caminantes atraviesan las pasarelas mientras bajan de una
       // Mientras lo lleva un golpe (el malabar, el lanzado), también el que vuela choca como todos. Unido a Moncho en el
       // malabar no choca: choca Moncho por los dos
-      (enemigo, bloque) => (!enemigo.rasgos.volador.activo || !!enemigo.malabar || !!enemigo.lanzado) && !(enemigo.malabar && enemigo.malabar.unido)
+      (enemigo, bloque) => (!enemigo.rasgos.volador.activo || !!enemigo.malabar || !!enemigo.lanzado) && !(enemigo.malabar && (enemigo.malabar.unido || enemigo.malabar.muriendo))
         && !(bloque.esOneWay && this.time.now < enemigo.atravesando), this);
     // El fuego naranja enfurece a los demonios; el azul (de un jugador) los golpea
     this.physics.add.overlap(this.enemigos, this.llamas, (enemigo, llama) => (llama.bando === BANDO.JUGADORES ? this.quemarDemonio(enemigo, llama) : enemigo.enfurecer()),
@@ -1764,7 +1764,8 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     if (this.reglas.enemigosVulnerables && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio);
   }
 
-  matarEnemigo(enemigo, jugador) {
+  // caida: cómo sale el cuerpo ({ vx, vy, gravedad }; sin ella, despedido como siempre: Enemigo.dejarCuerpo)
+  matarEnemigo(enemigo, jugador, caida = null) {
     if (enemigo.muerto) return;
     const sueltaBomba = enemigo.enfurecido && this.modsGlobal.explotanAlMorir; // Pergamino negativo
     if (sueltaBomba) anotarPergamino(this, 'explotanAlMorir');
@@ -1775,7 +1776,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     }
     Sonido.efecto(this, 'snd-grito', 0.3, { rate: 1.4 });
     this.ultimaBaja = { x: enemigo.x, y: enemigo.y };  // Para el golpe final
-    enemigo.morir(jugador ? jugador.x : null);  // Cae despedido (ya no explota ninguno)
+    enemigo.morir(jugador ? jugador.x : null, caida);  // Cae despedido (ya no explota ninguno)
     // Suelta una bomba que explota después de un rato, no al tocarla: hay tiempo para alejarse
     if (sueltaBomba) this.soltarPeligro('bomba-especial', enemigo.x, enemigo.y, { espera: CONFIG.ESPERA_BOMBA_FURIOSO, empujon: false }).setVelocityY(-150);
 
@@ -1813,6 +1814,14 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
     });
     this.enemigos.getChildren().slice().forEach(enemigo => golpearDemonio(enemigo));
+    // Doble toque: el segundo katanazo agarra al que dejó abierto el primero aunque no lo alcance de lleno (reglas/Malabar.js)
+    const pendiente = pendienteDeAgarrar(this, ninja);
+    if (pendiente && !ninja.katanaGolpeados.has(pendiente) && !hayParedEntre(this, ninja.x, ninja.y, pendiente.x, pendiente.y)) {
+      ninja.katanaGolpeados.add(pendiente);
+      resolverGolpe(this, pendiente, golpe);
+      ninja.llegarConAtraccion();
+      if (golpe.malabar) saltitoMalabar(ninja);
+    }
     this.items.getChildren().forEach(item => alcanzar(item));
     // Rescate: la llave suelta y la jaula se alejan del centro del ninja, como los ítems
     objetosSueltos(this).forEach(objeto => alcanzar(objeto, () => {

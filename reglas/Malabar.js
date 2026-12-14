@@ -1,10 +1,12 @@
 // Malabar.js
-// Combos en el aire con la katana (FISICA.malabar): el golpe levanta al enemigo chico en vez de despacharlo, y mientras
-// se le siga pegando queda en el aire. Desde el segundo golpe, Moncho y el enemigo son una unidad: el enemigo, pegado
-// delante, sin física propia, y Moncho choca con el escenario con el ancho de los dos; solo pega (y hace sus saltitos).
-// Pegarle a otro enemigo suelta al que llevaba. Si se completa el combo ('golpes'), en la Cacería sale disparado un poco en
-// diagonal hacia adelante como proyectil del jugador (y muere al frenar); si se corta antes, muere ahí nomás, como de un
-// katanazo común. En la Recolección, al cortarse o completarse, sale como de un katanazo común y queda aturdido.
+// Combos en el aire con la katana (FISICA.malabar). El primer katanazo es un golpe común: le saca vida; si lo mata sale
+// volando en la curva de muerte (arriba y en diagonal, lejos de Moncho, atravesando el escenario) y si no, sale empujado
+// y aturdido. Un segundo katanazo antes de 'dobleToque' ms lo agarra (aunque el tajo no lo alcance de lleno: basta que
+// esté a 'agarre' px) y empieza el combo: Moncho y el enemigo son una unidad (el enemigo, pegado delante, sin física
+// propia, y Moncho choca con el escenario con el ancho de los dos; solo pega y hace sus saltitos). Los golpes del combo
+// le siguen sacando vida, pero quedarse sin vida no lo corta: solo llegar a 'golpes', y ahí, en la Cacería, sale
+// disparado como proyectil del jugador. Si se corta antes (pasan 'ventana' ms sin pegar, lo suelta, pega a otro), sin
+// vida cae en la curva de muerte y con vida queda aturdido. En la Recolección no pierde vida: termina aturdido.
 import { FISICA, MUNDO } from '../config.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { anotar } from '../sistemas/Registro.js';
@@ -16,22 +18,80 @@ export function puedeMalabar(escena, enemigo, golpe) {
   return Math.max(enemigo.body.width, enemigo.body.height) <= MUNDO.tile;
 }
 
-// Un golpe más: lo levanta, lo mantiene aturdido y cuenta. Marca el golpe para que el ninja haga su saltito
-export function golpearMalabar(escena, enemigo, golpe) {
-  const { golpes, ventana, lado } = FISICA.malabar;
+// Un katanazo. empuje: el de un golpe común que no mata (Resolvedor.empujeDe). El primero es un golpe común que deja
+// abierto el doble toque; los siguientes son el combo: lo levantan, lo mantienen aturdido y cuentan. Marca el golpe del
+// combo para que el ninja haga su saltito
+export function golpearMalabar(escena, enemigo, golpe, empuje) {
+  const { golpes, ventana, dobleToque } = FISICA.malabar;
   const direccion = golpe.direccion ?? 1;
   const ninja = golpe.duenio;
   // Cambió de blanco: suelta al que llevaba (se corta su combo)
   if (ninja && ninja.combo && ninja.combo.enemigo !== enemigo && ninja.combo.enemigo.malabar) terminarMalabar(escena, ninja.combo.enemigo, 'cambio');
-  const malabar = enemigo.malabar ?? (enemigo.malabar = { golpes: 0, despego: false, fisica: enemigo.tomarFisicaDeGolpe() });
+  if (escena.reglas.enemigosVulnerables && !golpe.soloAturde) enemigo.hp -= golpe.daño;
+  Sonido.efecto(escena, 'snd-parry', 0.35, { rate: 1 + (enemigo.malabar ? enemigo.malabar.golpes : 0) * 0.08 });
+  escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
+  if (!enemigo.malabar) {
+    primerGolpe(escena, enemigo, ninja, direccion, empuje);
+    return;
+  }
+  const malabar = enemigo.malabar;
+  // Empieza el combo: cae como Moncho (con el mismo empujón hacen la misma curva) y choca otra vez con el escenario
+  if (malabar.golpes === 1) {
+    if (malabar.fisica) enemigo.body.setGravityY(FISICA.gravedadJugador);
+    else malabar.fisica = enemigo.tomarFisicaDeGolpe();
+    malabar.muriendo = false;
+    anotar(escena, 'malabar agarrado', { enemigo: enemigo.texture.key, ms: Math.round(escena.time.now - malabar.desde) }, ninja);
+  }
   Object.assign(malabar, { duenio: ninja, direccion, hasta: escena.time.now + ventana });
   malabar.golpes++;
   golpe.malabar = true;
-  enemigo.reaturdir(Math.max(enemigo.config.duracionStun, ventana * 2), malabar.unido ? 0 : direccion * lado, malabar.unido ? 0 : -FISICA.malabar.saltito);
-  if (!malabar.unido && malabar.golpes >= 2 && ninja && ninja.body) unir(escena, ninja, enemigo);
-  Sonido.efecto(escena, 'snd-parry', 0.35, { rate: 1 + malabar.golpes * 0.08 });
-  escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
+  enemigo.reaturdir(Math.max(enemigo.config.duracionStun, ventana * 2), 0, malabar.unido ? 0 : -FISICA.malabar.saltito);
+  if (!malabar.unido && ninja && ninja.body) unir(escena, ninja, enemigo);
   if (malabar.golpes >= golpes) terminarMalabar(escena, enemigo, 'golpes');
+}
+
+// El golpe común: sin vida, sale en la curva de muerte (todavía en juego hasta que pase el doble toque, para poder
+// agarrarlo; no choca con el escenario ni daña); con vida, empujado y aturdido como siempre
+function primerGolpe(escena, enemigo, ninja, direccion, empuje) {
+  const { dobleToque, muerte } = FISICA.malabar;
+  const ahora = escena.time.now;
+  // El último de la Cacería muere en el acto (no hay a quién más pegarle: el nivel se completa enseguida)
+  if (enemigo.hp <= 0 && escena.reglas.cuentaBajas && escena.enemigos.countActive(true) <= 1 && escena.enemigosPorAparecer <= 0) {
+    const { vx, vy } = curvaDeMuerte(enemigo, ninja, direccion);
+    escena.matarEnemigo(enemigo, ninja, { vx, vy, gravedad: muerte.gravedad });
+    return;
+  }
+  const malabar = enemigo.malabar = { golpes: 1, despego: false, duenio: ninja, direccion, desde: ahora, hasta: ahora + dobleToque, fisica: null };
+  if (ninja) ninja.malabarPendiente = enemigo;
+  if (enemigo.hp <= 0) {
+    malabar.muriendo = true;
+    malabar.fisica = enemigo.tomarFisicaDeGolpe(muerte.gravedad);
+    const { vx, vy } = curvaDeMuerte(enemigo, ninja, direccion);
+    enemigo.reaturdir(Math.max(enemigo.config.duracionStun, dobleToque * 2), vx, vy);
+  } else {
+    enemigo.inmuneStun = escena.modsGlobal.enemigosInmunesStun;
+    enemigo.reaturdir(enemigo.config.duracionStun, empuje ? empuje.vx : direccion * FISICA.empujeEnemigo.x, empuje ? empuje.vy : FISICA.empujeEnemigo.y);
+  }
+}
+
+// Arriba y en diagonal, del lado contrario a Moncho (FISICA.malabar.muerte)
+function curvaDeMuerte(enemigo, ninja, direccion) {
+  const { x, y } = FISICA.malabar.muerte;
+  const lado = ninja && Math.abs(enemigo.x - ninja.x) >= 1 ? Math.sign(enemigo.x - ninja.x) : direccion;
+  return { vx: lado * x, vy: y };
+}
+
+// El segundo toque: agarra al que el primero dejó abierto aunque el tajo no lo alcance de lleno (si sale volando, en un
+// rato ya está lejos). Devuelve el enemigo si hay uno para agarrar
+export function pendienteDeAgarrar(escena, ninja) {
+  const enemigo = ninja.malabarPendiente;
+  if (!enemigo) return null;
+  const m = enemigo.malabar;
+  if (!enemigo.active || enemigo.muerto || !m || m.golpes !== 1 || escena.time.now >= m.hasta) {
+    ninja.malabarPendiente = null;
+    return null;
+  }
+  return Phaser.Math.Distance.Between(ninja.x, ninja.y, enemigo.x, enemigo.y) <= FISICA.malabar.agarre ? enemigo : null;
 }
 
 // Mientras dura, el enemigo cae como Moncho y no rebota (Enemigo.tomarFisicaDeGolpe: el saltarín tiene menos gravedad
@@ -95,6 +155,11 @@ export function seguirMalabar(escena, enemigo) {
   if (!enPiso) malabar.despego = true;
   const { caidaFlotando } = FISICA.malabar;
   if (!enPiso && malabar.golpes >= 2 && enemigo.body.velocity.y > caidaFlotando) enemigo.setVelocityY(caidaFlotando);
+  if (malabar.golpes === 1) {
+    // El golpe común: pasado el doble toque termina (sale de la curva de muerte o sigue aturdido)
+    if (escena.time.now >= malabar.hasta) terminarMalabar(escena, enemigo, 'golpe');
+    return;
+  }
   if (escena.time.now >= malabar.hasta) terminarMalabar(escena, enemigo, 'ventana');
   else if (malabar.despego && enPiso) terminarMalabar(escena, enemigo, 'piso');
 }
@@ -125,10 +190,20 @@ function terminarMalabar(escena, enemigo, porQue) {
   const desde = duenio && duenio.body ? duenio.body.center : null;
   const relativo = desde ? { dx: Math.round(enemigo.body.center.x - desde.x), dy: Math.round(enemigo.body.center.y - desde.y) } : {};
   anotar(escena, 'malabar', { golpes, corte: porQue, enemigo: enemigo.texture.key, ...relativo, evy: Math.round(enemigo.body.velocity.y) }, duenio);
+  if (duenio && duenio.malabarPendiente === enemigo) duenio.malabarPendiente = null;
   const completo = golpes >= FISICA.malabar.golpes;
-  if (escena.reglas.enemigosVulnerables && !completo) {
-    // Combo cortado: muere (cae despedido, como todos)
-    escena.matarEnemigo(enemigo, duenio);
+  const sinVida = escena.reglas.enemigosVulnerables && enemigo.hp <= 0;
+  if (golpes === 1) {
+    // El golpe común: si lo mató, sigue la misma curva como cuerpo; si no, queda aturdido como estaba
+    if (sinVida) escena.matarEnemigo(enemigo, duenio, cuerpoQueSigue(enemigo));
+  } else if (!completo && sinVida) {
+    // Combo cortado sin vida: cae en la curva de muerte
+    const { vx: cx, vy: cy } = curvaDeMuerte(enemigo, duenio, direccion);
+    escena.matarEnemigo(enemigo, duenio, { vx: cx, vy: cy, gravedad: FISICA.malabar.muerte.gravedad });
+  } else if (!completo) {
+    // Combo cortado con vida (o en la Recolección): sale como de un katanazo común y queda aturdido
+    const { x, y } = FISICA.empujeEnemigo;
+    enemigo.reaturdir(enemigo.config.duracionStun, direccion * x, y);
   } else if (escena.reglas.enemigosVulnerables) {
     // Un proyectil más: vuela como una moneda empujada por la katana (NinjaMonchoScene.lanzarEnemigo)
     escena.lanzarEnemigo(enemigo, { duenio, direccion: Math.sign(vx) || direccion }, { vx, vy, duracion: FISICA.itemLetal.duracion, comoMoneda: { rebote: salida.rebote } });
@@ -137,4 +212,9 @@ function terminarMalabar(escena, enemigo, porQue) {
     const { x, y } = FISICA.empujeEnemigo;
     enemigo.reaturdir(enemigo.config.duracionStun, (Math.sign(vx) || direccion) * x, y);
   }
+}
+
+// Para que el cuerpo siga la curva que traía el enemigo (Enemigo.dejarCuerpo)
+function cuerpoQueSigue(enemigo) {
+  return { vx: enemigo.body.velocity.x, vy: enemigo.body.velocity.y, gravedad: FISICA.malabar.muerte.gravedad };
 }

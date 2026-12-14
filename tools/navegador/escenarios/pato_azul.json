@@ -21,6 +21,6 @@
     {"wait": 200},
     {"eval": "(S.matarEnemigo(pato4, S.jugador), true)"},
     {"wait": 150},
-    {"verificar": "al morir cae cabeza abajo (su animación de muerto)", "eval": "(() => { const c = S.children.list.find(o => o.esCuerpo && o.texture && o.texture.key === 'PatoAzul'); return { anim: c && c.anims.currentAnim ? c.anims.currentAnim.key : null }; })()", "espera": {"anim": "PatoAzul-muerto"}}
+    {"verificar": "al morir cae con el primer cuadro de quieto (sin animación de muerte por ahora)", "eval": "(() => { const c = S.children.list.find(o => o.esCuerpo && o.texture && o.texture.key === 'PatoAzul'); return { anim: c && c.anims.currentAnim ? c.anims.currentAnim.key : null, cuadro: c ? String(c.frame.name) : null }; })()", "espera": {"anim": null, "cuadro": "0"}}
   ]
 }

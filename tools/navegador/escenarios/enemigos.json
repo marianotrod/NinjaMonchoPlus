@@ -29,6 +29,8 @@
     {"eval": "prueba.sinEnemigos()"},
     {"eval": "(prueba.crearItem('coin', 200, 60), prueba.items().find(i => !i.talisman).valor)"},
     {"wait": 2500},
-    {"verificar": "la moneda pierde valor al rebotar", "eval": "(() => { return prueba.items().some(i => !i.talisman && i.valor < 200); })()"}
+    {"verificar": "la moneda pierde valor al rebotar", "eval": "(() => { return prueba.items().some(i => !i.talisman && i.valor < 200); })()"},
+    {"eval": "(async () => { const { ANIMACIONES, listaDeCuadros } = await import('./datos/Animaciones.js'); const tx = window.game.textures; const vacios = []; for (const [clave, lista] of Object.entries(ANIMACIONES)) { if (!tx.exists(clave)) continue; const f0 = tx.getFrame(clave, 0); for (const [nombre, a] of Object.entries(lista)) if (nombre !== 'muerto') for (const n of listaDeCuadros(a.cuadros)) { let algo = false; for (let y = 0; y < f0.height && !algo; y++) for (let x = 0; x < f0.width && !algo; x++) algo = tx.getPixelAlpha(x, y, clave, n) > 0; if (!algo) vacios.push(clave + '.' + nombre + ':' + n); } } window.cuadrosVacios = vacios; return vacios; })()"},
+    {"verificar": "ninguna animación de enemigo usa un cuadro vacío de la hoja (salvo 'muerto', sin usar por ahora: la del esqueleto es el 30, vacío)", "eval": "cuadrosVacios.length === 0 || cuadrosVacios"}
   ]
 }

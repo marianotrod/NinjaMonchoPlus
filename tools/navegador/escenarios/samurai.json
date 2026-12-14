@@ -175,11 +175,12 @@
    "wait": 300
   },
   {
-   "verificar": "al morir, su cuerpo cae con la animación de muerte",
-   "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, anim: c && c.anims.currentAnim ? c.anims.currentAnim.key : null }; })()",
+   "verificar": "al morir, su cuerpo cae con el primer cuadro de quieto (sin animación de muerte por ahora)",
+   "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, anim: c && c.anims.currentAnim ? c.anims.currentAnim.key : null, cuadro: c ? String(c.frame.name) : null }; })()",
    "espera": {
     "cuerpo": true,
-    "anim": "samurai-muerto"
+    "anim": null,
+    "cuadro": "0"
    }
   }
  ]

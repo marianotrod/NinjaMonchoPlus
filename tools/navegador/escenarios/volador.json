@@ -14,7 +14,7 @@
     {"verificar": "hacia la derecha no", "eval": "({ flip: E().flipX })", "espera": {"flip": false}},
     {"eval": "(window.pos = { x: E().x, y: E().y }, S().matarEnemigo(E(), S().jugador), true)"},
     {"wait": 50},
-    {"verificar": "al morir no explota: cae despedido con el primer cuadro de volar", "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, sinAnimacion: c ? !c.anims.isPlaying : false, cuadro: c ? String(c.frame.name) : null, despedido: c ? c.body.velocity.y < 0 || c.y > pos.y + 1 : false }; })()", "espera": {"cuerpo": true, "sinAnimacion": true, "cuadro": "0", "despedido": true}},
+    {"verificar": "al morir no explota: cae despedido con el primer cuadro de volar", "eval": "(() => { const c = S().children.list.find(o => o.esCuerpo); return { cuerpo: !!c, sinAnimacion: c ? !c.anims.isPlaying : false, cuadro: c ? String(c.frame.name) : null, despedido: c ? c.velocidad.y < 0 || c.y > pos.y + 1 : false }; })()", "espera": {"cuerpo": true, "sinAnimacion": true, "cuadro": "0", "despedido": true}},
     {"hasta": "!S().children.list.some(o => o.esCuerpo)", "timeout": 3500, "nombre": "y desaparece después de caer"}
   ]
 }

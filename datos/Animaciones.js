@@ -57,7 +57,7 @@ export const ANIMACIONES = {
     caer:         { cuadros: '21' },                       // Cayendo, o empujado como proyectil
     aturdido:     { cuadros: '23-24', fps: 8 },            // Queda en el último mientras dura el aturdimiento
     despertar:    { cuadros: '26-27', fps: 8 },            // Al final del aturdimiento
-    muerto:       { cuadros: '30' }                        // Cae fuera de la pantalla, como Moncho
+    muerto:       { cuadros: '30' }                        // Sin usar por ahora (el 30 está vacío; el último dibujado es el 29)
   },
   samurai: {
     quieto:       { cuadros: '0-2,2-0', fps: 6, loop: true },  // Mira a un lado y vuelve

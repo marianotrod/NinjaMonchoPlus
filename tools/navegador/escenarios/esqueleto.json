@@ -40,7 +40,7 @@
 
     {"eval": "(() => { prueba.proteger(1); const s = window.game.scene.getScene('NinjaMonchoScene'); window.antes = s.children.list.length; window.y0 = window.E().y; s.matarEnemigo(window.E(), s.jugador); return true; })()"},
     {"wait": 50},
-    {"verificar": "al morir deja de contar enseguida y queda su cuerpo, con el cuadro de muerto", "eval": "(() => { const s = window.game.scene.getScene('NinjaMonchoScene'); const c = s.children.list.find(o => o.esCuerpo); return { enemigos: s.enemigos.countActive(true), cuerpo: !!c, cuadro: c ? c.frame.name : null }; })()", "espera": {"enemigos": 0, "cuerpo": true, "cuadro": 30}},
+    {"verificar": "al morir deja de contar enseguida y queda su cuerpo, con el primer cuadro de quieto", "eval": "(() => { const s = window.game.scene.getScene('NinjaMonchoScene'); const c = s.children.list.find(o => o.esCuerpo); return { enemigos: s.enemigos.countActive(true), cuerpo: !!c, cuadro: c ? c.frame.name : null }; })()", "espera": {"enemigos": 0, "cuerpo": true, "cuadro": 0}},
     {"shot": "cuerpo"},
     {"hasta": "(() => { const c = window.game.scene.getScene('NinjaMonchoScene').children.list.find(o => o.esCuerpo); return !c || c.y > 300; })()", "timeout": 3000, "nombre": "el cuerpo cae fuera de la pantalla"},
     {"verificar": "salió despedido hacia arriba y cayó atravesando el escenario", "eval": "true"}

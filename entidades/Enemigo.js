@@ -835,27 +835,38 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     }
 
     // fuenteX: de dónde vino el golpe (el cuerpo sale despedido para el otro lado)
-    morir(fuenteX = null) {
+    // caida: { vx, vy, gravedad } para que el cuerpo salga así (la curva de muerte del katanazo, reglas/Malabar.js)
+    morir(fuenteX = null, caida = null) {
         if (this.muerto) return;
         this.muerto = true;
-        this.dejarCuerpo(fuenteX);
+        this.dejarCuerpo(fuenteX, caida);
         this.destroy();
     }
 
     // Como Moncho: sale despedido y cae fuera de la pantalla atravesando el escenario. Es solo un dibujo: el enemigo
-    // ya no está en juego (no cuenta, no choca, no daña). Todos mueren así (ya no explota ninguno): con su animación
-    // 'muerto' si tiene una para caer; si no, con el primer cuadro de quieto (hasta que tenga su animación de muerte)
-    dejarCuerpo(fuenteX) {
+    // ya no está en juego (no cuenta, no choca, no daña). Todos mueren así (ya no explota ninguno), por ahora con el
+    // primer cuadro de quieto (Mariano: hasta que dibuje las animaciones de muerte; las 'muerto' de hoy no se usan).
+    // Se mueve solo, sin la física del mundo: no choca, no hace wrap y no se congela cuando la física para (al
+    // completar el nivel, el último en morir quedaba quieto en el aire). Se borra al salir de la pantalla por abajo.
+    // caida: { vx, vy, gravedad } (la curva de muerte del katanazo); sin ella, despedido como Moncho
+    dejarCuerpo(fuenteX, caida = null) {
         const escena = this.scene;
-        const muerto = this.tieneAnimacion('muerto') && this.animaciones.muerto.cae !== false ? this.animaciones.muerto : null;
         const lado = fuenteX === null ? (this.flipX ? 1 : -1) : (this.x < fuenteX ? -1 : 1);
-        const cuerpo = escena.physics.add.sprite(this.x, this.y, this.texture.key, this.primerCuadroQuieto()).setFlipX(this.flipX).setDepth(60);
+        const cuerpo = escena.add.sprite(this.x, this.y, this.texture.key, this.primerCuadroQuieto()).setFlipX(this.flipX).setDepth(60);
         if (this.enfurecido) cuerpo.setTint(0xff9999);
-        if (muerto) cuerpo.play(claveAnimacion(this.texture.key, 'muerto'));
-        cuerpo.body.setGravityY(FISICA.gravedadJugador);
-        cuerpo.setVelocity(lado * FISICA.knockbackX, FISICA.knockbackY);
+        const gravedad = escena.physics.world.gravity.y + (caida ? caida.gravedad : FISICA.gravedadJugador);
+        cuerpo.velocidad = caida ? { x: caida.vx, y: caida.vy } : { x: lado * FISICA.knockbackX, y: FISICA.knockbackY };
         cuerpo.esCuerpo = true;
-        escena.time.delayedCall(3000, () => cuerpo.destroy());
+        const nacio = escena.time.now;
+        const mover = (tiempo, delta) => {
+            const dt = Math.min(delta, 50) / 1000;
+            cuerpo.velocidad.y += gravedad * dt;
+            cuerpo.x += cuerpo.velocidad.x * dt;
+            cuerpo.y += cuerpo.velocidad.y * dt;
+            if (cuerpo.y > escena.cameras.main.worldView.bottom + 32 || escena.time.now - nacio > 5000) cuerpo.destroy();
+        };
+        escena.events.on('update', mover);
+        cuerpo.once('destroy', () => escena.events.off('update', mover));
     }
 
     // El primer cuadro de quieto (o de la primera animación que tenga, como el que vuela); sin animaciones, el 0
