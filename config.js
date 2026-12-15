@@ -101,6 +101,10 @@ export const CONFIG = {
   // apagado). Si al despertarse está tocando a Moncho, no lo daña: lo empuja (x hacia afuera, y para arriba, durante 'duracion' ms) y por 'inmune' ms no
   // lo daña al tocarlo
   // saltitos: los que caminan, durante el aviso y apoyados, dan saltitos de 'alto' px cada vez que tocan el piso (0: no)
+  // El enemigo que fue proyectil (malabar completo, boulder) se desintegra al terminar (Enemigo.desintegrar): mientras no
+  // tenga su animación 'desintegrar', se parte en pedazos de 'lado' px de su dibujo que se alejan hasta 'distancia' px
+  // en 'duracion' ms y se desvanecen
+  DESINTEGRAR: { lado: 4, distancia: 14, duracion: 450 },
   DESPERTAR: { aviso: 500, cada: 80, alfa: 0.3, empuje: { x: 160, y: -180, duracion: 200 }, inmune: 300, saltitos: { alto: 3 } },
   // Lo que Moncho pisó no lo daña mientras sigan tocándose después del pisotón (hasta 'maximo' ms): así un jefe o un
   // demonio que sube no lo mata justo cuando se termina el parpadeo del pisotón
@@ -417,8 +421,9 @@ export const FISICA = {
   // lo mata, sale en la curva de muerte ('muerte': x e y px/s, arriba y lejos de Moncho, con 'gravedad' de más sobre la
   // del mundo, atravesando el escenario hasta salir de la pantalla); si no, sale empujado y aturdido. Otro katanazo antes
   // de 'dobleToque' ms (en el aire o en el piso) lo agarra si está a menos de 'agarre' px, aunque el tajo no lo alcance de
-  // lleno, y empieza el combo: Moncho y el enemigo son una unidad (el enemigo pegado delante, a un tile, sin física
-  // propia, y Moncho choca con el escenario con el ancho de los dos; si no hay lugar delante, sigue suelto). Mientras
+  // lleno, y empieza el combo: Moncho y el enemigo son una unidad (el enemigo delante, a un tile, sin física propia, y
+  // Moncho choca con el escenario con el ancho de los dos). Al unirse, Moncho va hasta el enemigo en 'acercarse' ms (si
+  // ahí entra; si no, o con 0, el enemigo se pega a Moncho, si delante hay lugar; si tampoco, sigue suelto). Mientras
   // dura, el enemigo está aturdido y no daña, y Moncho no tiene poderes: pega, camina a 'velocidadUnido' de su velocidad
   // sin darse vuelta, y pegar hacia el otro lado (o a otro enemigo) suelta al que llevaba. Cada golpe del combo le da a
   // Moncho (también desde el piso) un empujón de 'saltito' px/s y después cae a no más de 'caidaFlotando' px/s durante
@@ -430,7 +435,7 @@ export const FISICA = {
   // En la Recolección no pierde vida: termina aturdido. No les pasa a los que aguantan el golpe (samurái sin aturdir,
   // inmunes al aturdimiento) ni a los jefes. false: la katana como antes
   malabar: { activo: true, golpes: 6, ventana: 500, dobleToque: 350, agarre: 56, saltito: 125, flota: 450, caidaFlotando: 20,
-    velocidad: 300, salida: { angulo: 25, rebote: 0.75 }, velocidadUnido: 0.5, muerte: { x: 110, y: -200, gravedad: 300 } },
+    velocidad: 300, salida: { angulo: 25, rebote: 0.75 }, velocidadUnido: 0.5, acercarse: 90, muerte: { x: 110, y: -200, gravedad: 300 } },
   // Katana dirigida: con el stick, el tajo sale en el ángulo al que apunta, entre adelante y arriba, para alcanzar lo que
   // pasa en diagonal. Menos de 'minimo' grados es el golpe de costado (con la atracción); más de 'maximo', el de arriba.
   // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).

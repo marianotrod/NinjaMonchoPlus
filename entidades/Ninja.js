@@ -291,6 +291,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     }
     if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
     else if (this.ataquePendiente) this.atacarPendiente();
+    if (this.combo.acercar && this.acercarseAlCombo(ahora)) return;
     const enElPiso = this.body.touching.down || this.body.blocked.down;
     const tope = FISICA.velocidadCarrera * FISICA.malabar.velocidadUnido;
     const objetivo = input.izquierda ? -tope : (input.derecha ? tope : 0);
@@ -300,6 +301,26 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     else if (ahora < (this.flotarHasta ?? 0) && this.body.velocity.y > FISICA.malabar.caidaFlotando) this.setVelocityY(FISICA.malabar.caidaFlotando);
     this.enAire = !enElPiso;
     this.animar(enElPiso);
+  }
+
+  // Al empezar la unidad, Moncho va hasta el enemigo (FISICA.malabar.acercarse): la velocidad justa para llegar a tiempo.
+  // Llegó (o se acabó el tiempo, o algo lo frenó): queda quieto y el enemigo pasa a ir pegado. Devuelve si sigue yendo
+  acercarseAlCombo(ahora) {
+    const { acercar, cuerpo, dir } = this.combo;
+    const nb = this.body;
+    const centro = nb.x + (dir > 0 ? cuerpo.w / 2 : nb.width - cuerpo.w / 2);
+    const dx = acercar.x - centro, dy = acercar.abajo - nb.bottom;
+    const quedan = (acercar.hasta - ahora) / 1000;
+    if (quedan <= 0 || Math.hypot(dx, dy) < 1) {
+      this.combo.acercar = null;
+      this.setVelocity(0, 0);
+      return false;
+    }
+    const t = Math.max(quedan, 1 / 60);
+    this.setVelocity(dx / t, dy / t);
+    this.enAire = true;
+    this.animar(false);
+    return true;
   }
 
   // Mientras el juego está quieto en la pausa de fase el ninja no actúa: lo que se aprieta (recien..., toque...) se

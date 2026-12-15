@@ -1760,11 +1760,14 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     resolverGolpe(this, otro, crearGolpe('proyectil', { duenio: lanzado.lanzado.duenio, direccion }));
   }
 
+  // El que fue proyectil (malabar completo, boulder) se desintegra: su cuerpo, que atraviesa el escenario, cruzaba la
+  // pared contra la que acababa de rebotar
   terminarLanzamiento(enemigo, duenio) {
-    if (this.reglas.enemigosVulnerables && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio);
+    if (this.reglas.enemigosVulnerables && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio, { desintegrar: true });
   }
 
-  // caida: cómo sale el cuerpo ({ vx, vy, gravedad }; sin ella, despedido como siempre: Enemigo.dejarCuerpo)
+  // caida: cómo sale el cuerpo ({ vx, vy, gravedad }, o { desintegrar: true }; sin ella, despedido como siempre:
+  // Enemigo.dejarCuerpo)
   matarEnemigo(enemigo, jugador, caida = null) {
     if (enemigo.muerto) return;
     const sueltaBomba = enemigo.enfurecido && this.modsGlobal.explotanAlMorir; // Pergamino negativo

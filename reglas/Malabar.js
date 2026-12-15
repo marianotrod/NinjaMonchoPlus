@@ -82,7 +82,7 @@ function curvaDeMuerte(enemigo, ninja, direccion) {
 }
 
 // El segundo toque: agarra al que el primero dejó abierto aunque el tajo no lo alcance de lleno (si sale volando, en un
-// rato ya está lejos). Devuelve el enemigo si hay uno para agarrar
+// rato ya está lejos), si está del lado al que pega Moncho. Devuelve el enemigo si hay uno para agarrar
 export function pendienteDeAgarrar(escena, ninja) {
   const enemigo = ninja.malabarPendiente;
   if (!enemigo) return null;
@@ -91,26 +91,37 @@ export function pendienteDeAgarrar(escena, ninja) {
     ninja.malabarPendiente = null;
     return null;
   }
-  return Phaser.Math.Distance.Between(ninja.x, ninja.y, enemigo.x, enemigo.y) <= FISICA.malabar.agarre ? enemigo : null;
+  // Solo del lado al que pega: a uno que quedó a su espalda no (Moncho cruzaba al otro lado para ponerse detrás)
+  const delante = (enemigo.x - ninja.x) * (ninja.flipX ? -1 : 1) >= -2;
+  return delante && Phaser.Math.Distance.Between(ninja.x, ninja.y, enemigo.x, enemigo.y) <= FISICA.malabar.agarre ? enemigo : null;
 }
 
 // Mientras dura, el enemigo cae como Moncho y no rebota (Enemigo.tomarFisicaDeGolpe: el saltarín tiene menos gravedad
 // y rebota, los que vuelan no tienen gravedad): con el mismo empujón hacen la misma curva y suben juntos. Al terminar
 // vuelve a la suya
-// La unidad: el enemigo pegado delante de Moncho, a un tile, con los pies a su altura. Solo si ahí hay lugar (si no,
-// sigue suelto). Moncho choca con el escenario con el ancho de los dos (de su espalda al frente del enemigo)
+// La unidad: el enemigo delante de Moncho, a un tile, con los pies a su altura. Con FISICA.malabar.acercarse (ms) es
+// Moncho el que va hasta el enemigo (el enemigo queda donde está), si en ese lugar entra Moncho; si no (o con 0), el
+// enemigo se pega a Moncho, si delante hay lugar (si no, sigue suelto). Moncho choca con el escenario con el ancho de
+// los dos (de su espalda al frente del enemigo)
+const libre = (escena, x, y, w, h) => !escena.physics.overlapRect(x + 1, y + 1, w - 2, h - 2, false, true)
+  .some(b => !(b.gameObject && b.gameObject.esOneWay));
+
 function unir(escena, ninja, enemigo) {
   const dir = ninja.flipX ? -1 : 1;
   const nb = ninja.body, eb = enemigo.body;
-  const ex = nb.center.x + dir * MUNDO.tile;
-  const ocupado = escena.physics.overlapRect(ex - eb.width / 2 + 1, nb.bottom - eb.height + 1, eb.width - 2, eb.height - 2, false, true)
-    .some(b => !(b.gameObject && b.gameObject.esOneWay));
-  if (ocupado) return;
+  const { acercarse } = FISICA.malabar;
+  // Moncho va hasta el enemigo: su centro a un tile detrás del enemigo, con los pies a la altura de los del enemigo
+  const destino = { x: eb.center.x - dir * MUNDO.tile, abajo: eb.bottom };
+  const va = acercarse > 0 && (eb.center.x - nb.center.x) * dir > 0 && libre(escena, destino.x - nb.width / 2, destino.abajo - nb.height, nb.width, nb.height);
+  if (!va) {
+    const ex = nb.center.x + dir * MUNDO.tile;
+    if (!libre(escena, ex - eb.width / 2, nb.bottom - eb.height, eb.width, eb.height)) return;
+  }
   const cuerpo = { w: nb.width, h: nb.height, ox: nb.offset.x, oy: nb.offset.y };
   const ancho = Math.round(cuerpo.w / 2 + MUNDO.tile + eb.width / 2);
   enemigo.malabar.unido = { dir, bajo: eb.bottom - enemigo.y };
   eb.moves = false;
-  ninja.combo = { enemigo, cuerpo, dir };
+  ninja.combo = { enemigo, cuerpo, dir, acercar: va ? { ...destino, hasta: escena.time.now + acercarse } : null };
   nb.setSize(ancho, cuerpo.h, false);
   nb.setOffset(dir > 0 ? cuerpo.ox : cuerpo.ox + cuerpo.w - ancho, cuerpo.oy);
   ponerEnUnidad(enemigo);
@@ -122,6 +133,7 @@ function ponerEnUnidad(enemigo) {
   const ninja = enemigo.malabar.duenio;
   const { dir, bajo } = enemigo.malabar.unido;
   const nb = ninja.body;
+  if (ninja.combo.acercar) return;  // Moncho todavía va hacia él: el enemigo espera donde está
   const { w } = ninja.combo.cuerpo;
   const centroMoncho = nb.x + (dir > 0 ? w / 2 : nb.width - w / 2);
   enemigo.body.reset(centroMoncho + dir * MUNDO.tile, nb.bottom - bajo);

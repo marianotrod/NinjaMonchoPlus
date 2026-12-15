@@ -850,6 +850,10 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     // completar el nivel, el último en morir quedaba quieto en el aire). Se borra al salir de la pantalla por abajo.
     // caida: { vx, vy, gravedad } (la curva de muerte del katanazo); sin ella, despedido como Moncho
     dejarCuerpo(fuenteX, caida = null) {
+        if (caida && caida.desintegrar) {
+            this.desintegrar();
+            return;
+        }
         const escena = this.scene;
         const lado = fuenteX === null ? (this.flipX ? 1 : -1) : (this.x < fuenteX ? -1 : 1);
         const cuerpo = escena.add.sprite(this.x, this.y, this.texture.key, this.primerCuadroQuieto()).setFlipX(this.flipX).setDepth(60);
@@ -867,6 +871,36 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         };
         escena.events.on('update', mover);
         cuerpo.once('destroy', () => escena.events.off('update', mover));
+    }
+
+    // Sin cuerpo: no cruza nada. Con su animación 'desintegrar' (datos/Animaciones.js), la muestra una vez; mientras no
+    // la tenga, se deshace en pedacitos de su propio dibujo (CONFIG.DESINTEGRAR: lado de cada pedazo en px, cuánto se
+    // alejan y en cuánto tiempo) que se dispersan desde el centro y se desvanecen
+    desintegrar() {
+        const escena = this.scene;
+        if (this.tieneAnimacion('desintegrar')) {
+            const efecto = escena.add.sprite(this.x, this.y, this.texture.key).setFlipX(this.flipX).setDepth(60);
+            efecto.play(claveAnimacion(this.texture.key, 'desintegrar'));
+            efecto.once('animationcomplete', () => efecto.destroy());
+            return;
+        }
+        const { lado, distancia, duracion } = CONFIG.DESINTEGRAR;
+        const { width: ancho, height: alto } = this.frame;
+        for (let cy = 0; cy < alto; cy += lado) {
+            for (let cx = 0; cx < ancho; cx += lado) {
+                const pedazo = escena.add.image(this.x, this.y, this.texture.key, this.frame.name)
+                    .setFlipX(this.flipX).setDepth(60).setCrop(cx, cy, lado, lado);
+                if (this.enfurecido) pedazo.setTint(0xff9999);
+                // Hacia afuera desde el centro del dibujo (dado vuelta, del otro lado)
+                const dx = (cx + lado / 2 - ancho / 2) * (this.flipX ? -1 : 1), dy = cy + lado / 2 - alto / 2;
+                const angulo = Math.atan2(dy, dx) + Phaser.Math.FloatBetween(-0.4, 0.4);
+                const lejos = distancia * Phaser.Math.FloatBetween(0.5, 1);
+                escena.tweens.add({
+                    targets: pedazo, x: this.x + Math.cos(angulo) * lejos, y: this.y + Math.sin(angulo) * lejos, alpha: 0,
+                    duration: duracion * Phaser.Math.FloatBetween(0.7, 1), ease: 'Quad.easeOut', onComplete: () => pedazo.destroy()
+                });
+            }
+        }
     }
 
     // El primer cuadro de quieto (o de la primera animación que tenga, como el que vuela); sin animaciones, el 0

@@ -19,6 +19,7 @@
 //   quieto, caminar, volar, preparaSalto, subir, caer, lanzar, aturdido, despertar, risa, muerto,
 //   preparaArco y disparar (el arco del samurái), brinco, carga y preparaCarga (la embestida del samurái),
 //   tambor (el pato azul tirando rayos), aviso (el anticipo antes de tirar, con el '!'; si no está, sigue como estaba)
+//   desintegrar (el que fue proyectil, al terminar; sin ella se parte en pedacitos: CONFIG.DESINTEGRAR)
 const MONCHO = {
   idle:            { cuadros: '9' },                           // Recién quieto
   // Quieto un rato (espera, ms): poses. fps 0.5 = cada pose dura 2 segundos
