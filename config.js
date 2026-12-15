@@ -433,9 +433,17 @@ export const FISICA = {
   // golpea a los otros mientras va rápido (FISICA.velocidadItemLanzado, FISICA.itemLetal); después muere. Si se corta
   // antes (pasan 'ventana' ms sin otro golpe, o lo suelta), sin vida cae en la curva de muerte y con vida queda aturdido.
   // En la Recolección no pierde vida: termina aturdido. No les pasa a los que aguantan el golpe (samurái sin aturdir,
-  // inmunes al aturdimiento) ni a los jefes. false: la katana como antes
+  // inmunes al aturdimiento) ni a los jefes. false: la katana como antes.
+  // Empezado en el piso es el combo de piso: no sube; cada golpe empuja a Moncho 'piso.avance' px/s hacia adelante (lo
+  // frena una pared) y al completarlo sale a 'piso.angulo' grados (casi horizontal). Si Moncho se queda sin piso más que
+  // FISICA.coyote, sigue como aéreo. El tajo hacia arriba (stick o flecha) en el de piso es el lanzador: Moncho sube a
+  // 'lanzador.subida' px/s con el enemigo pegado y sigue el aéreo (la cuenta sigue). En el aéreo, el tajo hacia abajo es
+  // el remate: Moncho sube 'remate.subidaMoncho' px/s, el enemigo baja a 'remate.velocidad' px/s ('remate.lado' de
+  // costado) golpeando lo que encuentra, y al tocar el piso suelta la onda de la caída pesada (FISICA.caidaPesada, según
+  // cuánto cayó) y se desintegra (en la Recolección queda aturdido)
   malabar: { activo: true, golpes: 6, ventana: 500, dobleToque: 350, agarre: 56, saltito: 125, flota: 450, caidaFlotando: 20,
-    velocidad: 300, salida: { angulo: 25, rebote: 0.75 }, velocidadUnido: 0.5, acercarse: 90, muerte: { x: 110, y: -200, gravedad: 300 } },
+    velocidad: 300, salida: { angulo: 25, rebote: 0.75 }, velocidadUnido: 0.5, acercarse: 90, piso: { avance: 110, angulo: 6 }, lanzador: { subida: 330 },
+    remate: { velocidad: 480, lado: 30, subidaMoncho: 140 }, muerte: { x: 110, y: -200, gravedad: 300 } },
   // Katana dirigida: con el stick, el tajo sale en el ángulo al que apunta, entre adelante y arriba, para alcanzar lo que
   // pasa en diagonal. Menos de 'minimo' grados es el golpe de costado (con la atracción); más de 'maximo', el de arriba.
   // teclado: arriba + un costado (o la cruz en diagonal) da el tajo a 45° (con false, como antes: arriba).

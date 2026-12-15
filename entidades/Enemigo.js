@@ -133,6 +133,11 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
 
         // Boulder nivel 2: disparado, golpea a los otros hasta que se le acaba el impulso
         if (this.lanzado && this.lanzado.comoMoneda) this.seguirComoMoneda();
+        // Rematado hacia abajo (reglas/Malabar.js): al tocar el piso, la onda
+        if (this.lanzado && this.lanzado.remate && !this.lanzado.remate.cayo && this.body.blocked.down) {
+            this.lanzado.remate.cayo = true;
+            this.scene.impactoRemate(this);
+        }
         if (this.lanzado && this.scene.time.now >= this.lanzado.fin) {
             const { duenio, fisica } = this.lanzado;
             this.lanzado = null;

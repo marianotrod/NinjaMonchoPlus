@@ -289,7 +289,8 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
       this.combo.suelta = true;
       this.setFlipX(direccion > 0);
     }
-    if (input.recienAtaque) this.atacar({ arriba: input.arriba, apunte: input.apunte });
+    // Unido, el tajo sale siempre derecho (al que lleva delante); arriba o abajo deciden el lanzador y el remate
+    if (input.recienAtaque) this.atacar();
     else if (this.ataquePendiente) this.atacarPendiente();
     if (this.combo.acercar && this.acercarseAlCombo(ahora)) return;
     const enElPiso = this.body.touching.down || this.body.blocked.down;
@@ -953,6 +954,10 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     }
     this.duracionTajo = duracion;
     this.ultimoAtaque = ahora;
+    // Hacia dónde apuntaba con el stick o las flechas (el malabar: arriba lanza, abajo remata; reglas/Malabar.js)
+    const entrada = this.ultimoInput || {};
+    const apunteY = (apunte || entrada.apunte || {}).y ?? 0;
+    this.tajoIntencion = { arriba: arriba || !!entrada.arriba || apunteY < -0.5, abajo: !!entrada.abajo || apunteY > 0.5 };
     this.castigoKatana = 0;
 
     if (this.katana) this.katana.destroy();

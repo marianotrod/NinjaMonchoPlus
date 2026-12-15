@@ -13,7 +13,7 @@ import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel 
 import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Pergaminos.js';
 import { efectoPorId } from '../datos/Pergaminos.js';
 import { RECOMIENZO, reglasDe } from '../reglas/Fases.js';
-import { saltitoMalabar, pendienteDeAgarrar } from '../reglas/Malabar.js';
+import { accionMalabar, pendienteDeAgarrar } from '../reglas/Malabar.js';
 import { iniciarGimnasio } from '../sistemas/Gimnasio.js';
 import { PROTECCION, crearGolpe, golpeaAliado, itemLanzado, itemLetal, resolverGolpe } from '../reglas/Resolvedor.js';
 import { marcarPeligros, pintarPeligro } from '../mundo/Peligros.js';
@@ -1286,14 +1286,15 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   // Caída pesada nivel 2
   // Caída pesada: al golpear el piso, una onda aturde a los demonios cercanos (no los mata) y lanza monedas y
   // talismanes como proyectiles de quien cayó. Más grande y fuerte cuanto más larga la caída (FISICA.caidaPesada)
-  ondaCaidaPesada(ninja, caida) {
+  // desde: otro origen que Moncho ({ x, y, excluir, como }: el remate del malabar)
+  ondaCaidaPesada(ninja, caida, desde = null) {
     const { altura, radio: radios, empuje: empujes, subida } = FISICA.caidaPesada;
     const f = Phaser.Math.Clamp((caida - altura[0]) / (altura[1] - altura[0]), 0, 1);
     const radio = Phaser.Math.Linear(radios[0], radios[1], f);
     const fuerza = Phaser.Math.Linear(empujes[0], empujes[1], f);
-    const x = ninja.x;
-    const y = ninja.body.bottom;
-    this.ultimaOnda = { x, y, caida, radio, fuerza, aturdidos: 0, lanzados: 0 };  // Para las pruebas y el registro
+    const x = desde ? desde.x : ninja.x;
+    const y = desde ? desde.y : ninja.body.bottom;
+    this.ultimaOnda = { x, y, caida, radio, fuerza, aturdidos: 0, lanzados: 0, como: desde ? desde.como : 'caida' };  // Para las pruebas y el registro
     this.efectoOnda(x, y, radio);
     this.cameras.main.shake(100 + 120 * f, 0.004 + 0.008 * f);
     Sonido.ruido(this, 0.2 + 0.2 * f, 0.25 + 0.2 * f);
@@ -1307,7 +1308,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     };
     this.enemigos.getChildren().slice().forEach(enemigo => {
       const e = empuje(enemigo);
-      if (!e || enemigo.muerto || enemigo.intocable) return;
+      if (!e || enemigo.muerto || enemigo.intocable || (desde && enemigo === desde.excluir)) return;
       resolverGolpe(this, enemigo, crearGolpe('onda', { duenio: ninja, empuje: e, soloAturde: true, fuenteX: x }));
       this.ultimaOnda.aturdidos++;
     });
@@ -1317,7 +1318,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       resolverGolpe(this, item, crearGolpe('onda', { duenio: ninja, empuje: e, fuenteX: x }));
       this.ultimaOnda.lanzados++;
     });
-    anotar(this, 'onda de caída pesada', { caida: Math.round(caida), radio: Math.round(radio), aturdidos: this.ultimaOnda.aturdidos, lanzados: this.ultimaOnda.lanzados }, ninja);
+    anotar(this, desde ? `onda del ${desde.como}` : 'onda de caída pesada', { caida: Math.round(caida), radio: Math.round(radio), aturdidos: this.ultimaOnda.aturdidos, lanzados: this.ultimaOnda.lanzados }, ninja);
   }
 
   // Un anillo que se abre desde el piso hasta el radio de la onda
@@ -1750,6 +1751,17 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       enemigo.setBounce(salida.comoMoneda.rebote);
       Object.assign(enemigo.lanzado, { comoMoneda: true, rebotes: FISICA.itemLetal.rebotes, tocaba: true });
     }
+    // remate (el tajo hacia abajo del malabar aéreo): baja hasta tocar el piso (Enemigo.actualizarComportamiento)
+    if (salida.remate) enemigo.lanzado.remate = salida.remate;
+  }
+
+  // El rematado tocó el piso: la onda de la caída pesada desde ahí, según cuánto cayó, y se termina (en la Cacería se
+  // desintegra; en la Recolección queda aturdido)
+  impactoRemate(enemigo) {
+    const { duenio, remate } = enemigo.lanzado;
+    const caida = enemigo.body.bottom - remate.desdeY;
+    this.ondaCaidaPesada(duenio, caida, { x: enemigo.x, y: enemigo.body.bottom, excluir: enemigo, como: 'remate' });
+    enemigo.lanzado.fin = this.time.now;
   }
 
   choqueLanzado(a, b) {
@@ -1813,7 +1825,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     const golpearDemonio = (objetivo) => alcanzar(objetivo, () => {
       resolverGolpe(this, objetivo, golpe);
       ninja.llegarConAtraccion();  // Ya llegó: no sigue de largo
-      if (golpe.malabar) saltitoMalabar(ninja);  // Después de la atracción, que si no pisa la vertical
+      if (golpe.malabar) accionMalabar(ninja, golpe.malabar);  // Después de la atracción, que si no pisa la vertical
       if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
     });
     this.enemigos.getChildren().slice().forEach(enemigo => golpearDemonio(enemigo));
@@ -1823,7 +1835,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       ninja.katanaGolpeados.add(pendiente);
       resolverGolpe(this, pendiente, golpe);
       ninja.llegarConAtraccion();
-      if (golpe.malabar) saltitoMalabar(ninja);
+      if (golpe.malabar) accionMalabar(ninja, golpe.malabar);
     }
     this.items.getChildren().forEach(item => alcanzar(item));
     // Rescate: la llave suelta y la jaula se alejan del centro del ninja, como los ítems

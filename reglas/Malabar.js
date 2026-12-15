@@ -7,6 +7,10 @@
 // le siguen sacando vida, pero quedarse sin vida no lo corta: solo llegar a 'golpes', y ahí, en la Cacería, sale
 // disparado como proyectil del jugador. Si se corta antes (pasan 'ventana' ms sin pegar, lo suelta, pega a otro), sin
 // vida cae en la curva de muerte y con vida queda aturdido. En la Recolección no pierde vida: termina aturdido.
+// Dos modos: empezado en el piso, el combo no sube (Moncho avanza un poco con cada golpe; al completarlo sale casi
+// horizontal); con el tajo hacia arriba (o si Moncho se queda sin piso más que el coyote) pasa a ser aéreo: sube y
+// sigue el juggle. En el aire, el tajo hacia abajo es el remate: el enemigo baja como proyectil y al tocar el piso suelta
+// la onda de la caída pesada (más grande cuanto más cayó) y se desintegra.
 import { FISICA, MUNDO } from '../config.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { anotar } from '../sistemas/Registro.js';
@@ -35,19 +39,34 @@ export function golpearMalabar(escena, enemigo, golpe, empuje) {
     return;
   }
   const malabar = enemigo.malabar;
-  // Empieza el combo: cae como Moncho (con el mismo empujón hacen la misma curva) y choca otra vez con el escenario
+  const intencion = (ninja && ninja.tajoIntencion) || {};
+  // Empieza el combo: cae como Moncho (con el mismo empujón hacen la misma curva) y choca otra vez con el escenario.
+  // En el piso, el combo de piso (no sube); en el aire, el aéreo
   if (malabar.golpes === 1) {
     if (malabar.fisica) enemigo.body.setGravityY(FISICA.gravedadJugador);
     else malabar.fisica = enemigo.tomarFisicaDeGolpe();
     malabar.muriendo = false;
-    anotar(escena, 'malabar agarrado', { enemigo: enemigo.texture.key, ms: Math.round(escena.time.now - malabar.desde) }, ninja);
+    malabar.modo = ninja && ninja.body && (ninja.body.blocked.down || ninja.body.touching.down) ? 'piso' : 'aire';
+    anotar(escena, 'malabar agarrado', { enemigo: enemigo.texture.key, ms: Math.round(escena.time.now - malabar.desde), modo: malabar.modo }, ninja);
   }
   Object.assign(malabar, { duenio: ninja, direccion, hasta: escena.time.now + ventana });
   malabar.golpes++;
-  golpe.malabar = true;
-  enemigo.reaturdir(Math.max(enemigo.config.duracionStun, ventana * 2), 0, malabar.unido ? 0 : -FISICA.malabar.saltito);
+  // Lo que hace Moncho con este golpe (accionMalabar, después de la atracción): el saltito del aéreo, el avance del de
+  // piso, el lanzador o el saltito del remate
+  let accion = malabar.modo === 'piso' ? 'avance' : 'saltito';
+  if (malabar.modo === 'piso' && intencion.arriba) {
+    malabar.modo = 'aire';
+    accion = 'lanzar';
+    anotar(escena, 'malabar lanzado arriba', { enemigo: enemigo.texture.key, golpes: malabar.golpes }, ninja);
+  } else if (malabar.modo === 'aire' && intencion.abajo && malabar.golpes >= 2 && !(ninja.body.blocked.down || ninja.body.touching.down)) {
+    accion = 'remate';
+  }
+  golpe.malabar = accion;
+  const subida = accion === 'lanzar' ? FISICA.malabar.lanzador.subida : (accion === 'saltito' ? FISICA.malabar.saltito : 0);
+  enemigo.reaturdir(Math.max(enemigo.config.duracionStun, ventana * 2), 0, malabar.unido ? 0 : -subida);
   if (!malabar.unido && ninja && ninja.body) unir(escena, ninja, enemigo);
-  if (malabar.golpes >= golpes) terminarMalabar(escena, enemigo, 'golpes');
+  if (accion === 'remate') terminarMalabar(escena, enemigo, 'remate');
+  else if (malabar.golpes >= golpes) terminarMalabar(escena, enemigo, 'golpes');
 }
 
 // El golpe común: sin vida, sale en la curva de muerte (todavía en juego hasta que pase el doble toque, para poder
@@ -111,7 +130,8 @@ function unir(escena, ninja, enemigo) {
   const nb = ninja.body, eb = enemigo.body;
   const { acercarse } = FISICA.malabar;
   // Moncho va hasta el enemigo: su centro a un tile detrás del enemigo, con los pies a la altura de los del enemigo
-  const destino = { x: eb.center.x - dir * MUNDO.tile, abajo: eb.bottom };
+  // En el combo de piso, Moncho no sube: va de costado y el enemigo baja a su altura al pegarse
+  const destino = { x: eb.center.x - dir * MUNDO.tile, abajo: enemigo.malabar.modo === 'piso' ? nb.bottom : eb.bottom };
   const va = acercarse > 0 && (eb.center.x - nb.center.x) * dir > 0 && libre(escena, destino.x - nb.width / 2, destino.abajo - nb.height, nb.width, nb.height);
   if (!va) {
     const ex = nb.center.x + dir * MUNDO.tile;
@@ -160,7 +180,10 @@ export function seguirMalabar(escena, enemigo) {
       && !ninja.aturdido && !ninja.muerto && !ninja.eliminado && !ninja.rodando;
     if (!libre) terminarMalabar(escena, enemigo, 'suelto');
     else if (escena.time.now >= malabar.hasta) terminarMalabar(escena, enemigo, 'ventana');
-    else ponerEnUnidad(enemigo);
+    else {
+      sinPiso(escena, malabar, ninja.body);
+      ponerEnUnidad(enemigo);
+    }
     return;
   }
   const enPiso = enemigo.body.blocked.down || enemigo.body.touching.down;
@@ -172,20 +195,47 @@ export function seguirMalabar(escena, enemigo) {
     if (escena.time.now >= malabar.hasta) terminarMalabar(escena, enemigo, 'golpe');
     return;
   }
+  if (malabar.modo === 'piso' && malabar.duenio && malabar.duenio.body) sinPiso(escena, malabar, malabar.duenio.body);
   if (escena.time.now >= malabar.hasta) terminarMalabar(escena, enemigo, 'ventana');
-  else if (malabar.despego && enPiso) terminarMalabar(escena, enemigo, 'piso');
+  else if (malabar.modo !== 'piso' && malabar.despego && enPiso) terminarMalabar(escena, enemigo, 'piso');
 }
 
-// El saltito del ninja con cada golpe, también desde el piso: sube con el enemigo (después de la atracción, que si no
-// lo pisa). Después flota un rato: cae despacito (Ninja: caidaFlotando). Soltar el salto no lo corta
-export function saltitoMalabar(ninja) {
-  ninja.setVelocityY(Math.min(ninja.body.velocity.y, -FISICA.malabar.saltito));
+// El combo de piso pasa a aéreo si Moncho se queda sin piso más que el coyote (FISICA.coyote: se pasó de un borde)
+function sinPiso(escena, malabar, cuerpo) {
+  if (malabar.modo !== 'piso') return;
+  if (cuerpo.blocked.down || cuerpo.touching.down) {
+    malabar.sinPisoDesde = null;
+    return;
+  }
+  malabar.sinPisoDesde ??= escena.time.now;
+  if (escena.time.now - malabar.sinPisoDesde >= FISICA.coyote) malabar.modo = 'aire';
+}
+
+// Lo que hace Moncho con cada golpe del combo (después de la atracción, que si no lo pisa). Soltar el salto no lo corta.
+//   saltito (aéreo): sube con el enemigo y después flota un rato (cae despacito: Ninja, caidaFlotando)
+//   avance (de piso): un empujoncito hacia adelante (lo frena una pared, por la colisión)
+//   lanzar (el tajo hacia arriba en el de piso): sube fuerte con el enemigo pegado; desde ahí, aéreo
+//   remate (el tajo hacia abajo en el aéreo): un saltito chico mientras el enemigo baja
+export function accionMalabar(ninja, accion) {
+  const { saltito, flota, piso, lanzador, remate } = FISICA.malabar;
+  const ahora = ninja.sceneRef.time.now;
   ninja.saltoCortable = false;
-  ninja.flotarHasta = ninja.sceneRef.time.now + FISICA.malabar.flota;
+  if (accion === 'avance') {
+    ninja.setVelocityX((ninja.flipX ? -1 : 1) * piso.avance);
+  } else if (accion === 'lanzar') {
+    ninja.setVelocityY(-lanzador.subida);
+    ninja.flotarHasta = 0;
+  } else if (accion === 'remate') {
+    ninja.setVelocityY(Math.min(ninja.body.velocity.y, -remate.subidaMoncho));
+    ninja.flotarHasta = ahora + flota;
+  } else {
+    ninja.setVelocityY(Math.min(ninja.body.velocity.y, -saltito));
+    ninja.flotarHasta = ahora + flota;
+  }
 }
 
 function terminarMalabar(escena, enemigo, porQue) {
-  const { duenio, golpes, fisica, unido } = enemigo.malabar;
+  const { duenio, golpes, fisica, unido, modo } = enemigo.malabar;
   // Unidos, sale alejándose de Moncho (hacia donde estaba pegado)
   const direccion = unido ? unido.dir : enemigo.malabar.direccion;
   enemigo.malabar = null;
@@ -196,7 +246,7 @@ function terminarMalabar(escena, enemigo, porQue) {
   enemigo.devolverFisica(fisica);
   const { velocidad, salida } = FISICA.malabar;
   // Un poco en diagonal hacia adelante, del lado al que pegó (siempre igual: se puede prever adónde va)
-  const angulo = Phaser.Math.DegToRad(salida.angulo);
+  const angulo = Phaser.Math.DegToRad(modo === 'piso' ? FISICA.malabar.piso.angulo : salida.angulo);
   const vx = Math.cos(angulo) * velocidad * direccion;
   const vy = -Math.sin(angulo) * velocidad;
   const desde = duenio && duenio.body ? duenio.body.center : null;
@@ -205,7 +255,11 @@ function terminarMalabar(escena, enemigo, porQue) {
   if (duenio && duenio.malabarPendiente === enemigo) duenio.malabarPendiente = null;
   const completo = golpes >= FISICA.malabar.golpes;
   const sinVida = escena.reglas.enemigosVulnerables && enemigo.hp <= 0;
-  if (golpes === 1) {
+  if (porQue === 'remate') {
+    // Baja como proyectil (golpea a lo que encuentra) y al tocar el piso suelta la onda (NinjaMonchoScene.impactoRemate)
+    const { velocidad: abajo, lado } = FISICA.malabar.remate;
+    escena.lanzarEnemigo(enemigo, { duenio, direccion }, { vx: direccion * lado, vy: abajo, duracion: FISICA.itemLetal.duracion, remate: { desdeY: enemigo.body.bottom } });
+  } else if (golpes === 1) {
     // El golpe común: si lo mató, sigue la misma curva como cuerpo; si no, queda aturdido como estaba
     if (sinVida) escena.matarEnemigo(enemigo, duenio, cuerpoQueSigue(enemigo));
   } else if (!completo && sinVida) {
