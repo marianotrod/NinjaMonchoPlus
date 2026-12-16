@@ -268,7 +268,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     // cosa), vuelve a su cuerpo
     if (this.combo) {
       const { enemigo } = this.combo;
-      if (enemigo.active && !enemigo.muerto && enemigo.malabar && enemigo.malabar.unido) {
+      if (enemigo.active && !enemigo.muerto && enemigo.malabar && (enemigo.malabar.unido || enemigo.malabar.modo === 'piso')) {
         this.actuarEnCombo(input);
         return;
       }

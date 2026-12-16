@@ -17,7 +17,7 @@
     {"wait": 400},
     {"eval": "(window.e1 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)], e1.body.moves = false, e1.body.reset(S.jugador.x + 20 + e1.getBounds().width / 2 - 4, S.jugador.y - 18 - e1.getBounds().height / 2 + 4), prueba.atacar(1, false, { x: 0.7, y: -0.7, analogico: true }), true)"},
     {"wait": 200},
-    {"verificar": "un enemigo arriba adelante muere con el tajo en diagonal", "eval": "({ pego: !e1.active || e1.muerto })", "espera": {"pego": true}},
+    {"verificar": "un enemigo arriba adelante muere con el tajo en diagonal", "eval": "({ pego: !e1.active || e1.muerto || e1.hp < 3 })", "espera": {"pego": true}},
     {"verificar": "con la katana dirigida apagada, el stick en diagonal da el golpe de siempre", "eval": "(async () => { const c = (await import('./config.js')).FISICA; c.katanaDirigida.activa = false; const a = tajo(false, { x: 0.7, y: -0.7, analogico: true }).angulo; c.katanaDirigida.activa = true; return { angulo: a }; })()", "espera": {"angulo": 0}}
   ]
 }

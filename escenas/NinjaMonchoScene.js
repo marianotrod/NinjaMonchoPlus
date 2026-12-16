@@ -1821,12 +1821,13 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       accion();
     };
 
-    // A un demonio: si aguanta el golpe (no muere ni queda aturdido), Moncho retrocede
+    // A un demonio: si aguanta el golpe (no muere ni queda aturdido), Moncho retrocede; salvo que quede abierto el doble
+    // toque del malabar (reglas/Malabar.js): ahí se queda para el segundo katanazo
     const golpearDemonio = (objetivo) => alcanzar(objetivo, () => {
       resolverGolpe(this, objetivo, golpe);
       ninja.llegarConAtraccion();  // Ya llegó: no sigue de largo
       if (golpe.malabar) accionMalabar(ninja, golpe.malabar);  // Después de la atracción, que si no pisa la vertical
-      if (objetivo.active && !objetivo.muerto && !objetivo.aturdido) ninja.retroceder(direccion, objetivo);
+      if (objetivo.active && !objetivo.muerto && !objetivo.aturdido && !objetivo.malabar) ninja.retroceder(direccion, objetivo);
     });
     this.enemigos.getChildren().slice().forEach(enemigo => golpearDemonio(enemigo));
     // Doble toque: el segundo katanazo agarra al que dejó abierto el primero aunque no lo alcance de lleno (reglas/Malabar.js)

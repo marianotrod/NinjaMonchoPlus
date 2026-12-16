@@ -167,6 +167,10 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // Empujado por un golpe que no lo aturde (el katanazo que no mata, reglas/Malabar.js): no se mueve por su cuenta
+        // hasta que termina el empujón, pero sigue dañando
+        if (this.retrocesoHasta && this.scene.time.now < this.retrocesoHasta) return;
+
         // --- LÓGICA: SALTARÍN ---
         if (this.rasgos.saltarin.activo) {
             this.logicaSaltarin();
@@ -791,6 +795,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         if (b.down) this.setVelocityX(this.body.velocity.x * FISICA.roceItem);
         const rapido = Math.hypot(this.body.velocity.x, this.body.velocity.y) >= FISICA.velocidadItemLanzado;
         if (lanzado.rebotes < 0 || !rapido) lanzado.fin = Math.min(lanzado.fin, this.scene.time.now);
+    }
+
+    // Un golpe que lo empuja sin aturdirlo: durante 'duracion' ms no se mueve por su cuenta (sigue dañando)
+    retroceder(duracion, vx, vy) {
+        if (this.muerto) return;
+        this.setVelocity(vx, vy);
+        this.accion = null;  // Corta lo que estaba haciendo (el aviso, la carga)
+        this.tiroLanzador = null;
+        this.retrocesoHasta = this.scene.time.now + duracion;
     }
 
     // Lo aturde otra vez desde cero, aunque ya esté aturdido: el malabar y el lanzado lo tienen aturdido hasta que terminan

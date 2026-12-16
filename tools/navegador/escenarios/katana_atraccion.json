@@ -9,7 +9,7 @@
     {"wait": 300},
     {"eval": "(prueba.atacar(1), window.alcance = S.jugador.katana.getBounds().right - S.jugador.x, alcance)"},
     {"wait": 450},
-    {"eval": "(window.poner = (clave, hueco) => { const e = S.enemigos.getChildren()[prueba.crearEnemigo(clave, 0, 0)]; e.body.moves = false; const j = S.jugador; e.body.reset(j.x + alcance + hueco + e.getBounds().width / 2, j.y); return e; }, true)"},
+    {"eval": "(window.poner = (clave, hueco) => { const e = S.enemigos.getChildren()[prueba.crearEnemigo(clave, 0, 0)]; e.hp = 1; e.body.moves = false; const j = S.jugador; e.body.reset(j.x + alcance + hueco + e.getBounds().width / 2, j.y); return e; }, true)"},
 
     {"eval": "(window.e1 = poner('esqueleto', 6), window.x0 = S.jugador.x, prueba.atacar(1), true)"},
     {"wait": 200},
@@ -33,7 +33,7 @@
     {"eval": "(S.jugador.mods.katanaAtrae = false, true)"},
     {"wait": 400},
 
-    {"eval": "(window.e6 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)], e6.body.moves = false, e6.body.allowGravity = false, e6.body.reset(S.jugador.x + 30, S.jugador.y - 30), prueba.atacar(1, true, { x: 1, y: -1, analogico: false }), window.vy = S.jugador.impulso && S.jugador.impulso.vy, true)"},
+    {"eval": "(window.e6 = S.enemigos.getChildren()[prueba.crearEnemigo('esqueleto', 0, 0)], e6.hp = 1, e6.body.moves = false, e6.body.allowGravity = false, e6.body.reset(S.jugador.x + 30, S.jugador.y - 30), prueba.atacar(1, true, { x: 1, y: -1, analogico: false }), window.vy = S.jugador.impulso && S.jugador.impulso.vy, true)"},
     {"wait": 200},
     {"verificar": "en diagonal hacia arriba también lo atrae (desde el piso, despega) y le pega", "eval": "({ pego: !e6.active || e6.muerto, subia: vy < -100 })", "espera": {"pego": true, "subia": true}},
     {"hasta": "prueba.jugador(1).enPiso", "timeout": 2000, "nombre": "vuelve al piso"},

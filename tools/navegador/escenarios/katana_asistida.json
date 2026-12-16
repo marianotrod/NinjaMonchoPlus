@@ -21,7 +21,7 @@
     {"verificar": "apuntando con el stick lejos del enemigo, manda el stick", "eval": "(() => { limpiar(); poner(24, 12); return { angulo: tajo(false, { x: 0.7, y: -0.7, analogico: true }).angulo }; })()", "espera": {"angulo": 45}},
     {"eval": "(limpiar(), window.e1 = poner(26, -12), S.jugador.ultimoAtaque = -9999, prueba.atacar(1, false, null), true)"},
     {"wait": 200},
-    {"verificar": "y le pega", "eval": "({ pego: !e1.active || e1.muerto || !!e1.aturdido })", "espera": {"pego": true}},
+    {"verificar": "y le pega", "eval": "({ pego: !e1.active || e1.muerto || e1.hp < 3 })", "espera": {"pego": true}},
     {"verificar": "apagada, el tajo sale adonde apuntaste", "eval": "(() => { limpiar(); poner(26, -12); F.katanaAsistida.activa = false; const r = tajo(); F.katanaAsistida.activa = true; return r; })()", "espera": {"angulo": 0, "asistida": false}}
   ]
 }

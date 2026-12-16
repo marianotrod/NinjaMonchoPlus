@@ -29,7 +29,7 @@ export const Bestiario = {
     // En un tile suelto no intenta caminar: solo se da vuelta.
     'esqueleto': {
         textura: 'esqueleto',
-        hp: 1,
+        hp: 3,
         costoIA: 1,
         nivelMinimo: 2,
         peso: 3,
@@ -91,7 +91,7 @@ export const Bestiario = {
     // toca el tambor y tira 'cantidad' rayos seguidos en línea recta (se pueden devolver con el parry)
     'pato_azul': {
         textura: 'PatoAzul',
-        hp: 1,
+        hp: 3,
         costoIA: 2,
         nivelMinimo: 2,
         peso: 2,
@@ -118,7 +118,7 @@ export const Bestiario = {
     'espiritu_volador': {
         textura: 'volador',
         framesVuelo: false,
-        hp: 1,
+        hp: 2,
         costoIA: 1,
         nivelMinimo: 3,
         peso: 2,
@@ -134,7 +134,7 @@ export const Bestiario = {
     'lanzador': {
         textura: 'lanzador',
         framesVuelo: false,
-        hp: 1,
+        hp: 2,
         costoIA: 2,
         nivelMinimo: 4,
         peso: 1,
