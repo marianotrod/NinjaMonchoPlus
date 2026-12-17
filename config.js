@@ -51,7 +51,11 @@ export const TRADUCCIONES = {
 export const BANDO = { JUGADORES: 'jugadores', DEMONIOS: 'demonios' };
 
 // Color de lo que golpea: azul daña a los enemigos, rojo a los jugadores y negro a todos (con fuego amigo)
-export const COLORES = { JUGADORES: 0x60a5fa, DEMONIOS: 0xf87171, TODOS: 0x4b5563, INMORTAL: 0xfacc15 };
+// INMORTAL: el contorno de lo que no puede morir (provisorio: verde esmeralda tirando al amarillo; quizá azul)
+export const COLORES = { JUGADORES: 0x60a5fa, DEMONIOS: 0xf87171, TODOS: 0x4b5563, INMORTAL: 0x2ee87a };
+// Contorno de un enemigo ya dañado, según la vida que le queda (con 4 o más, sin contorno; 0 o menos: muerto en el
+// juggle). Provisorios, hasta que Mariano pase los suyos
+export const COLORES_VIDA = { 0: 0x4b5563, 1: 0xef4444, 2: 0xf97316, 3: 0xfacc15 };
 // Aura y estela de todo lo que vuela y daña, y el dibujo del fuego: del color de a quién daña (mundo/Peligros.js).
 // Naranja a los jugadores, azul a los demonios, magenta a todos (lo tuyo con fuego amigo o daño propio)
 // SIN_PARRY: el contorno de lo que la katana no puede parar (proyectil.sinParry); todo lo demás se para

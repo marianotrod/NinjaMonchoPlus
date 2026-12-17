@@ -140,23 +140,25 @@
       "wait": 300
     },
     {
-      "eval": "(async () => { S.enemigosCongelados = true; window.sam = poner('samurai', 14, -2); await espera(200); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); window.samSinAturdir = { malabar: !!sam.malabar, aturdido: !!sam.aturdido }; S.enemigosCongelados = true; sam.setVelocity(0, 0); await espera(500); prueba.ponerJugador(1, 120, 240); prueba.mirar(1, 1); await espera(100); for (let k = 0; k < 100 && !S.jugador.body.blocked.down; k++) await espera(20); S.enemigosCongelados = true; sam.body.reset(S.jugador.x + 14, S.jugador.y - 2); sam.aturdir(3000, 0, 0); await espera(200); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); window.samAturdido = !sam.active || !!sam.muerto; return true; })()"
+      "eval": "(async () => { S.enemigosCongelados = true; window.sam = poner('samurai', 14, -2); await espera(200); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); window.samSinAturdir = { malabar: !!sam.malabar, aturdido: !!sam.aturdido }; S.enemigosCongelados = true; sam.setVelocity(0, 0); await espera(500); prueba.ponerJugador(1, 120, 240); prueba.mirar(1, 1); await espera(100); for (let k = 0; k < 100 && !S.jugador.body.blocked.down; k++) await espera(20); S.enemigosCongelados = true; sam.body.reset(S.jugador.x + 14, S.jugador.y - 2); sam.aturdir(3000, 0, 0); await espera(200); S.enemigosCongelados = false; prueba.atacar(1); await espera(60); window.samAturdido = { malabar: !!sam.malabar, vivo: sam.active && !sam.muerto, hp: sam.hp }; return true; })()"
     },
     {
-      "verificar": "al samurái sin aturdir no le pasa (para la katana); aturdido, un katanazo lo mata (1 de vida: no se jugglea)",
+      "verificar": "al samurái sin aturdir no le pasa (para la katana); aturdido, con 2 de vida, el katanazo le saca 1 y abre el doble toque",
       "eval": "({ sinAturdir: samSinAturdir, aturdido: samAturdido })",
       "espera": {
         "sinAturdir": {
           "malabar": false,
           "aturdido": false
         },
-        "aturdido": true
+        "aturdido": {
+          "malabar": true,
+          "vivo": true,
+          "hp": 1
+        }
       }
     },
     {
-      "hasta": "!sam.active || sam.muerto",
-      "timeout": 3000,
-      "nombre": "el samurái muere"
+      "eval": "(sam.active && sam.destroy(), true)"
     },
     {
       "wait": 300

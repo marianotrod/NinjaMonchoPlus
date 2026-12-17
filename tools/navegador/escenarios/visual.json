@@ -10,7 +10,7 @@
     {"wait": 100},
     {"verificar": "al terminar de aparecer deja de parpadear", "eval": "prueba.jugador(1)", "espera": {"invulnerable": false, "alfa": 1, "brillo": true}},
     {"eval": "(prueba.proteger(1), prueba.ponerJugador(1, 60, 264), prueba.enemigoEntrando('demonio_caminante', 300), true)"},
-    {"verificar": "un enemigo que recién aparece es intocable", "eval": "prueba.enemigo(0)", "espera": {"intocable": true, "brillo": true}},
+    {"verificar": "un enemigo que recién aparece es intocable (y sin contorno: lo intocable es otra cosa)", "eval": "prueba.enemigo(0)", "espera": {"intocable": true, "brillo": false}},
     {"eval": "(prueba.quitarProteccion(1), prueba.ponerJugador(1, 300, 0), true)"},
     {"wait": 150},
     {"verificar": "mientras entra no daña: tocarlo no hace nada", "eval": "prueba.jugador(1).aturdido === false"},
@@ -39,6 +39,8 @@
     {"eval": "(prueba.completarRecoleccion(), true)"},
     {"hasta": "prueba.estado().fase === 'caceria'", "timeout": 8000, "nombre": "empieza la Cacería"},
     {"wait": 100},
+    {"eval": "(window.game.scene.getScene('NinjaMonchoScene').jugador.finProteccion = 0, true)", "nombre": "sin la protección de la prueba (protegido lleva el contorno verde)"},
+    {"wait": 60},
     {"verificar": "en la Cacería ya no brillan: ahora pueden morir", "eval": "prueba.jugador(1).brillo === false"}
   ]
 }

@@ -17,6 +17,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
         this.bando = BANDO.DEMONIOS;
         this.config = configConfiguracion;
         this.hp = configConfiguracion.hp;
+        this.hpMax = this.hp;  // Con menos, ya lo dañaron: lleva el contorno de su vida (NinjaMonchoScene.contornoDe)
         this.rasgos = configConfiguracion.rasgos;
 
         // Estado Neutral (Recolección): inmune, solo se aturde. Estado Enfurecido (Cacería): más rápido y vulnerable.

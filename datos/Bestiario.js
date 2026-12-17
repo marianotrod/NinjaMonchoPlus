@@ -57,7 +57,7 @@ export const Bestiario = {
     // corre hacia adelante. La katana no le hace nada: primero hay que aturdirlo (proyectil, explosión o pisotón).
     'samurai': {
         textura: 'samurai',
-        hp: 1,
+        hp: 2,
         costoIA: 2,
         nivelMinimo: 3,
         peso: 2,

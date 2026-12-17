@@ -1,5 +1,5 @@
 {
-  "descripcion": "El brillo dorado (contorno) no hace temblar al enemigo: medido en pantalla cuadro por cuadro, el dibujo queda siempre en su píxel, como sin brillo",
+  "descripcion": "El contorno no hace temblar al enemigo: medido en pantalla cuadro por cuadro, el dibujo queda siempre en su píxel, como sin brillo",
   "query": "?debug&gimnasio",
   "pasos": [
     {
@@ -17,7 +17,7 @@
       "wait": 2000
     },
     {
-      "eval": "(quitar(), window.sin = [...difs], S.brillar(e, true), medir(), true)"
+      "eval": "(quitar(), window.sin = [...difs], e.hp = 3, e.hpMax = 5, medir(), true)"
     },
     {
       "wait": 2000
@@ -35,7 +35,7 @@
       }
     },
     {
-      "verificar": "el contorno son 4 copias doradas que siguen al enemigo, redondeadas al píxel",
+      "verificar": "el contorno son 4 copias que siguen al enemigo, redondeadas al píxel",
       "eval": "({ copias: e.contorno.length, enteras: e.contorno.every(c => Number.isInteger(c.x) && Number.isInteger(c.y)), cerca: e.contorno.every(c => Math.abs(c.x - Math.round(e.x)) + Math.abs(c.y - Math.round(e.y)) === 1) })",
       "espera": {
         "copias": 4,

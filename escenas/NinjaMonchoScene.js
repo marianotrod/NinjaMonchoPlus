@@ -8,7 +8,7 @@ import { cambiarTile, construirNivel, crearPlataformaFantasma, extenderTrampa, h
 import { bordeVerticalOpuesto, costadoLibre, wrapear } from '../mundo/Mundo.js';
 import { actualizarFuego, crearBolaCeleste, fuegoAlPiso } from '../mundo/Fuego.js';
 import { actualizarRescate, objetosSueltos, prepararRescate } from '../mundo/Rescate.js';
-import { ARRANQUE_DEBUG, BANDO, COLORES, CONFIG, DEBUG, FISICA, LOGICA, MUNDO, PAD, PROFUNDIDAD, TECLAS, TILES } from '../config.js';
+import { ARRANQUE_DEBUG, BANDO, COLORES, COLORES_VIDA, CONFIG, DEBUG, FISICA, LOGICA, MUNDO, PAD, PROFUNDIDAD, TECLAS, TILES } from '../config.js';
 import { nuevaPartida, prepararNivel, esNivelJefe, esNivelFinal, musicaDelNivel } from '../reglas/Partida.js';
 import { armarCartas, textoEfecto, tomarCarta, tomarEfecto } from '../reglas/Pergaminos.js';
 import { efectoPorId } from '../datos/Pergaminos.js';
@@ -968,7 +968,6 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     }
 
     this.jugadores.push(this.jugador2);
-    this.brillar(this.jugador2, !!this.reglas.brilloInmortal);
     this.conectarFisicasJugador(this.jugador2);
     if (this.partida.vidas[1] <= 0) this.jugador2.retirar();
 
@@ -1094,7 +1093,6 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     actualizarFondo(this, delta);
     actualizarAmbiente(this, delta);
     actualizarUltimoTalisman(this, delta);
-    if (this.brilloActual !== this.reglas.brilloInmortal) this.aplicarBrillo();
     if (this.fase === 'fin') {
       if (!this.listoParaContinuar) return;
       const reintentar = Phaser.Input.Keyboard.JustDown(this.teclaEnter) || Phaser.Input.Keyboard.JustDown(this.teclaEspacio) || this.padRecienApretado([PAD.A, PAD.START]);
@@ -1570,7 +1568,6 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
 
     demonio.setCollideWorldBounds(true);
     demonio.arrancar();
-    this.brillar(demonio, !!this.reglas.brilloInmortal);
     if (this.modsGlobal.primerEnemigoEscudo && !this.primerEnemigoCreado) {
       demonio.ponerEscudo();
       anotarPergamino(this, 'primerEnemigoEscudo');
@@ -1596,22 +1593,53 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     this.events.emit(EVENTOS.ENEMIGOS_RESTANTES, this.enemigos.countActive(true) + this.enemigosPorAparecer);
   }
 
-  // Brillo dorado en lo que no puede morir en esta fase: un contorno de 1 px hecho con cuatro copias del sprite pintadas de
-  // dorado y corridas un píxel hacia cada lado, detrás. Son sprites comunes, así que se redondean al píxel como el objeto
-  // (el glow de preFX lo hacía temblar 1 px al moverse) y se ven también sin WebGL.
-  brillar(objeto, activo) {
-    objeto.conBrillo = activo;
-    objeto.intensidadBrillo = activo ? this.intensidadBrillo() : 0;
-    if (activo && !objeto.contorno) {
+  // El contorno de 1 px (cuatro copias del sprite pintadas y corridas un píxel hacia cada lado, detrás) dice qué le pasa
+  // a cada uno. Son sprites comunes, así que se redondean al píxel como el objeto (el glow de preFX lo hacía temblar
+  // 1 px al moverse) y se ven también sin WebGL. Devuelve { color, intensidad } o null (sin contorno):
+  //   verde (COLORES.INMORTAL): no puede morir. En la intro y la Recolección, ninjas y enemigos (se apaga a medida que
+  //     se juntan los talismanes); Moncho protegido (el parpadeo después de un golpe, rodando, aturdido, el salto de
+  //     pared protegido); los enemigos que no reciben daño (el samurái sin aturdir, los de una fase sin daño)
+  //   la vida que le queda a un enemigo ya dañado (COLORES_VIDA): 3 amarillo, 2 naranja, 1 rojo, 0 o menos gris (sigue
+  //     en el juggle); con 4 o más, nada. El samurái aturdido muestra su vida aunque no lo hayan dañado
+  //   nada: recién aparecido (intocable), muerto, los jefes, el enemigo que nunca recibió daño
+  contornoDe(objeto, intensidad) {
+    if (!objeto.active || objeto.muerto || objeto.esJefe) return null;
+    const { reglas } = this;
+    const inmortal = { color: COLORES.INMORTAL, intensidad: 1 };
+    if (objeto.bando === BANDO.JUGADORES) {
+      if (objeto.eliminado || objeto.apareciendo) return null;
+      if (reglas.brilloInmortal) return { ...inmortal, intensidad };
+      return objeto.proteccion === PROTECCION.INTOCABLE ? inmortal : null;
+    }
+    if (objeto.intocable) return null;
+    if (reglas.brilloInmortal) return { ...inmortal, intensidad };
+    if (reglas.jugable && !reglas.enemigosVulnerables) return inmortal;
+    const samurai = objeto.config && objeto.config.necesitaStun;
+    if (samurai && !objeto.aturdido) return inmortal;
+    if (objeto.hp >= objeto.hpMax && !samurai) return null;
+    const color = COLORES_VIDA[Math.max(0, objeto.hp)];
+    return color === undefined ? null : { color, intensidad: 1 };
+  }
+
+  ponerContorno(objeto, contorno) {
+    objeto.conBrillo = !!contorno && contorno.color === COLORES.INMORTAL;
+    objeto.intensidadBrillo = contorno ? contorno.intensidad : 0;
+    if (!contorno) {
+      this.quitarContorno(objeto);
+      return;
+    }
+    if (!objeto.contorno) {
       objeto.contorno = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
-        const copia = this.add.sprite(objeto.x, objeto.y, objeto.texture.key, objeto.frame.name).setTintFill(COLORES.INMORTAL);
+        const copia = this.add.sprite(objeto.x, objeto.y, objeto.texture.key, objeto.frame.name);
         copia.desplazamiento = { dx, dy };
         return copia;
       });
+      objeto.colorContorno = null;
       objeto.once('destroy', () => this.quitarContorno(objeto));
-      this.seguirContorno(objeto);
-    } else if (!activo && objeto.contorno) {
-      this.quitarContorno(objeto);
+    }
+    if (objeto.colorContorno !== contorno.color) {
+      objeto.colorContorno = contorno.color;
+      objeto.contorno.forEach(copia => copia.setTintFill(contorno.color));
     }
   }
 
@@ -1635,8 +1663,13 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     });
   }
 
+  // Cada cuadro (después de la física), el contorno de cada uno según cómo está
   actualizarContornos() {
-    [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => { if (objeto.contorno) this.seguirContorno(objeto); });
+    const intensidad = this.intensidadBrillo();
+    [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => {
+      this.ponerContorno(objeto, this.contornoDe(objeto, intensidad));
+      if (objeto.contorno) this.seguirContorno(objeto);
+    });
   }
 
   // El brillo se apaga de a poco a medida que se juntan los talismanes que hacen falta (3 de cada forma)
@@ -1646,17 +1679,9 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
     return 1 - juntados / (TIPOS_TALISMAN.length * 3);
   }
 
+  // Al cambiar los talismanes: el contorno se pone al día en el acto
   actualizarBrillo() {
-    const intensidad = this.intensidadBrillo();
-    [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => {
-      if (!objeto.conBrillo) return;
-      objeto.intensidadBrillo = intensidad;
-    });
-  }
-
-  aplicarBrillo() {
-    this.brilloActual = this.reglas.brilloInmortal;
-    [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => this.brillar(objeto, this.brilloActual));
+    this.actualizarContornos();
   }
 
   // Boulder: lo que toca el ninja rodando recibe un golpe, una vez por rodada
