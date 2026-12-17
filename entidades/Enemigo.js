@@ -1,5 +1,6 @@
 // Enemigo.js
 import { BANDO, CONFIG, FISICA, MUNDO } from '../config.js';
+import { PROTECCION } from '../reglas/Fases.js';
 import { ANIMACIONES, claveAnimacion, duracionAnimacion, listaDeCuadros } from '../datos/Animaciones.js';
 import { envolverX, fueraDeVista } from '../mundo/Mundo.js';
 import { anunciarDisparo } from '../sistemas/AvisoDisparo.js';
@@ -52,6 +53,15 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Este método se llama desde la escena DESPUÉS de agregarlo al grupo de físicas
+    // Su estado manda (entrando, intocable; el samurái sin aturdir, invulnerable); si no, la de los enemigos en esta
+    // fase (reglas/Fases.js)
+    get proteccion() {
+        if (this.intocable) return PROTECCION.INTOCABLE;
+        const deFase = this.scene.reglas.enemigos;
+        if (deFase !== PROTECCION.NORMAL) return deFase;
+        return this.config.necesitaStun && !this.aturdido ? PROTECCION.INVULNERABLE : PROTECCION.NORMAL;
+    }
+
     // Mientras entra a la pantalla es intocable: no daña, no lo dañan y no lo mueven. Parpadea mientras dure.
     get intocable() {
         return this.entrando;
@@ -726,7 +736,7 @@ export default class Enemigo extends Phaser.Physics.Arcade.Sprite {
 
         // El escudo con calavera se rompe sobre su cabeza: ya no es inmune. Solo si lo es por la fase, no por una trampa.
         // Se mueve con él mientras se rompe (después de la física, para no ir un cuadro atrás): así se entiende de quién era
-        if (!this.scene.reglas.enemigosVulnerables) return;
+        if (this.scene.reglas.enemigos !== PROTECCION.NORMAL) return;
         const escena = this.scene;
         const escudo = escena.add.sprite(this.x, this.y - 16, 'escudo_roto').setDepth(60);
         const seguir = () => { if (this.active) escudo.setPosition(this.x, this.y - 16); };

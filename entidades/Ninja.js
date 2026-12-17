@@ -152,11 +152,18 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
     this.setFlipX(!this.flipX);
   }
 
-  get proteccion() {
+  // Intocable por su estado: apareciendo, aturdido, muerto, rodando, en el salto de pared protegido o en la protección
+  // después de un golpe (finProteccion). Parpadea mientras dura
+  get intocablePorEstado() {
     const sinControl = this.apareciendo || this.aturdido || this.muerto || this.rodando;
     const saltoProtegido = this.enSaltoPared && this.habilidades.wallJump >= 2; // Salto de pared nivel 2
-    const protegido = sinControl || saltoProtegido || this.sceneRef.time.now < this.finProteccion;
-    return protegido ? PROTECCION.INTOCABLE : PROTECCION.NORMAL;
+    return sinControl || saltoProtegido || this.sceneRef.time.now < this.finProteccion;
+  }
+
+  // Su estado manda; si no, la de los ninjas en esta fase (reglas/Fases.js)
+  get proteccion() {
+    if (this.intocablePorEstado) return PROTECCION.INTOCABLE;
+    return (this.sceneRef.reglas && this.sceneRef.reglas.ninjas) || PROTECCION.NORMAL;
   }
 
   // Lo que dura está en finProteccion. El parpadeo solo lo muestra, y lo maneja actualizarParpadeo.
@@ -167,7 +174,7 @@ export default class Ninja extends Phaser.Physics.Arcade.Sprite {
 
   // Todo lo intocable parpadea mientras lo es
   actualizarParpadeo() {
-    const intocable = !this.muerto && this.proteccion === PROTECCION.INTOCABLE;
+    const intocable = !this.muerto && this.intocablePorEstado;
     if (intocable && !this.parpadeo) this.parpadear(this.alfaParpadeo);
     else if (!intocable) {
       this.dejarDeParpadear();

@@ -1596,26 +1596,26 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   // El contorno de 1 px (cuatro copias del sprite pintadas y corridas un píxel hacia cada lado, detrás) dice qué le pasa
   // a cada uno. Son sprites comunes, así que se redondean al píxel como el objeto (el glow de preFX lo hacía temblar
   // 1 px al moverse) y se ven también sin WebGL. Devuelve { color, intensidad } o null (sin contorno):
-  //   verde (COLORES.INMORTAL): no puede morir. En la intro y la Recolección, ninjas y enemigos (se apaga a medida que
-  //     se juntan los talismanes); Moncho protegido (el parpadeo después de un golpe, rodando, aturdido, el salto de
-  //     pared protegido); los enemigos que no reciben daño (el samurái sin aturdir, los de una fase sin daño)
+  //   verde (COLORES.INMORTAL): invulnerable (se lo puede aturdir, pero no recibe daño: Ninja.proteccion,
+  //     Enemigo.proteccion; en la intro y la Recolección se apaga a medida que se juntan los talismanes) y Moncho
+  //     intocable por su estado (el parpadeo después de un golpe, rodando, aturdido, el salto de pared protegido)
   //   la vida que le queda a un enemigo ya dañado (COLORES_VIDA): 3 amarillo, 2 naranja, 1 rojo, 0 o menos gris (sigue
   //     en el juggle); con 4 o más, nada. El samurái aturdido muestra su vida aunque no lo hayan dañado
-  //   nada: recién aparecido (intocable), muerto, los jefes, el enemigo que nunca recibió daño
+  //   nada: intocable (recién aparecido, una fase en la que no le pasa nada), muerto, los jefes, el enemigo nunca dañado
+  // Fuera del juego (fases no jugables) cada uno se queda con el que tenía: devuelve undefined
   contornoDe(objeto, intensidad) {
     if (!objeto.active || objeto.muerto || objeto.esJefe) return null;
     const { reglas } = this;
-    const inmortal = { color: COLORES.INMORTAL, intensidad: 1 };
+    if (!reglas.jugable) return undefined;
+    const inmortal = { color: COLORES.INMORTAL, intensidad: reglas.brilloInmortal ? intensidad : 1 };
+    const proteccion = objeto.proteccion;
     if (objeto.bando === BANDO.JUGADORES) {
       if (objeto.eliminado || objeto.apareciendo) return null;
-      if (reglas.brilloInmortal) return { ...inmortal, intensidad };
-      return objeto.proteccion === PROTECCION.INTOCABLE ? inmortal : null;
+      return objeto.intocablePorEstado || proteccion === PROTECCION.INVULNERABLE ? inmortal : null;
     }
-    if (objeto.intocable) return null;
-    if (reglas.brilloInmortal) return { ...inmortal, intensidad };
-    if (reglas.jugable && !reglas.enemigosVulnerables) return inmortal;
+    if (proteccion === PROTECCION.INTOCABLE) return null;
+    if (proteccion === PROTECCION.INVULNERABLE) return inmortal;
     const samurai = objeto.config && objeto.config.necesitaStun;
-    if (samurai && !objeto.aturdido) return inmortal;
     if (objeto.hp >= objeto.hpMax && !samurai) return null;
     const color = COLORES_VIDA[Math.max(0, objeto.hp)];
     return color === undefined ? null : { color, intensidad: 1 };
@@ -1667,7 +1667,8 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   actualizarContornos() {
     const intensidad = this.intensidadBrillo();
     [...this.jugadores, ...this.enemigos.getChildren()].forEach(objeto => {
-      this.ponerContorno(objeto, this.contornoDe(objeto, intensidad));
+      const contorno = this.contornoDe(objeto, intensidad);
+      if (contorno !== undefined) this.ponerContorno(objeto, contorno);
       if (objeto.contorno) this.seguirContorno(objeto);
     });
   }
@@ -1727,7 +1728,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       return;
     }
     if (this.sigueSobrePisado(jugador, demonio)) return;  // Antes que el parpadeo: así cuenta el roce mientras dura
-    if (jugador.proteccion === PROTECCION.INTOCABLE || demonio.muerto || demonio.intocable || !this.reglas.jugable) return;
+    if (jugador.intocablePorEstado || demonio.muerto || demonio.intocable || !this.reglas.jugable) return;
 
     const desdeArriba = this.vieneDeArriba(jugador, demonio, 8);
     if (desdeArriba) {
@@ -1800,7 +1801,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
   // El que fue proyectil (malabar completo, boulder) se desintegra: su cuerpo, que atraviesa el escenario, cruzaba la
   // pared contra la que acababa de rebotar
   terminarLanzamiento(enemigo, duenio) {
-    if (this.reglas.enemigosVulnerables && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio, { desintegrar: true });
+    if (enemigo.proteccion === PROTECCION.NORMAL && !this.nadieEnPie()) this.matarEnemigo(enemigo, duenio, { desintegrar: true });
   }
 
   // caida: cómo sale el cuerpo ({ vx, vy, gravedad }, o { desintegrar: true }; sin ella, despedido como siempre:
@@ -2107,7 +2108,7 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
       return;
     }
     if (this.pisarProyectil(jugador, proyectil)) return;
-    if (jugador.proteccion === PROTECCION.INTOCABLE) return;
+    if (jugador.intocablePorEstado) return;
     // Lo mismo que con un demonio: lo que rebota (la bomba) rebota y solo aturde; lo demás golpea, una vez por tiro
     if (proyectil.golpeados.has(jugador)) return;
     proyectil.golpeados.add(jugador);
@@ -2214,11 +2215,11 @@ ${i18n.t('bono_tiempo')} +${bono}`, color: '#EF4444', duracion: CONFIG.DURACION_
 
   tocarJefe(jugador, jefe) {
     if (jugador.rodando) {
-      if (!jefe.muerto && this.reglas.enemigosVulnerables) this.golpeRodando(jugador, jefe);
+      if (!jefe.muerto && this.reglas.enemigos === PROTECCION.NORMAL) this.golpeRodando(jugador, jefe);
       return;
     }
     if (this.sigueSobrePisado(jugador, jefe)) return;  // Antes que el parpadeo: así cuenta el roce mientras dura
-    if (jugador.proteccion === PROTECCION.INTOCABLE || jefe.muerto || !this.reglas.enemigosVulnerables) return;
+    if (jugador.intocablePorEstado || jefe.muerto || this.reglas.enemigos !== PROTECCION.NORMAL) return;
     const desdeArriba = this.vieneDeArriba(jugador, jefe, 10);
     if (desdeArriba) {
       this.marcarPisado(jugador, jefe);

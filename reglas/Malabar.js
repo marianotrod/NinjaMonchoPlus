@@ -14,6 +14,7 @@
 // juggle. En el aire, el tajo hacia abajo es el remate: el enemigo baja como proyectil y al tocar el piso suelta
 // la onda de la caída pesada (más grande cuanto más cayó) y se desintegra.
 import { FISICA, MUNDO } from '../config.js';
+import { PROTECCION } from './Fases.js';
 import { Sonido } from '../sistemas/Sonido.js';
 import { anotar } from '../sistemas/Registro.js';
 
@@ -33,7 +34,7 @@ export function golpearMalabar(escena, enemigo, golpe, empuje) {
   const ninja = golpe.duenio;
   // Cambió de blanco: suelta al que llevaba (se corta su combo)
   if (ninja && ninja.combo && ninja.combo.enemigo !== enemigo && ninja.combo.enemigo.malabar) terminarMalabar(escena, ninja.combo.enemigo, 'cambio');
-  if (escena.reglas.enemigosVulnerables && !golpe.soloAturde) enemigo.hp -= golpe.daño;
+  if (enemigo.proteccion === PROTECCION.NORMAL && !golpe.soloAturde) enemigo.hp -= golpe.daño;
   Sonido.efecto(escena, 'snd-parry', 0.35, { rate: 1 + (enemigo.malabar ? enemigo.malabar.golpes : 0) * 0.08 });
   escena.efectoChispas(enemigo.x, enemigo.y, 0x7dd3fc);
   if (!enemigo.malabar) {
@@ -80,7 +81,7 @@ export function golpearMalabar(escena, enemigo, golpe, empuje) {
 function primerGolpe(escena, enemigo, ninja, direccion, empuje) {
   const { dobleToque, muerte, retroceso } = FISICA.malabar;
   const ahora = escena.time.now;
-  if (escena.reglas.enemigosVulnerables && enemigo.hp <= 0) {
+  if (enemigo.proteccion === PROTECCION.NORMAL && enemigo.hp <= 0) {
     const { vx, vy } = curvaDeMuerte(enemigo, ninja, direccion);
     escena.matarEnemigo(enemigo, ninja, { vx, vy, gravedad: muerte.gravedad });
     return;
@@ -89,7 +90,7 @@ function primerGolpe(escena, enemigo, ninja, direccion, empuje) {
   if (ninja) ninja.malabarPendiente = enemigo;
   enemigo.inmuneStun = escena.modsGlobal.enemigosInmunesStun;
   const vx = empuje.vx * retroceso, vy = empuje.vy * retroceso;
-  if (escena.reglas.enemigosVulnerables) enemigo.retroceder(dobleToque, vx, vy);
+  if (enemigo.proteccion === PROTECCION.NORMAL) enemigo.retroceder(dobleToque, vx, vy);
   else enemigo.aturdir(enemigo.config.duracionStun, vx, vy);
 }
 
@@ -272,7 +273,7 @@ function terminarMalabar(escena, enemigo, porQue) {
   anotar(escena, 'malabar', { golpes, corte: porQue, enemigo: enemigo.texture.key, ...relativo, evy: Math.round(enemigo.body.velocity.y) }, duenio);
   if (duenio && duenio.malabarPendiente === enemigo) duenio.malabarPendiente = null;
   const completo = golpes >= FISICA.malabar.golpes;
-  const sinVida = escena.reglas.enemigosVulnerables && enemigo.hp <= 0;
+  const sinVida = enemigo.proteccion === PROTECCION.NORMAL && enemigo.hp <= 0;
   if (porQue === 'remate') {
     // Baja como proyectil (golpea a lo que encuentra) y al tocar el piso suelta la onda (NinjaMonchoScene.impactoRemate)
     const { velocidad: abajo, lado } = FISICA.malabar.remate;
@@ -285,7 +286,7 @@ function terminarMalabar(escena, enemigo, porQue) {
   } else if (!completo) {
     // Combo cortado con vida (o en la Recolección): cae desde donde está y queda aturdido
     enemigo.reaturdir(enemigo.config.duracionStun, 0, 0);
-  } else if (escena.reglas.enemigosVulnerables) {
+  } else if (enemigo.proteccion === PROTECCION.NORMAL) {
     // Un proyectil más: vuela como una moneda empujada por la katana (NinjaMonchoScene.lanzarEnemigo)
     escena.lanzarEnemigo(enemigo, { duenio, direccion: Math.sign(vx) || direccion }, { vx, vy, duracion: FISICA.itemLetal.duracion, comoMoneda: { rebote: salida.rebote } });
   } else {

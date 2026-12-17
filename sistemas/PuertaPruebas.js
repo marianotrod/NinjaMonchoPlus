@@ -34,7 +34,7 @@ export function instalarPuertaPruebas(game) {
     vx: redondear(j.body.velocity.x), vy: redondear(j.body.velocity.y),
     enPiso: j.body.blocked.down || j.body.touching.down,
     muerto: j.muerto, eliminado: j.eliminado,
-    estado: j.estado, brillo: !!j.conBrillo, alfa: Math.round(j.alpha * 10) / 10, aturdido: j.aturdido, invulnerable: j.proteccion !== PROTECCION.NORMAL, apareciendo: j.apareciendo,
+    estado: j.estado, brillo: !!j.conBrillo, alfa: Math.round(j.alpha * 10) / 10, aturdido: j.aturdido, invulnerable: j.intocablePorEstado, proteccion: j.proteccion, apareciendo: j.apareciendo,
     arma: j.arma, municion: j.municion, intensidadBrillo: Math.round((j.intensidadBrillo ?? 0) * 100) / 100,
     katanaArriba: !!j.katanaArriba, katanaAngulo: j.katanaAngulo || 0, pared: j.estadoPared, miraPared: j.miraPared, caidaPeligrosa: !!j.caidaPeligrosa, flipX: j.flipX, cuadro: j.frame ? j.frame.name : null,
     animacion: j.anims && j.anims.currentAnim ? j.anims.currentAnim.key.replace(`${j.texture.key}-`, '') : null,
@@ -43,7 +43,7 @@ export function instalarPuertaPruebas(game) {
 
   const estadoEnemigo = (e) => ({
     clave: claveEnemigo(e), x: redondear(e.x), y: redondear(e.y),
-    enfurecido: e.enfurecido, aturdido: e.aturdido, muerto: e.muerto, hp: e.hp, intocable: e.intocable, brillo: !!e.conBrillo,
+    enfurecido: e.enfurecido, aturdido: e.aturdido, muerto: e.muerto, hp: e.hp, proteccion: e.proteccion, intocable: e.intocable, brillo: !!e.conBrillo,
     escudo: !!e.escudo, lanzado: !!e.lanzado, accion: e.accion ? e.accion.tipo : null, animacion: e.anims && e.anims.currentAnim ? e.anims.currentAnim.key : null, vx: redondear(e.body.velocity.x), cuadro: e.frame ? e.frame.name : null
   });
 

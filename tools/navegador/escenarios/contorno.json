@@ -25,11 +25,11 @@
       "eval": "(({ V, I }) => sam.sinAturdir === I && sam.aturdido === V[2] && sam.aturdidoHp1 === V[1] && sam.despierto === I)({ V: C.COLORES_VIDA, I: C.COLORES.INMORTAL }) || sam"
     },
     {
-      "eval": "(async () => { const j = S.jugador; for (let k = 0; k < 200 && j.proteccion !== 'normal'; k++) await esperar(20); await esperar(50); const r = { libre: color(j) }; j.proteger(600); await esperar(50); r.protegido = color(j); await esperar(700); r.despues = color(j); window.moncho = r; return r; })()"
+      "eval": "(async () => { const j = S.jugador; Object.defineProperty(S, 'reglas', { value: { ...S.reglas, ninjas: 'normal' }, configurable: true }); for (let k = 0; k < 200 && j.proteccion !== 'normal'; k++) await esperar(20); await esperar(50); const r = { libre: color(j) }; j.proteger(600); await esperar(50); r.protegido = color(j); await esperar(700); r.despues = color(j); delete S.reglas; await esperar(50); r.gimnasio = color(j); window.moncho = r; return r; })()"
     },
     {
-      "verificar": "Moncho libre no tiene contorno; protegido (el parpadeo después de un golpe), verde",
-      "eval": "moncho.libre === null && moncho.protegido === C.COLORES.INMORTAL && moncho.despues === null || moncho"
+      "verificar": "Moncho libre no tiene contorno; protegido (el parpadeo después de un golpe), verde; en el gimnasio (invulnerable por la fase), verde",
+      "eval": "moncho.libre === null && moncho.protegido === C.COLORES.INMORTAL && moncho.despues === null && moncho.gimnasio === C.COLORES.INMORTAL || moncho"
     }
   ]
 }

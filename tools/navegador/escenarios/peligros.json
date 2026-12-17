@@ -15,7 +15,7 @@
     {"hasta": "!prueba.jugador(1).invulnerable", "timeout": 3000, "nombre": "termina el parpadeo"},
     {"eval": "(prueba.ponerJugador(1, 200, 264), prueba.proteger(1), prueba.crearEnemigo('demonio_caminante', 376, 250), true)"},
     {"hasta": "prueba.enemigo(0).enfurecido", "timeout": 1000, "nombre": "un enemigo toca la trampa"},
-    {"verificar": "la trampa lo enfurece, pero en la Recolección sigue sin poder morir", "eval": "(prueba.ponerVidaEnemigo(0, 1), prueba.reglas().enemigosVulnerables === false && prueba.enemigo(0).hp === 1)"},
+    {"verificar": "la trampa lo enfurece, pero en la Recolección sigue sin poder morir", "eval": "(prueba.ponerVidaEnemigo(0, 1), prueba.reglas().enemigos === 'invulnerable' && prueba.enemigo(0).hp === 1)"},
     {"eval": "(prueba.sinEnemigos(), prueba.crearBola(200, 200, 0, -40), true)"},
     {"verificar": "una bola de fuego es un proyectil de los demonios", "eval": "prueba.fuego().bolas === 1 && prueba.proyectiles().enemigos === 1"},
     {"hasta": "prueba.fuego().llamas === 1", "timeout": 6000, "nombre": "la bola rebota y queda quieta"},

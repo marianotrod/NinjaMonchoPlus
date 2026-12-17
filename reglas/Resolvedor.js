@@ -12,13 +12,13 @@
 import { BANDO, CONFIG, FISICA } from '../config.js';
 import { i18n } from '../i18n.js';
 import { Sonido } from '../sistemas/Sonido.js';
-import { GOLPE_AL_NINJA } from './Fases.js';
+import { PROTECCION } from './Fases.js';
 import { soltarLlave } from '../mundo/Rescate.js';
 import { anotar, efecto as anotarPergamino } from '../sistemas/Registro.js';
 import { golpearMalabar, puedeMalabar } from './Malabar.js';
 
-// normal: lo aturden y lo dañan. invulnerable: lo aturden, pero no recibe daño. intocable: no le pasa nada.
-export const PROTECCION = { NORMAL: 'normal', INVULNERABLE: 'invulnerable', INTOCABLE: 'intocable' };
+// La protección de cada uno (normal, invulnerable, intocable) está en reglas/Fases.js
+export { PROTECCION };
 
 export function crearGolpe(tipo, datos = {}) {
   return { tipo, bando: BANDO.JUGADORES, daño: CONFIG.DAÑO_GOLPE[tipo] ?? 0, ...datos };
@@ -71,11 +71,11 @@ function golpearNinja(escena, ninja, golpe) {
   // El fantasma es la excepción: mata en cualquier fase y no le importa el parpadeo tras un golpe o un pisotón,
   // que el jugador podría provocar a propósito. Solo respeta la caída al aparecer.
   const esFantasma = golpe.tipo === 'fantasma';
-  if (esFantasma ? ninja.apareciendo : ninja.proteccion === PROTECCION.INTOCABLE) return;
-  const efecto = esFantasma ? GOLPE_AL_NINJA.VIDA : reglas.golpeAlNinja;
-  if (efecto === GOLPE_AL_NINJA.NADA) return;
+  const proteccion = esFantasma ? (ninja.apareciendo ? PROTECCION.INTOCABLE : PROTECCION.NORMAL) : ninja.proteccion;
+  if (proteccion === PROTECCION.INTOCABLE) return;
 
-  let muere = efecto === GOLPE_AL_NINJA.VIDA && !golpe.soloAturde && (esFantasma || ninja.proteccion === PROTECCION.NORMAL);
+  // Normal: pierde una vida; invulnerable: queda aturdido
+  let muere = proteccion === PROTECCION.NORMAL && !golpe.soloAturde;
   anotarGolpe(escena, ninja, golpe, muere);
   // Pergamino: el escudo se gasta y salva de una muerte. Al fantasma no le importa.
   if (muere && !esFantasma && ninja.mods.escudos > 0) {
@@ -113,7 +113,7 @@ function anotarGolpe(escena, ninja, golpe, muere) {
 }
 
 function golpearEnemigo(escena, enemigo, golpe) {
-  if (enemigo.muerto || enemigo.intocable || golpe.bando === enemigo.bando) return;
+  if (enemigo.muerto || enemigo.proteccion === PROTECCION.INTOCABLE || golpe.bando === enemigo.bando) return;
   // Pergamino: el primer demonio del nivel tiene un escudo que se rompe con el primer golpe
   if (enemigo.escudo) {
     enemigo.romperEscudo();
@@ -142,7 +142,7 @@ function golpearEnemigo(escena, enemigo, golpe) {
     escena.lanzarEnemigo(enemigo, golpe);
     return;
   }
-  if (escena.reglas.enemigosVulnerables && !golpe.soloAturde) {
+  if (enemigo.proteccion === PROTECCION.NORMAL && !golpe.soloAturde) {
     enemigo.hp -= golpe.daño;
     if (enemigo.hp <= 0) {
       escena.matarEnemigo(enemigo, golpe.duenio);

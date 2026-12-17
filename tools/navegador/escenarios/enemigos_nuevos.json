@@ -72,6 +72,6 @@
     {"verificar": "un proyectil lo aturde pero no lo mata", "eval": "({ muerto: prueba.enemigo(1).muerto, estado: prueba.estado().enemigos })", "espera": {"muerto": false, "estado": 2}},
     {"eval": "(() => { const s = window.game.scene.getScene('NinjaMonchoScene'); const e = s.enemigos.getChildren()[1]; prueba.ponerJugador(1, e.x - 16, 264); prueba.mirar(1, 1); prueba.atacar(1); return true; })()"},
     {"wait": 100},
-    {"verificar": "aturdido, la katana lo mata", "eval": "({ v: prueba.estado().enemigos })", "espera": {"v": 1}}
+    {"verificar": "aturdido, la katana ya lo daña (tiene 2 de vida: le saca 1)", "eval": "({ hp: prueba.enemigo(1).hp, muerto: prueba.enemigo(1).muerto })", "espera": {"hp": 1, "muerto": false}}
   ]
 }

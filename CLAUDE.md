@@ -27,6 +27,9 @@ Hace falta un servidor estático (los módulos ES no cargan desde `file://`):
 - Fases de `NinjaMonchoScene`: intro → recoleccion → transicion → caceria → nivelCompletado (o intro → jefe → nivelCompletado);
   perdiendoVida y fin interrumpen. La UI se entera por eventos (`this.events.emit(...)`).
 - Reglas de juego: se consulta `this.reglas` (tabla de `reglas/Fases.js`), no `this.fase`. Todo golpe pasa por `resolverGolpe` (`reglas/Resolvedor.js`).
+  La protección es de cada personaje (`PROTECCION`: normal, invulnerable = aturdible sin daño, intocable): `Ninja.proteccion`
+  y `Enemigo.proteccion` parten de la de su bando en la fase (`ninjas`, `enemigos`) y su estado la sube. Se pregunta al
+  personaje, no a la fase (enfoque sistémico: características de los personajes, no excepciones en las armas).
   Los proyectiles viven en un solo grupo (`this.proyectiles`), cada uno con `bando` y `duenio`.
 - Tiles de `MapTileSet.png`: 512 px de ancho (32 columnas); crece hacia abajo y no cambia de ancho. Los bloques con nombre
   de la paleta del editor están en `public/assets/tiles/MapTileSet.json` (`secciones`: nombre y rectángulo col, fila, ancho, alto). Los especiales (relleno magenta, trampa, piedra y los 4 cuadros del fuego) están en la última fila, desde el 1504
